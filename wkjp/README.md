@@ -611,7 +611,8 @@ recordings (`rec`). The Anthropic key
     word once, 1 for Guru+ or mature and ½ while learning; Kanji is WaniKani
     kanji the same way (assignments with their dates, fetched by the tab and
     cached 6 hours as `wkl_lv_wk`); Grammar is the Bunpro points started
-    (Settings) or the grammar in drilled course units and GENKI chapters,
+    (Practice → Stories → Grammar from Bunpro, also editable on the Grammar
+    card) or the grammar in drilled course units and GENKI chapters,
     whichever is more.
   - **Use:** Listening, Speaking and Writing are all-time hours from the
     practice-time log (`LV_ACTS`), and Reading is the average of the three
@@ -626,9 +627,14 @@ recordings (`rec`). The Anthropic key
     250 points).
   - **History:** vocabulary and kanji from WaniKani's started and passed
     dates and Anki's `d`/`md`; hours from the time log. Bunpro has no
-    history, so each browser notes its grammar figure once a day in its time
-    file (`lv`, merged by the highest); the tab shows the highest any browser
-    has noted, as Bunpro counts are kept per browser.
+    usable API (its site token expires and its routes have changed), so
+    each browser notes its grammar figure in its time file (`lv`, merged by
+    the highest) on each day the tab is opened, and the Grammar card's "Add
+    past progress" adds dated points by hand (`lv[day]` with `m: 1` and the
+    N5/N4/N3 counts as `n`; × removes them). The chart joins the points with
+    straight lines, never going down, and holds the first figure before it.
+    The tab shows the highest any browser has noted, as Bunpro counts are
+    kept per browser.
 - nginx gzips JSON, CSS, JS and SVG (and HTML, always): `index.html` and
   `emoji.json` are a few hundred KB each.
 - The Speak tab's pronunciation check plays words one at a time:

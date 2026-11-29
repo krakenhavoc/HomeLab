@@ -246,6 +246,14 @@
   .lvLeg button{font:inherit; font-size:.76rem; background:var(--card2); color:var(--text); border:1px solid var(--line); border-radius:99px; padding:2px 10px; cursor:pointer;}
   .lvLeg button i{display:inline-block; width:10px; height:3px; border-radius:2px; background:var(--c); margin-right:6px; vertical-align:3px;}
   .lvLeg button.off{opacity:.4;}
+  #lvBpBox{border-top:1px solid var(--line); margin-top:10px; padding-top:2px;}
+  .lvBpRow{display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; margin-top:8px; font-size:.78rem; color:var(--muted);}
+  .lvBpRow label{margin:0; display:flex; align-items:center; gap:4px;}
+  .lvBpRow input{width:4.4em; padding:3px 6px; font-size:.8rem;}
+  .lvBpRow input[type=date]{width:auto; color-scheme:dark;}
+  #lvBpPast summary{font-size:.78rem; margin-top:8px;}
+  #lvBpList .x{background:none; border:none; color:var(--muted); cursor:pointer; padding:0 4px;}
+  #lvBpList .x:hover{color:var(--red);}
   .lvHow{width:100%; border-collapse:collapse; font-size:.78rem; margin-top:8px;}
   .lvHow th,.lvHow td{text-align:right; padding:4px 6px; border-bottom:1px solid var(--line);}
   .lvHow th:first-child,.lvHow td:first-child{text-align:left;}
@@ -1304,6 +1312,25 @@
       <p class="note" id="lvStatus"></p>
     </section>
     <div class="lvGrid" id="lvSkills"></div>
+    <div id="lvBpHold" class="hidden"><div id="lvBpBox">
+      <div class="lvBpRow"><span>Bunpro started:</span>
+        <label for="lvBpN5">N5 <input type="number" id="lvBpN5" min="0" inputmode="numeric"></label>
+        <label for="lvBpN4">N4 <input type="number" id="lvBpN4" min="0" inputmode="numeric"></label>
+        <label for="lvBpN3">N3 <input type="number" id="lvBpN3" min="0" inputmode="numeric"></label>
+      </div>
+      <details id="lvBpPast">
+        <summary>Add past progress</summary>
+        <p class="note">What you'd started in Bunpro on an earlier day, from memory or Bunpro's own stats. The chart draws a straight line between dated points.</p>
+        <div class="lvBpRow">
+          <label for="lvBpDay" class="sr">day</label><input type="date" id="lvBpDay">
+          <label for="lvBpP5">N5 <input type="number" id="lvBpP5" min="0" inputmode="numeric"></label>
+          <label for="lvBpP4">N4 <input type="number" id="lvBpP4" min="0" inputmode="numeric"></label>
+          <label for="lvBpP3">N3 <input type="number" id="lvBpP3" min="0" inputmode="numeric"></label>
+          <button class="btn small" id="btnLvBpAdd">Add</button>
+        </div>
+        <p class="note" id="lvBpList"></p>
+      </details>
+    </div></div>
     <section class="card">
       <div class="tmHead"><h2>Leveling up</h2>
         <div class="seg" id="segLvRange"><button data-v="30">30 days</button><button data-v="90" class="on">90 days</button><button data-v="all">All</button></div>
@@ -1319,7 +1346,7 @@
         <ul class="note">
           <li><b>Vocabulary:</b> WaniKani vocabulary and Anki words, each word once. Guru and up (WaniKani) or mature (Anki, a 21-day interval) counts 1, still learning counts ½.</li>
           <li><b>Kanji:</b> WaniKani kanji, weighted the same way.</li>
-          <li><b>Grammar:</b> the Bunpro points you've started (Settings → Grammar), or the grammar in course units and GENKI chapters you've drilled, whichever is more.</li>
+          <li><b>Grammar:</b> the Bunpro points you've started (on the Grammar card, the same numbers as Practice → Stories → Grammar from Bunpro), or the grammar in course units and GENKI chapters you've drilled, whichever is more.</li>
           <li><b>Listening, Speaking, Writing:</b> all-time hours from the practice-time log, including time added on Stats. Listening is Practice, stories and outside input; Speaking is Talk, Speak, word recall, course steps and tutor time; Writing is the Write tab.</li>
           <li><b>Reading:</b> wkjp doesn't time reading on its own, so it's the average of Vocabulary, Kanji and Grammar.</li>
           <li><b>Held back:</b> a skill you use can't run more than ¾ of a band ahead of the weakest knowledge under it (Listening and Speaking: Vocabulary and Grammar; Writing and Reading: those and Kanji).</li>
@@ -2183,7 +2210,7 @@ const LV_SKILLS=[
   {k:"kanji",ja:"漢字",en:"Kanji",unit:"kanji",at:[100,300,650,1000,2000],
     tip:"WaniKani lessons and reviews raise it."},
   {k:"grammar",ja:"文法",en:"Grammar",unit:"grammar points",at:null,
-    tip:"Start new Bunpro points (and update the counts in Settings), or drill a GENKI chapter."},
+    tip:"Start new Bunpro points (and update the counts on the Grammar card), or drill a GENKI chapter."},
   {k:"listen",ja:"聴解",en:"Listening",unit:"h of input",hrs:true,at:[25,120,350,800,1500],on:["vocab","grammar"],
     tip:"Practice, stories, or videos and podcasts (add outside time on Stats)."},
   {k:"speak",ja:"会話",en:"Speaking",unit:"h of speaking",hrs:true,at:[5,25,80,200,450],on:["vocab","grammar"],
@@ -2321,9 +2348,19 @@ function lvHistory(G){
   };
   const raw={vocab:steps(G.words.values()),kanji:steps(G.kanji)};
   for(const sk of Object.keys(LV_ACTS)){ let run=0; raw[sk]=days.map(k=>(run+=G.secs[sk][k]||0)/3600); }
+  // grammar: dated points (one a day the tab is opened, and any added by hand),
+  // never going down, joined by straight lines
   const snaps=Object.keys(G.T.lv).sort();
-  let g=snaps.length?G.T.lv[snaps[0]].g:G.gNow;
-  raw.grammar=days.map(k=>{ if(G.T.lv[k]) g=Math.max(g,G.T.lv[k].g); return g; });
+  let mx=0;
+  const pts=snaps.filter(k=>idx.has(k)).map(k=>({i:idx.get(k),g:mx=Math.max(mx,G.T.lv[k].g)}));
+  raw.grammar=days.map((_,i)=>{
+    if(!pts.length) return G.gNow;
+    if(i<=pts[0].i) return pts[0].g;
+    const j=pts.findIndex(p=>p.i>=i);
+    if(j<0) return pts[pts.length-1].g;
+    const a=pts[j-1],b=pts[j];
+    return a.g+(b.g-a.g)*(i-a.i)/(b.i-a.i);
+  });
   // today uses what each item is at now (a word that slipped back from Guru counts ½ again)
   const n=days.length-1;
   raw.vocab[n]=[...G.words.values()].reduce((a,o)=>a+o.now,0);
@@ -2366,7 +2403,7 @@ async function renderLevels(force){
   const ev={
     vocab:`${fmt(raw.vocab)} counted (${G.words.size.toLocaleString()} words): WaniKani ${G.ev.wkV.toLocaleString()} (${G.ev.wkVG.toLocaleString()} Guru+)`+(G.ev.anV?`, Anki ${G.ev.anV.toLocaleString()} (${G.ev.anM.toLocaleString()} mature)`:"")+".",
     kanji:G.wk?`${fmt(raw.kanji)} counted: WaniKani ${G.ev.wkK.toLocaleString()} kanji (${G.ev.wkKG.toLocaleString()} Guru+).`:"Connect WaniKani in Settings to count kanji.",
-    grammar:(G.bp?`Bunpro: ${G.bpParts.filter(([,c])=>c).map(([lv,c])=>`${lv} ${c}/${BP&&BP[lv]?BP[lv].length:"?"}`).join(", ")}`:"Bunpro: not set in Settings")+
+    grammar:(G.bp?`Bunpro: ${G.bpParts.filter(([,c])=>c).map(([lv,c])=>`${lv} ${c}/${BP&&BP[lv]?BP[lv].length:"?"}`).join(", ")}`:"Bunpro: not set yet (enter your counts below)")+
       ` · course and GENKI: ${G.crG} points in ${G.crDrilled} drilled unit${G.crDrilled===1?"":"s"}. Counting ${G.gNow}`+
       (G.gNow>G.gLocal?", noted by another browser (Bunpro counts are kept per browser).":"."),
     listen:`${hrs(raw.listen)} of input all time`+(STATS.answered?` · Practice accuracy ${Math.round(100*STATS.correct/STATS.answered)}% over ${STATS.answered.toLocaleString()} answers`:"")+".",
@@ -2374,10 +2411,11 @@ async function renderLevels(force){
     write:`${hrs(raw.write)} writing all time · ${G.ev.diary} answer${G.ev.diary===1?"":"s"} in this browser's Write diary.`,
     read:`Average of Vocabulary, Kanji and Grammar: wkjp doesn't time reading on its own.`,
   };
+  $("lvBpHold").appendChild(lvBpBox);   // keep it (and its open state) while the cards are rebuilt
   $("lvSkills").innerHTML=LV_SKILLS.map(sk=>{
     const x=now.v[sk.k],c=now.capped[sk.k];
     const next=sk.derived?"":lvNeed(sk,raw[sk.k],c?c.own:x);
-    return `<div class="lvSkill" style="--c:var(--lv-${sk.k})">`+
+    return `<div class="lvSkill" data-k="${sk.k}" style="--c:var(--lv-${sk.k})">`+
       `<div class="lvSkHead"><span class="ja" lang="ja">${sk.ja}</span><span class="en">${esc(sk.en)}</span><span class="lvChip">${lvBand(x)}</span></div>`+
       `<div class="lvSkLv">Lv ${lvLv(x)} <small>· ${Math.floor(x)>=5?"top band":`${lvPct(x)}% to ${LV_BANDS[Math.floor(x)+1]}`}</small></div>`+
       `<div class="lvBar"><span style="width:${lvPct(x)}%"></span></div>`+
@@ -2386,6 +2424,8 @@ async function renderLevels(force){
       (c?`<div class="lvHeld">Held back by ${esc(lvSkill(c.by).en)}: on its own it would be ${lvBand(c.own)}, Lv ${lvLv(c.own)}.</div>`:"")+
       `</div>`;
   }).join("");
+  $("lvSkills").querySelector('[data-k="grammar"]').appendChild(lvBpBox);
+  lvBpFill();
   lvChart();
   // thresholds table
   $("lvHow").innerHTML=`<tr><th></th>${LV_BANDS.slice(1).map(b=>`<th>${b}</th>`).join("")}</tr>`+
@@ -2396,7 +2436,7 @@ async function renderLevels(force){
   bits.push(ANKI?`Anki sent ${ANKI.at?new Date(ANKI.at).toLocaleString():"(no date)"}`+((ANKI.words||[]).some(w=>w.d)?"":" (an older sync without dates: Anki words count only from today)"):"no Anki words yet");
   bits.push(`time log from ${G.T.devices} browser${G.T.devices===1?"":"s"}`);
   $("lvStatus").textContent=bits.join(" · ")+(G.notes.length?" · "+G.notes.join(" "):"");
-  $("lvHistNote").textContent=`Vocabulary and kanji go back through WaniKani and Anki dates; hours through the time log. Grammar has no history before ${new Date(H.gFrom+"T12:00:00").toLocaleDateString()}, when wkjp started keeping a daily note of it, so earlier days show that day's figure. Click a name to hide or show its line.`;
+  $("lvHistNote").textContent=`Vocabulary and kanji go back through WaniKani and Anki dates; hours through the time log. Grammar follows dated points: one for each day you open this tab, and any you add on the Grammar card. Between points it's a straight line; before the first (${new Date(H.gFrom+"T12:00:00").toLocaleDateString()}) it holds that figure. Click a name to hide or show its line.`;
 }
 
 // seven spokes, one ring per band
@@ -2465,6 +2505,43 @@ $("lvLeg").onclick=e=>{
   S.lvHide=[...hide]; saveS(); lvChart();
 };
 $("btnLvRefresh").onclick=()=>{ ankiLoad(); renderLevels(true); };
+// Bunpro counts on the Grammar card: the same numbers as Practice → Stories, and
+// dated past points this browser added (kept in its time file as lv[day] with m: 1)
+const lvBpBox=$("lvBpBox"),LV_BP=["N5","N4","N3"];
+const lvBpMax=lv=>BP&&BP[lv]?BP[lv].length:Infinity;
+const lvBpNum=(el,lv)=>Math.max(0,Math.min(lvBpMax(lv),Math.floor(+el.value||0)));
+function lvBpFill(){
+  LV_BP.forEach(lv=>{
+    $("lvBp"+lv).value=+S["bp"+lv]>0?String(S["bp"+lv]):"";
+    if(BP&&BP[lv]) [$("lvBp"+lv),$("lvBpP"+lv.slice(1))].forEach(el=>{ el.max=String(BP[lv].length); });
+  });
+  const y=new Date(); y.setDate(y.getDate()-1); $("lvBpDay").max=dayKey(y);
+  const mine=Object.keys(TIMELOG.lv).filter(k=>TIMELOG.lv[k]&&TIMELOG.lv[k].m).sort();
+  $("lvBpList").innerHTML=mine.length?mine.map(k=>{
+    const o=TIMELOG.lv[k],what=Array.isArray(o.n)?LV_BP.map((lv,i)=>o.n[i]?`${lv} ${o.n[i]}`:"").filter(Boolean).join(", ")||"none":`${o.g} points`;
+    return `<span>${esc(new Date(k+"T12:00:00").toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}))}: ${esc(what)}<button class="x" data-k="${k}" title="remove" aria-label="remove">×</button></span>`;
+  }).join(" · "):"No past points yet.";
+}
+const lvBpSaved=()=>{ timeDirty=true; store("wkl_timelog",TIMELOG); timeSave(); renderLevels(); };
+LV_BP.forEach(lv=>{
+  $("lvBp"+lv).onchange=e=>{
+    const v=lvBpNum(e.target,lv);
+    S["bp"+lv]=v||null; saveS();
+    $("bp"+lv).value=v?String(v):""; $("bpSum").textContent=bpSummary();
+    renderLevels();
+  };
+});
+$("btnLvBpAdd").onclick=()=>{
+  const day=$("lvBpDay").value;
+  if(!/^\d{4}-\d\d-\d\d$/.test(day)||day>=dayKey()){ $("lvBpList").textContent="Pick a day before today."; return; }
+  // blank everywhere is a slip; 0 typed in is a real point ("hadn't started yet")
+  if(LV_BP.every(lv=>$("lvBpP"+lv.slice(1)).value==="")){ $("lvBpList").textContent="Enter what you'd started then (0 is fine)."; return; }
+  const n=LV_BP.map(lv=>lvBpNum($("lvBpP"+lv.slice(1)),lv));
+  TIMELOG.lv[day]={g:n.reduce((a,b)=>a+b,0),m:1,n};
+  LV_BP.forEach(lv=>{ $("lvBpP"+lv.slice(1)).value=""; });
+  lvBpSaved();
+};
+$("lvBpList").onclick=e=>{ const b=e.target.closest("[data-k]"); if(b&&TIMELOG.lv[b.dataset.k]){ delete TIMELOG.lv[b.dataset.k]; lvBpSaved(); } };
 let lvResize=null;
 addEventListener("resize",()=>{ clearTimeout(lvResize); lvResize=setTimeout(()=>{ if(!$("viewLevels").classList.contains("hidden")) lvChart(); },150); });
 
