@@ -1226,7 +1226,7 @@
         <label for="tmLogType" class="sr">kind</label>
         <select id="tmLogType"><option value="tutor">Speaking or writing: tutor, chats, diary (output)</option><option value="input">Videos, podcasts, reading (input)</option><option value="srs">Anki or Bunpro (study)</option></select>
         <label for="tmLogMin" class="sr">minutes</label><input type="number" id="tmLogMin" min="1" max="600" inputmode="numeric" placeholder="min">
-        <label for="tmLogDay" class="sr">day</label><select id="tmLogDay"><option value="0">today</option><option value="1">yesterday</option></select>
+        <label for="tmLogDay" class="sr">day</label><select id="tmLogDay"></select>
         <button class="btn small" id="btnTmLog">Add</button>
       </div>
       <p class="note" id="tmLogged"></p>
@@ -4768,7 +4768,13 @@ function outLog(k,v){
   timeDirty=true;
   store("wkl_timelog",TIMELOG);
 }
-// time spent outside wkjp, added by hand (minutes, back: 0 today, 1 yesterday)
+// time spent outside wkjp, added by hand (minutes, back: days ago, 0 today, up to a week)
+const TIME_BACK=7;
+function backLabel(n,cap){
+  if(n<2) return [cap?"Today":"today",cap?"Yesterday":"yesterday"][n];
+  const d=new Date(); d.setDate(d.getDate()-n);
+  return d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
+}
 function timeAdd(kind,min,back){
   const d=new Date(); d.setDate(d.getDate()-back);
   const day=TIMELOG.days[dayKey(d)]=TIMELOG.days[dayKey(d)]||{};
@@ -4904,9 +4910,9 @@ async function renderTime(){
     bar("g "+g,GROUP_NAME[g],gTot(g),GROUP_WHAT[g])+
     Object.keys(TIME_NAME).filter(a=>TIME_GROUP[a]===g&&tot[a]).sort((a,b)=>tot[b]-tot[a]).map(a=>bar("a "+g,TIME_NAME[a],tot[a])).join("")).join("")
     :`<p class="note">Nothing yet this week. Time counts while you use Lessons, Reviews, a course step, Talk, Speak, the dictionary or Practice, plus time you add below.</p>`;
-  // what this browser added by hand, today and yesterday
-  const logged=[0,1].flatMap(n=>{ const d=back(n),k=dayKey(d),o=TIMELOG.days[k]||{};
-    return ["tutor","input","srs"].filter(a=>o[a]).map(a=>`<span>${n?"Yesterday":"Today"}: ${TIME_NAME[a]} ${fmtDur(o[a])}<button class="x" data-k="${k}" data-a="${a}" title="remove" aria-label="remove">×</button></span>`); });
+  // what this browser added by hand over the last week
+  const logged=Array.from({length:TIME_BACK},(_,n)=>n).flatMap(n=>{ const d=back(n),k=dayKey(d),o=TIMELOG.days[k]||{};
+    return ["tutor","input","srs"].filter(a=>o[a]).map(a=>`<span>${backLabel(n,true)}: ${TIME_NAME[a]} ${fmtDur(o[a])}<button class="x" data-k="${k}" data-a="${a}" title="remove" aria-label="remove">×</button></span>`); });
   $("tmLogged").innerHTML=logged.length?logged.join(" · "):"Tutor sessions and writing in Japanese count as output; outside videos and podcasts as input. They add to your daily total and streak too.";
   $("tmNote").textContent=`Counted while a practice tab is in front and you've used it in the last 2 minutes (or the mic or audio is on), in 15-second steps.`+
     (devices>1?` Added up across ${devices} browsers.`:"");
@@ -6685,6 +6691,7 @@ $("btnTmLog").onclick=()=>{
   renderTime();
 };
 $("tmLogMin").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); $("btnTmLog").click(); } });
+$("tmLogDay").innerHTML=Array.from({length:TIME_BACK},(_,n)=>`<option value="${n}">${esc(backLabel(n))}</option>`).join("");
 $("tmLogged").onclick=e=>{ const b=e.target.closest("[data-k]"); if(b){ timeUnadd(b.dataset.k,b.dataset.a); renderTime(); } };
 $("btnTdNext").onclick=()=>tdGo($("btnTdNext").dataset.go);
 $("tdRows").onclick=e=>{ const b=e.target.closest("[data-go]"); if(b) tdGo(b.dataset.go); };
