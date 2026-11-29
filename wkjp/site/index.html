@@ -211,6 +211,44 @@
   #tmTip{position:fixed; z-index:50; background:var(--card); border:1px solid var(--line); border-radius:8px;
     padding:6px 10px; font-size:.82rem; pointer-events:none; box-shadow:0 4px 14px #0008; max-width:220px;}
   #tmTip .r{color:var(--muted); font-size:.76rem;}
+  /* levels (実力): one colour per skill, shared by the radar, the cards and the chart */
+  #viewLevels{--lv-vocab:#b77bff; --lv-kanji:#ff62b0; --lv-grammar:#4fc28b; --lv-listen:#e2aa2c; --lv-speak:#4f9bff; --lv-write:#ff8a4c; --lv-read:#3fd0cf;}
+  .lvTop{display:grid; grid-template-columns:1fr 250px; gap:18px; align-items:center;}
+  @media (max-width:560px){ .lvTop{grid-template-columns:1fr;} #lvRadar{max-width:300px; margin:0 auto;} }
+  .lvKick{font-size:.76rem; color:var(--muted); font-weight:700; letter-spacing:.06em; text-transform:uppercase;}
+  .lvBig{display:flex; align-items:baseline; gap:12px; margin:2px 0 2px;}
+  .lvBig b{font-family:var(--mincho); font-size:2.6rem; line-height:1.1; color:var(--accent);}
+  .lvBig span{font-size:1.25rem; font-weight:800;}
+  .lvSub{font-size:.84rem; color:var(--muted); margin-bottom:8px;}
+  .lvBar{height:8px; background:var(--bg); border-radius:99px; overflow:hidden;}
+  .lvBar span{display:block; height:100%; width:0; background:var(--c,var(--accent)); border-radius:99px; transition:width .4s;}
+  .lvFocus{margin-top:12px; font-size:.86rem; background:var(--card2); border-left:3px solid var(--accent); border-radius:8px; padding:8px 12px;}
+  .lvFocus:empty{display:none;}
+  #lvRadar{width:100%; height:auto; display:block;}
+  #lvRadar text{font-size:11px; fill:var(--muted);}
+  #lvRadar .ax{font-family:var(--mincho); font-size:13px; font-weight:700; fill:var(--text);}
+  .lvGrid{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;}
+  @media (max-width:560px){ .lvGrid{grid-template-columns:1fr;} }
+  .lvSkill{background:var(--card); border:1px solid var(--line); border-top:3px solid var(--c); border-radius:var(--radius); padding:14px 16px;}
+  .lvSkHead{display:flex; align-items:baseline; gap:8px; margin-bottom:2px;}
+  .lvSkHead .ja{font-family:var(--mincho); font-size:1.2rem; font-weight:700;}
+  .lvSkHead .en{font-size:.8rem; color:var(--muted); flex:1;}
+  .lvChip{font-size:.8rem; font-weight:800; padding:1px 9px; border-radius:99px; background:var(--card2); color:var(--c);}
+  .lvSkLv{font-size:.95rem; font-weight:800; margin-bottom:6px;}
+  .lvSkLv small{font-weight:400; color:var(--muted); font-size:.8rem;}
+  .lvEv,.lvNext,.lvHeld{font-size:.78rem; margin-top:6px;}
+  .lvEv{color:var(--muted);}
+  .lvHeld{color:var(--amber);}
+  #lvChart{width:100%; height:auto; display:block; margin-top:8px;}
+  #lvChart text{font-size:10px; fill:var(--muted);}
+  #lvChart .band{font-family:var(--mincho); font-size:11px;}
+  .lvLeg{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;}
+  .lvLeg button{font:inherit; font-size:.76rem; background:var(--card2); color:var(--text); border:1px solid var(--line); border-radius:99px; padding:2px 10px; cursor:pointer;}
+  .lvLeg button i{display:inline-block; width:10px; height:3px; border-radius:2px; background:var(--c); margin-right:6px; vertical-align:3px;}
+  .lvLeg button.off{opacity:.4;}
+  .lvHow{width:100%; border-collapse:collapse; font-size:.78rem; margin-top:8px;}
+  .lvHow th,.lvHow td{text-align:right; padding:4px 6px; border-bottom:1px solid var(--line);}
+  .lvHow th:first-child,.lvHow td:first-child{text-align:left;}
   .statBox{background:var(--card2); border-radius:10px; padding:12px; text-align:center;}
   .statBox .v{font-size:1.4rem; font-weight:800;}
   .statBox .l{font-size:.74rem; color:var(--muted);}
@@ -683,6 +721,7 @@
     <button id="tabTalk" title="話す (はなす): conversation and pronunciation"><span class="tabJa" lang="ja">話す</span><span class="tabEn">Speak</span></button>
     <button id="tabWrite" title="書く (かく): writing practice"><span class="tabJa" lang="ja">書く</span><span class="tabEn">Write</span></button>
     <button id="tabDict" title="辞書 (じしょ)"><span class="tabJa" lang="ja">辞書</span><span class="tabEn">Dictionary</span></button>
+    <button id="tabLevels" title="実力 (じつりょく): your estimated level in each skill"><span class="tabJa" lang="ja">実力</span><span class="tabEn">Levels</span></button>
     <button id="tabStats" title="統計 (とうけい)"><span class="tabJa" lang="ja">統計</span><span class="tabEn">Stats</span></button>
     <button id="tabSettings" title="設定 (せってい)"><span class="tabJa" lang="ja">設定</span><span class="tabEn">Settings</span></button>
   </nav>
@@ -1245,6 +1284,50 @@
       <div class="missList" id="weakList"></div>
       <div class="actionRow" style="justify-content:flex-start;">
         <button class="btn small" id="btnResetStats">Reset stats</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ LEVELS VIEW ============ -->
+  <main id="viewLevels" class="hidden">
+    <section class="card">
+      <div class="lvTop">
+        <div>
+          <div class="lvKick">Overall estimate</div>
+          <div class="lvBig"><b id="lvBand">–</b><span id="lvLv"></span></div>
+          <div class="lvSub" id="lvSub">Working it out…</div>
+          <div class="lvBar" role="progressbar" aria-label="progress to the next level" aria-valuemin="0" aria-valuemax="100" id="lvBarAll"><span id="lvFill"></span></div>
+          <p class="lvFocus" id="lvFocus"></p>
+        </div>
+        <svg id="lvRadar" viewBox="0 0 260 250" role="img" aria-label="level in each skill"></svg>
+      </div>
+      <p class="note" id="lvStatus"></p>
+    </section>
+    <div class="lvGrid" id="lvSkills"></div>
+    <section class="card">
+      <div class="tmHead"><h2>Leveling up</h2>
+        <div class="seg" id="segLvRange"><button data-v="30">30 days</button><button data-v="90" class="on">90 days</button><button data-v="all">All</button></div>
+      </div>
+      <svg id="lvChart" viewBox="0 0 640 240" role="img" aria-label="levels over time"></svg>
+      <div class="lvLeg" id="lvLeg"></div>
+      <p class="note" id="lvHistNote"></p>
+    </section>
+    <section class="card">
+      <details>
+        <summary>How these are estimated</summary>
+        <p class="note">Rough estimates, not test scores: JLPT has published no official word, kanji or hour counts since 2010, so these thresholds are common learner-community figures. Each band runs from its threshold to the next one, and the Lv number is the band in tenths (Lv 11 is the start of N5, Lv 21 the start of N4, up to Lv 60).</p>
+        <ul class="note">
+          <li><b>Vocabulary:</b> WaniKani vocabulary and Anki words, each word once. Guru and up (WaniKani) or mature (Anki, a 21-day interval) counts 1, still learning counts ½.</li>
+          <li><b>Kanji:</b> WaniKani kanji, weighted the same way.</li>
+          <li><b>Grammar:</b> the Bunpro points you've started (Settings → Grammar), or the grammar in course units and GENKI chapters you've drilled, whichever is more.</li>
+          <li><b>Listening, Speaking, Writing:</b> all-time hours from the practice-time log, including time added on Stats. Listening is Practice, stories and outside input; Speaking is Talk, Speak, word recall, course steps and tutor time; Writing is the Write tab.</li>
+          <li><b>Reading:</b> wkjp doesn't time reading on its own, so it's the average of Vocabulary, Kanji and Grammar.</li>
+          <li><b>Held back:</b> a skill you use can't run more than ¾ of a band ahead of the weakest knowledge under it (Listening and Speaking: Vocabulary and Grammar; Writing and Reading: those and Kanji).</li>
+        </ul>
+        <table class="lvHow" id="lvHow"></table>
+      </details>
+      <div class="row" style="margin-top:12px;">
+        <button class="btn small" id="btnLvRefresh">↻ Refresh from WaniKani</button>
       </div>
     </section>
   </main>
@@ -2041,7 +2124,10 @@ async function ankiLoad(){
     if(!r.ok) return;
     const d=await r.json();
     if(!d||!Array.isArray(d.words)) return;
-    const ws=a=>(Array.isArray(a)?a:[]).filter(w=>w&&typeof w.c==="string"&&w.c).map(w=>({c:w.c,r:String(w.r||""),m:String(w.m||""),l:String(w.l||"")}));
+    const day=x=>/^\d{4}-\d\d-\d\d$/.test(x||"")?x:undefined;
+    // d: first studied, md: first reached a 21-day interval, mt: mature now (for Levels)
+    const ws=a=>(Array.isArray(a)?a:[]).filter(w=>w&&typeof w.c==="string"&&w.c).map(w=>({c:w.c,r:String(w.r||""),m:String(w.m||""),l:String(w.l||""),
+      d:day(w.d),md:day(w.md),mt:w.mt?1:undefined}));
     const st=d.study&&typeof d.study==="object"?d.study:null;
     ANKI={deck:String(d.deck||"Anki"),at:d.at||"",total:+d.total||0,words:ws(d.words),
       study:st?{deck:String(st.deck||"Study"),total:+st.total||0,mature:+st.mature||0,working:ws(st.working)}:null};
@@ -2080,6 +2166,307 @@ function updateChips(){
     (ANKI?` · ${ANKI.words.length} words from Anki (${ANKI.deck}${ANKI.total?`, of ${ANKI.total}`:""})${ANKI.at?`, sent ${new Date(ANKI.at).toLocaleString()}`:""}, used as known words in Talk and the dictionary`:"")+
     (ANKI&&ANKI.study?` · ${ANKI.study.working.length} words in progress in ${ANKI.study.deck}, worked into Talk, stories and course drills`:"");
 }
+
+/* ---------- levels (実力): a rough JLPT-style level per skill ---------- */
+// Each skill turns what wkjp can see into one number (words, kanji, grammar
+// points, hours) and that into a band: 入門 (before N5), then N5 to N1. The
+// thresholds are common learner-community figures, not JLPT's: it has
+// published none since 2010. A skill you use can't run more than LV_LEAD of a
+// band ahead of the weakest knowledge under it.
+const LV_BANDS=["入門","N5","N4","N3","N2","N1"];
+const LV_LEAD=0.75;
+// Bunpro's lists stop at N3 (site/bunpro.json); N2 and N1 sizes are Bunpro's own counts, roughly
+const LV_BP_MORE={N2:200,N1:250};
+const LV_SKILLS=[
+  {k:"vocab",ja:"語彙",en:"Vocabulary",unit:"words",at:[800,1500,3750,6000,10000],
+    tip:"Anki and WaniKani lessons add words fastest."},
+  {k:"kanji",ja:"漢字",en:"Kanji",unit:"kanji",at:[100,300,650,1000,2000],
+    tip:"WaniKani lessons and reviews raise it."},
+  {k:"grammar",ja:"文法",en:"Grammar",unit:"grammar points",at:null,
+    tip:"Start new Bunpro points (and update the counts in Settings), or drill a GENKI chapter."},
+  {k:"listen",ja:"聴解",en:"Listening",unit:"h of input",hrs:true,at:[25,120,350,800,1500],on:["vocab","grammar"],
+    tip:"Practice, stories, or videos and podcasts (add outside time on Stats)."},
+  {k:"speak",ja:"会話",en:"Speaking",unit:"h of speaking",hrs:true,at:[5,25,80,200,450],on:["vocab","grammar"],
+    tip:"Talk, Speak, word recall, a course role-play or a tutor session."},
+  {k:"write",ja:"作文",en:"Writing",unit:"h of writing",hrs:true,at:[2,10,40,100,250],on:["vocab","kanji","grammar"],
+    tip:"The Write tab: a few answers or a diary entry a day."},
+  {k:"read",ja:"読解",en:"Reading",derived:true,on:["vocab","kanji","grammar"],
+    tip:"Reading follows Vocabulary, Kanji and Grammar."},
+];
+const LV_ACTS={listen:["practice","input"],speak:["talk","speak","recall","course","tutor"],write:["write"]};
+const lvSkill=k=>LV_SKILLS.find(x=>x.k===k);
+const lvAt=sk=>sk.k==="grammar"?lvGrammarAt():sk.at;
+function lvGrammarAt(){
+  const n=lv=>BP&&BP[lv]?BP[lv].length:{N5:132,N4:185,N3:220}[lv];
+  const a=n("N5"),b=a+n("N4"),c=b+n("N3"),d=c+LV_BP_MORE.N2;
+  return [.8*n("N5"),a+.8*n("N4"),b+.8*n("N3"),c+.8*LV_BP_MORE.N2,d+.8*LV_BP_MORE.N1].map(Math.round);
+}
+// amount → level value: 0–1 before N5, 1–2 N5, … 5+ N1
+function lvVal(x,at){
+  if(!(x>0)) return 0;
+  if(x<at[0]) return x/at[0];
+  for(let i=0;i<at.length-1;i++) if(x<at[i+1]) return i+1+(x-at[i])/(at[i+1]-at[i]);
+  return Math.min(5.99,5+(x-at[4])/at[4]);
+}
+const lvBand=v=>LV_BANDS[Math.min(5,Math.floor(v))];
+const lvLv=v=>1+Math.floor(Math.min(5.99,v)*10);
+const lvPct=v=>Math.round(100*(Math.min(5.99,v)%1));
+// what still separates an amount from the next band ("" at N1)
+function lvNeed(sk,x,v){
+  const b=Math.floor(v);
+  if(b>=5) return "";
+  const need=lvAt(sk)[b]-x;
+  const amt=sk.hrs?(need<1?`${Math.max(1,Math.round(need*60))} min`:`${Math.ceil(need)} h`):`${Math.ceil(need).toLocaleString()} ${sk.unit}`;
+  return `${sk.hrs?"":"+"}${amt}${sk.hrs?` more ${sk.unit.replace(/^h of /,"")}`:""} to ${LV_BANDS[b+1]}`;
+}
+
+// WaniKani kanji and vocabulary assignments with their dates (days), cached for 6 hours:
+// [type "k"|"v", subject id, SRS stage, started day, passed (Guru) day]
+let LVWK=load("wkl_lv_wk",null);
+async function lvFetchWK(force){
+  if(!TOKEN) return null;
+  if(!force&&LVWK&&Date.now()-LVWK.ts<6*3600e3) return LVWK;
+  const dk=iso=>iso?dayKey(new Date(iso)):"";
+  const raw=await wkFetchAll("https://api.wanikani.com/v2/assignments?subject_types=kanji,vocabulary,kana_vocabulary&started=true");
+  LVWK={ts:Date.now(),a:raw.filter(x=>!x.data.hidden).map(x=>[x.data.subject_type==="kanji"?"k":"v",x.data.subject_id,x.data.srs_stage,dk(x.data.started_at),dk(x.data.passed_at)])};
+  store("wkl_lv_wk",LVWK);
+  return LVWK;
+}
+
+// Everything the estimate needs, now and as it was on each past day.
+async function lvGather(force){
+  const notes=[];
+  let wk=LVWK;
+  try{ wk=await lvFetchWK(force); }catch(e){ notes.push(`WaniKani: ${e.message||e} Using ${LVWK?"the copy from "+new Date(LVWK.ts).toLocaleString():"nothing"}.`); }
+  await Promise.all([bpLoad(),crLoad(),cpFetchAll()]);
+  const T=await timeAll();
+  const today=dayKey();
+  // words: the first day each reached ½ (started) and 1 (Guru / mature), and its weight now
+  const words=new Map(),kanji=[];
+  const wordOf=new Map((DATA?DATA.subjects:[]).map(s=>[s.id,s.c]));
+  const merge=(m,key,half,full,now)=>{
+    const o=m.get(key)||{h:"",f:"",now:0};
+    if(half&&(!o.h||half<o.h)) o.h=half;
+    if(full&&(!o.f||full<o.f)) o.f=full;
+    o.now=Math.max(o.now,now);
+    m.set(key,o);
+  };
+  let wkV=0,wkVG=0,wkK=0,wkKG=0;
+  for(const [t,sid,st,sd,pd] of (wk&&wk.a)||[]){
+    if(!(st>0)) continue;
+    const now=st>=5?1:.5;
+    if(t==="k"){ kanji.push({h:sd||pd,f:pd,now}); wkK++; if(st>=5) wkKG++; }
+    else{ merge(words,wordOf.get(sid)||"wk:"+sid,sd||pd,pd,now); wkV++; if(st>=5) wkVG++; }
+  }
+  let anV=0,anM=0;
+  for(const w of (ANKI&&ANKI.words)||[]){
+    merge(words,w.c,w.d||"",w.md||"",w.mt?1:.5); anV++; if(w.mt) anM++;
+  }
+  // grammar: Bunpro points started, or the grammar in drilled course units and GENKI chapters
+  const bpParts=["N5","N4","N3"].map(lv=>[lv,Math.max(0,Math.min(Math.floor(+S["bp"+lv]||0),BP&&BP[lv]?BP[lv].length:Infinity))]);
+  const bp=bpParts.reduce((a,[,n])=>a+n,0);
+  const cp=crAll();
+  let crG=0,crDrilled=0,crRp=0;
+  for(const u of crUnits().concat(GENKI||[])){
+    const p=cp.units[u.id]||{};
+    if(p.dr){ crG+=Array.isArray(u.grammar)?u.grammar.length:(+u.grammar||0); crDrilled++; }
+    if(p.rp) crRp++;
+  }
+  const gLocal=Math.max(bp,crG);
+  // one grammar note a day per browser, so the chart has a history to draw. Bunpro
+  // counts live in each browser's Settings, so the figure shown is the highest any
+  // browser has noted (grammar started doesn't go down).
+  if(!TIMELOG.lv[today]||TIMELOG.lv[today].g!==gLocal){ TIMELOG.lv[today]={g:gLocal}; timeDirty=true; store("wkl_timelog",TIMELOG); timeSave(); }
+  T.lv[today]={g:Math.max(gLocal,T.lv[today]?T.lv[today].g:0)};
+  const gNow=Math.max(...Object.values(T.lv).map(o=>o.g));
+  // hours: all-time, by skill, and the day each day's total lands on
+  const secs={listen:{},speak:{},write:{}};
+  for(const [day,o] of Object.entries(T.days)) for(const [sk,acts] of Object.entries(LV_ACTS))
+    secs[sk][day]=acts.reduce((a,x)=>a+(+o[x]||0),0);
+  const said=Object.values(T.counts).reduce((a,o)=>a+(+o.said||0),0);
+  const spoke=Object.values(T.counts).reduce((a,o)=>a+(+o.spoke||0),0);
+  const diary=load("wkl_diary",[]);
+  return {notes,wk,today,words,kanji,secs,T,gNow,gLocal,bp,bpParts,crG,crDrilled,crRp,
+    ev:{wkV,wkVG,wkK,wkKG,anV,anM,said,spoke,diary:Array.isArray(diary)?diary.length:0}};
+}
+
+// level values from raw amounts: knowledge first, then the skills that sit on it
+function lvValues(raw){
+  const v={},capped={};
+  for(const sk of LV_SKILLS) if(!sk.derived&&!sk.on) v[sk.k]=lvVal(raw[sk.k],lvAt(sk));
+  for(const sk of LV_SKILLS) if(sk.on){
+    const own=sk.derived?sk.on.reduce((a,k)=>a+v[k],0)/sk.on.length:lvVal(raw[sk.k],sk.at);
+    const low=sk.on.reduce((a,k)=>v[k]<v[a]?k:a,sk.on[0]),cap=v[low]+LV_LEAD;
+    v[sk.k]=Math.min(own,cap);
+    if(own>cap+1e-9) capped[sk.k]={by:low,own};
+  }
+  v.all=LV_SKILLS.reduce((a,sk)=>a+v[sk.k],0)/LV_SKILLS.length;
+  return {v,capped};
+}
+
+// the raw amounts on every day from the first data to today: {days:[…], raw:{skill:[…]}}
+function lvHistory(G){
+  const firsts=[...G.words.values()].map(o=>o.h).concat(G.kanji.map(o=>o.h),Object.keys(G.T.days),Object.keys(G.T.lv)).filter(Boolean).sort();
+  const start=firsts[0]||G.today,days=[];
+  for(let d=new Date(start+"T12:00:00");dayKey(d)<=G.today;d.setDate(d.getDate()+1)) days.push(dayKey(d));
+  const idx=new Map(days.map((k,i)=>[k,i])),at=k=>k?(idx.has(k)?idx.get(k):(k<start?0:-1)):-1;
+  const steps=list=>{
+    const delta=new Float64Array(days.length+1);
+    for(const o of list){
+      const h=at(o.h),f=at(o.f);
+      if(f>=0&&(h<0||f<=h)) delta[f]+=1;
+      else{ if(h>=0) delta[h]+=.5; if(f>=0) delta[f]+=.5; }
+    }
+    let run=0; return days.map((_,i)=>run+=delta[i]);
+  };
+  const raw={vocab:steps(G.words.values()),kanji:steps(G.kanji)};
+  for(const sk of Object.keys(LV_ACTS)){ let run=0; raw[sk]=days.map(k=>(run+=G.secs[sk][k]||0)/3600); }
+  const snaps=Object.keys(G.T.lv).sort();
+  let g=snaps.length?G.T.lv[snaps[0]].g:G.gNow;
+  raw.grammar=days.map(k=>{ if(G.T.lv[k]) g=Math.max(g,G.T.lv[k].g); return g; });
+  // today uses what each item is at now (a word that slipped back from Guru counts ½ again)
+  const n=days.length-1;
+  raw.vocab[n]=[...G.words.values()].reduce((a,o)=>a+o.now,0);
+  raw.kanji[n]=G.kanji.reduce((a,o)=>a+o.now,0);
+  raw.grammar[n]=G.gNow;
+  return {days,raw,gFrom:snaps[0]||G.today};
+}
+
+let LV_LAST=null,lvSeq=0;
+async function renderLevels(force){
+  const my=++lvSeq;
+  $("lvStatus").textContent="Reading WaniKani, Anki, Bunpro and the time log…";
+  let G;
+  try{ G=await lvGather(force); }catch(e){ if(my===lvSeq) $("lvStatus").textContent="Couldn't work out levels: "+(e.message||e); return; }
+  if(my!==lvSeq) return;
+  const H=lvHistory(G),n=H.days.length-1;
+  const rawAt=i=>Object.fromEntries(Object.keys(H.raw).map(k=>[k,H.raw[k][i]]));
+  const series=H.days.map((_,i)=>lvValues(rawAt(i)).v);
+  const now=lvValues(rawAt(n)),raw=rawAt(n);
+  LV_LAST={G,H,series};
+  // hero
+  const v=now.v.all;
+  $("lvBand").textContent=lvBand(v);
+  $("lvLv").textContent=`Lv ${lvLv(v)}`;
+  $("lvSub").textContent=Math.floor(v)>=5?"N1 across the board":`${lvPct(v)}% of the way to ${LV_BANDS[Math.floor(v)+1]} (average of seven skills)`;
+  $("lvFill").style.width=lvPct(v)+"%";
+  $("lvBarAll").setAttribute("aria-valuenow",lvPct(v));
+  // what to work on: the knowledge holding the most skills back, else the lowest skill
+  const holds={};
+  Object.entries(now.capped).forEach(([k,c])=>{ (holds[c.by]=holds[c.by]||[]).push(lvSkill(k).en); });
+  const top=Object.keys(holds).sort((a,b)=>holds[b].length-holds[a].length)[0];
+  const low=LV_SKILLS.filter(x=>!x.derived).reduce((a,x)=>now.v[x.k]<now.v[a.k]?x:a);
+  const focus=top?lvSkill(top):low;
+  $("lvFocus").innerHTML=top
+    ?`<b>Focus: ${esc(focus.en)}.</b> It's holding back ${esc(holds[top].join(" and "))}. ${esc(focus.tip)}`
+    :`<b>Focus: ${esc(focus.en)}</b>, your lowest skill. ${esc(focus.tip)}`;
+  lvRadar(now.v);
+  // skill cards
+  const fmt=x=>Math.round(x).toLocaleString(),hrs=x=>x<1?`${Math.round(x*60)} min`:`${x<10?x.toFixed(1):Math.round(x)} h`;
+  const ev={
+    vocab:`${fmt(raw.vocab)} counted (${G.words.size.toLocaleString()} words): WaniKani ${G.ev.wkV.toLocaleString()} (${G.ev.wkVG.toLocaleString()} Guru+)`+(G.ev.anV?`, Anki ${G.ev.anV.toLocaleString()} (${G.ev.anM.toLocaleString()} mature)`:"")+".",
+    kanji:G.wk?`${fmt(raw.kanji)} counted: WaniKani ${G.ev.wkK.toLocaleString()} kanji (${G.ev.wkKG.toLocaleString()} Guru+).`:"Connect WaniKani in Settings to count kanji.",
+    grammar:(G.bp?`Bunpro: ${G.bpParts.filter(([,c])=>c).map(([lv,c])=>`${lv} ${c}/${BP&&BP[lv]?BP[lv].length:"?"}`).join(", ")}`:"Bunpro: not set in Settings")+
+      ` · course and GENKI: ${G.crG} points in ${G.crDrilled} drilled unit${G.crDrilled===1?"":"s"}. Counting ${G.gNow}`+
+      (G.gNow>G.gLocal?", noted by another browser (Bunpro counts are kept per browser).":"."),
+    listen:`${hrs(raw.listen)} of input all time`+(STATS.answered?` · Practice accuracy ${Math.round(100*STATS.correct/STATS.answered)}% over ${STATS.answered.toLocaleString()} answers`:"")+".",
+    speak:`${hrs(raw.speak)} speaking all time · ${Math.round(G.ev.said).toLocaleString()} Japanese sentences said, ${fmtDur(G.ev.spoke)} into the mic · ${G.crRp} role-play${G.crRp===1?"":"s"} passed.`,
+    write:`${hrs(raw.write)} writing all time · ${G.ev.diary} answer${G.ev.diary===1?"":"s"} in this browser's Write diary.`,
+    read:`Average of Vocabulary, Kanji and Grammar: wkjp doesn't time reading on its own.`,
+  };
+  $("lvSkills").innerHTML=LV_SKILLS.map(sk=>{
+    const x=now.v[sk.k],c=now.capped[sk.k];
+    const next=sk.derived?"":lvNeed(sk,raw[sk.k],c?c.own:x);
+    return `<div class="lvSkill" style="--c:var(--lv-${sk.k})">`+
+      `<div class="lvSkHead"><span class="ja" lang="ja">${sk.ja}</span><span class="en">${esc(sk.en)}</span><span class="lvChip">${lvBand(x)}</span></div>`+
+      `<div class="lvSkLv">Lv ${lvLv(x)} <small>· ${Math.floor(x)>=5?"top band":`${lvPct(x)}% to ${LV_BANDS[Math.floor(x)+1]}`}</small></div>`+
+      `<div class="lvBar"><span style="width:${lvPct(x)}%"></span></div>`+
+      `<div class="lvEv">${esc(ev[sk.k])}</div>`+
+      (next?`<div class="lvNext">${esc(next)}</div>`:"")+
+      (c?`<div class="lvHeld">Held back by ${esc(lvSkill(c.by).en)}: on its own it would be ${lvBand(c.own)}, Lv ${lvLv(c.own)}.</div>`:"")+
+      `</div>`;
+  }).join("");
+  lvChart();
+  // thresholds table
+  $("lvHow").innerHTML=`<tr><th></th>${LV_BANDS.slice(1).map(b=>`<th>${b}</th>`).join("")}</tr>`+
+    LV_SKILLS.filter(s=>!s.derived).map(sk=>`<tr><td>${esc(sk.en)} (${esc(sk.unit)})</td>${lvAt(sk).map(x=>`<td>${x.toLocaleString()}</td>`).join("")}</tr>`).join("");
+  // status
+  const bits=[];
+  bits.push(G.wk?`WaniKani from ${new Date(G.wk.ts).toLocaleString()}`:(TOKEN?"WaniKani not loaded":"no WaniKani token"));
+  bits.push(ANKI?`Anki sent ${ANKI.at?new Date(ANKI.at).toLocaleString():"(no date)"}`+((ANKI.words||[]).some(w=>w.d)?"":" (an older sync without dates: Anki words count only from today)"):"no Anki words yet");
+  bits.push(`time log from ${G.T.devices} browser${G.T.devices===1?"":"s"}`);
+  $("lvStatus").textContent=bits.join(" · ")+(G.notes.length?" · "+G.notes.join(" "):"");
+  $("lvHistNote").textContent=`Vocabulary and kanji go back through WaniKani and Anki dates; hours through the time log. Grammar has no history before ${new Date(H.gFrom+"T12:00:00").toLocaleDateString()}, when wkjp started keeping a daily note of it, so earlier days show that day's figure. Click a name to hide or show its line.`;
+}
+
+// seven spokes, one ring per band
+function lvRadar(v){
+  const cx=130,cy=128,R=96,top=Math.max(3,Math.min(6,Math.ceil(Math.max(...LV_SKILLS.map(s=>v[s.k]))+.25)));
+  const pt=(i,r)=>{ const a=-Math.PI/2+i*2*Math.PI/LV_SKILLS.length; return [cx+r*Math.cos(a),cy+r*Math.sin(a)]; };
+  let h="";
+  for(let b=1;b<=top;b++){
+    h+=`<polygon points="${LV_SKILLS.map((_,i)=>pt(i,R*b/top).join(",")).join(" ")}" fill="none" stroke="var(--line)" stroke-width="1"/>`;
+    if(b<=5) h+=`<text x="${cx+3}" y="${cy-R*b/top+11}">${LV_BANDS[b]}</text>`;
+  }
+  LV_SKILLS.forEach((sk,i)=>{
+    const [x,y]=pt(i,R),[lx,ly]=pt(i,R+16);
+    h+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="var(--line)"/>`;
+    h+=`<text class="ax" x="${lx}" y="${ly+4}" text-anchor="middle" style="fill:var(--lv-${sk.k})">${sk.ja}</text>`;
+  });
+  const poly=LV_SKILLS.map((sk,i)=>pt(i,R*Math.min(top,v[sk.k])/top).join(",")).join(" ");
+  h+=`<polygon points="${poly}" fill="var(--accent)" fill-opacity=".22" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>`;
+  LV_SKILLS.forEach((sk,i)=>{ const [x,y]=pt(i,R*Math.min(top,v[sk.k])/top); h+=`<circle cx="${x}" cy="${y}" r="3.5" fill="var(--lv-${sk.k})"><title>${esc(sk.en)}: ${lvBand(v[sk.k])}, Lv ${lvLv(v[sk.k])}</title></circle>`; });
+  $("lvRadar").innerHTML=h;
+  $("lvRadar").setAttribute("aria-label",LV_SKILLS.map(sk=>`${sk.en} ${lvBand(v[sk.k])} Lv ${lvLv(v[sk.k])}`).join(", "));
+}
+
+// overall (thick) and each skill (thin) over the chosen range, on the band scale
+function lvChart(){
+  if(!LV_LAST) return;
+  const {H,series}=LV_LAST,range=S.lvRange||"90";
+  const from=range==="all"?0:Math.max(0,H.days.length-(+range));
+  const days=H.days.slice(from),rows=series.slice(from);
+  const hide=new Set(Array.isArray(S.lvHide)?S.lvHide:[]);
+  const keys=["all",...LV_SKILLS.map(s=>s.k)].filter(k=>!hide.has(k));
+  // drawn at its real width, so the labels stay readable on a phone
+  const W=Math.max(300,Math.round($("lvChart").getBoundingClientRect().width)||640),Hh=W<480?200:240,L=34,Rr=8,T=10,B=22;
+  $("lvChart").setAttribute("viewBox",`0 0 ${W} ${Hh}`);
+  const max=Math.max(1,Math.min(6,Math.ceil(Math.max(0,...rows.flatMap(r=>keys.map(k=>r[k])))+.15)));
+  const X=i=>L+(days.length<2?(W-L-Rr)/2:i*(W-L-Rr)/(days.length-1)),Y=v=>T+(Hh-T-B)*(1-v/max);
+  let h="";
+  for(let b=0;b<=max;b++){
+    h+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(b)}" y2="${Y(b)}" stroke="var(--line)" stroke-dasharray="${b?"3 4":""}"/>`;
+    if(b<max&&b<=5) h+=`<text class="band" x="${L-6}" y="${(Y(b)+Y(b+1))/2+4}" text-anchor="end">${LV_BANDS[b]}</text>`;
+  }
+  const ticks=Math.min(W<480?4:6,days.length);
+  for(let t=0;t<ticks;t++){
+    const i=ticks<2?0:Math.round(t*(days.length-1)/(ticks-1));
+    h+=`<text x="${X(i)}" y="${Hh-6}" text-anchor="${t===0?"start":t===ticks-1?"end":"middle"}">${new Date(days[i]+"T12:00:00").toLocaleDateString(undefined,{month:"short",day:"numeric"})}</text>`;
+  }
+  for(const k of keys.filter(k=>k!=="all").concat(keys.includes("all")?["all"]:[])){
+    const pts=rows.map((r,i)=>`${X(i).toFixed(1)},${Y(Math.min(max,r[k])).toFixed(1)}`).join(" ");
+    h+=k==="all"
+      ?`<polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>`
+      :`<polyline points="${pts}" fill="none" stroke="var(--lv-${k})" stroke-width="1.6" stroke-linejoin="round" stroke-opacity=".9"/>`;
+  }
+  $("lvChart").innerHTML=h;
+  const first=rows[0],lastR=rows[rows.length-1];
+  $("lvChart").setAttribute("aria-label",`Overall level from ${lvBand(first.all)} Lv ${lvLv(first.all)} on ${days[0]} to ${lvBand(lastR.all)} Lv ${lvLv(lastR.all)} today`);
+  $("lvLeg").innerHTML=[["all","Overall","var(--accent)"],...LV_SKILLS.map(s=>[s.k,s.en,`var(--lv-${s.k})`])].map(([k,name,c])=>{
+    const d=Math.round(10*(lastR[k]-first[k]));
+    return `<button data-k="${k}" class="${hide.has(k)?"off":""}" style="--c:${c}" aria-pressed="${!hide.has(k)}"><i></i>${esc(name)}${d>0?` +${d} Lv`:""}</button>`;
+  }).join("");
+}
+bindSeg("segLvRange","lvRange",lvChart);
+$("lvLeg").onclick=e=>{
+  const b=e.target.closest("[data-k]"); if(!b) return;
+  const hide=new Set(Array.isArray(S.lvHide)?S.lvHide:[]);
+  hide.has(b.dataset.k)?hide.delete(b.dataset.k):hide.add(b.dataset.k);
+  S.lvHide=[...hide]; saveS(); lvChart();
+};
+$("btnLvRefresh").onclick=()=>{ ankiLoad(); renderLevels(true); };
+let lvResize=null;
+addEventListener("resize",()=>{ clearTimeout(lvResize); lvResize=setTimeout(()=>{ if(!$("viewLevels").classList.contains("hidden")) lvChart(); },150); });
 
 /* ---------- stats ---------- */
 const keyOf=q=>q.kind==="word"?"w:"+q.item.id:"s:"+q.item.id;
@@ -4743,6 +5130,8 @@ let TIMELOG=load("wkl_timelog",null);
 if(!TIMELOG||typeof TIMELOG.days!=="object") TIMELOG={v:1,days:{}};
 // per day: seconds of voice the mic heard (spoke) and Japanese sentences produced (said)
 if(!TIMELOG.counts||typeof TIMELOG.counts!=="object") TIMELOG.counts={};
+// per day: grammar points known then (Levels keeps one a day, as Bunpro has no history to read)
+if(!TIMELOG.lv||typeof TIMELOG.lv!=="object") TIMELOG.lv={};
 let timeLast=Date.now(),timeDirty=false,timeSent=0;
 const dayKey=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 ["keydown","pointerdown","wheel","touchstart"].forEach(ev=>addEventListener(ev,()=>{ timeLast=Date.now(); },{passive:true,capture:true}));
@@ -4795,7 +5184,7 @@ function timeUnadd(key,kind){
 function timeSave(keepalive){
   if(!timeDirty||location.protocol==="file:") return;
   timeDirty=false; timeSent=Date.now();
-  const body=JSON.stringify({v:1,device:DEVICE,ua:navigator.userAgent.slice(0,160),at:new Date().toISOString(),days:TIMELOG.days,counts:TIMELOG.counts});
+  const body=JSON.stringify({v:1,device:DEVICE,ua:navigator.userAgent.slice(0,160),at:new Date().toISOString(),days:TIMELOG.days,counts:TIMELOG.counts,lv:TIMELOG.lv});
   fetch(`stats/time-${DEVICE}.json`,{method:"PUT",body,keepalive:!!keepalive,headers:{"Content-Type":"application/json"}})
     .then(r=>{ if(!r.ok) timeDirty=true; },()=>{ timeDirty=true; });
 }
@@ -4809,8 +5198,8 @@ async function timeAll(){
       docs=(await Promise.all(files.map(n=>fetch("stats/"+n,{cache:"no-store"}).then(x=>x.ok?x.json():null,()=>null)))).filter(Boolean);
     }
   }catch(e){}
-  docs.push({device:DEVICE,days:TIMELOG.days,counts:TIMELOG.counts});
-  const days={},counts={};
+  docs.push({device:DEVICE,days:TIMELOG.days,counts:TIMELOG.counts,lv:TIMELOG.lv});
+  const days={},counts={},lv={};
   for(const doc of docs){
     for(const [k,v] of Object.entries(doc.days||{})){
       if(!/^\d{4}-\d\d-\d\d$/.test(k)||!v||typeof v!=="object") continue;
@@ -4822,8 +5211,12 @@ async function timeAll(){
       const o=counts[k]=counts[k]||{};
       for(const a of ["spoke","said"]) if(+v[a]>0) o[a]=(o[a]||0)+(+v[a]);
     }
+    for(const [k,v] of Object.entries(doc.lv||{})){
+      if(!/^\d{4}-\d\d-\d\d$/.test(k)||!v||typeof v!=="object") continue;
+      if(+v.g>=0&&+v.g>(lv[k]?lv[k].g:-1)) lv[k]={g:+v.g};
+    }
   }
-  return {days,counts,devices:docs.length};
+  return {days,counts,lv,devices:docs.length};
 }
 const sumDay=o=>Object.values(o||{}).reduce((a,b)=>a+b,0);
 // days in a row with at least 5 minutes, counting today only once it qualifies
@@ -6422,7 +6815,7 @@ function rcInit(){
 }
 
 /* ---------- tabs & wiring ---------- */
-const views={tabToday:"viewToday",tabPractice:"viewPractice",tabLessons:"viewLessons",tabReviews:"viewReviews",tabSpeak:"viewSpeak",tabTalk:"viewTalk",tabWrite:"viewWrite",tabDict:"viewDict",tabStats:"viewStats",tabSettings:"viewSettings"};
+const views={tabToday:"viewToday",tabPractice:"viewPractice",tabLessons:"viewLessons",tabReviews:"viewReviews",tabSpeak:"viewSpeak",tabTalk:"viewTalk",tabWrite:"viewWrite",tabDict:"viewDict",tabLevels:"viewLevels",tabStats:"viewStats",tabSettings:"viewSettings"};
 Object.keys(views).forEach(t=>{
   $(t).onclick=()=>{
     const was=Object.values(views).find(v=>!$(v).classList.contains("hidden")),to=views[t];
@@ -6448,6 +6841,7 @@ Object.keys(views).forEach(t=>{
       $(view).classList.toggle("hidden",tab!==t);
     });
     if(t==="tabStats"){ renderStats(); timeSave(); renderTime(); }
+    if(t==="tabLevels"){ timeSave(); renderLevels(); }
     if(t==="tabToday"){ timeSave(); renderToday(); }
     if(t==="tabTalk"){ talkFit(); talkScroll(); if(!$("llmStatus").textContent) llmConnect(); }
   };
