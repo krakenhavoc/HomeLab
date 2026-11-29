@@ -177,6 +177,10 @@ recordings (`rec`). The Anthropic key
     its exclusive lock), takes the notes in "Kaishi 1.5k" with a card past
     "new", and PUTs their Word, Word Reading and Word Meaning to
     `/anki/known.json` (`/opt/wkjp/anki` on the VM) when the list changed.
+    For the Levels tab each word also carries its first review day (`d`),
+    the day a card of it first reached a 21-day interval (`md`) and `mt: 1`
+    when it's mature now, all from the review log; the summary then changes
+    as words mature, so it's sent about once a day more than before.
   - **Install** (on base-station, from a checkout):
     `install -Dm755 wkjp/tools/anki-sync.py ~/.local/bin/wkjp-anki-sync`,
     `install -Dm644 -t ~/.config/systemd/user wkjp/tools/systemd/*`, then
@@ -600,6 +604,31 @@ recordings (`rec`). The Anthropic key
   - **Shown:** today, the last 7 days, all time, a streak of days with 5+
     minutes, minutes a day for 14 days (hover or focus a bar for the day by
     activity), and the last 7 days by activity.
+- The **Levels** tab (実力) estimates a JLPT-style band (入門, then N5 to N1)
+  and a Lv number (the band in tenths, 1 to 60) for seven skills, with an
+  overall average, a radar, a card per skill and a chart over time:
+  - **Knowledge:** Vocabulary is WaniKani vocabulary plus Anki words, each
+    word once, 1 for Guru+ or mature and ½ while learning; Kanji is WaniKani
+    kanji the same way (assignments with their dates, fetched by the tab and
+    cached 6 hours as `wkl_lv_wk`); Grammar is the Bunpro points started
+    (Settings) or the grammar in drilled course units and GENKI chapters,
+    whichever is more.
+  - **Use:** Listening, Speaking and Writing are all-time hours from the
+    practice-time log (`LV_ACTS`), and Reading is the average of the three
+    knowledge skills. Each is capped ¾ of a band above the weakest knowledge
+    under it, and the card says what's holding it back; the top note names
+    the skill to work on.
+  - **Thresholds** (`LV_SKILLS`) are learner-community figures, since JLPT
+    publishes none: words 800/1,500/3,750/6,000/10,000, kanji
+    100/300/650/1,000/2,000, input hours 25/120/350/800/1,500, speaking
+    hours 5/25/80/200/450, writing hours 2/10/40/100/250 for N5 to N1;
+    grammar is 80% of each level's Bunpro list (N2 and N1 assumed 200 and
+    250 points).
+  - **History:** vocabulary and kanji from WaniKani's started and passed
+    dates and Anki's `d`/`md`; hours from the time log. Bunpro has no
+    history, so each browser notes its grammar figure once a day in its time
+    file (`lv`, merged by the highest); the tab shows the highest any browser
+    has noted, as Bunpro counts are kept per browser.
 - nginx gzips JSON, CSS, JS and SVG (and HTML, always): `index.html` and
   `emoji.json` are a few hundred KB each.
 - The Speak tab's pronunciation check plays words one at a time:
