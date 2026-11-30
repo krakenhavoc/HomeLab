@@ -19,6 +19,15 @@
       "scene": {"role": "a Japanese friend meeting the learner after the learner's trip, asking how it went",
         "open": "旅行はどうでしたか？", "openEn": "How was your trip?",
         "goals": ["Say how the trip was, in the past (楽しかった, 暑かった…)", "Describe a place or food with an adjective before a noun (きれいな海, おいしい食べ物)", "Say what you liked or didn't like (好き / きらい)", "Suggest doing something together (〜ましょう / 〜ましょうか)"]}
+    },
+    {
+      "id": "g6", "lesson": 6, "ja": "ロバートさんの一日", "en": "A Day in Robert's Life", "level": "N5", "tag": "L6",
+      "can": ["Ask someone to do something", "Ask for permission, and give it", "Say what you mustn't do: rules", "Offer to help", "Give a reason for doing or not doing something"],
+      "grammar": ["て-form", "〜てください", "two actions in a row with て", "〜てもいいです(か)", "〜てはいけません", "〜から (reason)", "〜ましょうか (offering help)"],
+      "focus": "Speaking drills on GENKI Lesson 6: making the て-form of u-, ru- and irregular verbs (書いて, 読んで, 待って, 食べて, して, 来て, 行って), polite requests with 〜てください (窓を開けてください, ゆっくり話してください), joining two actions in order with て (起きて、シャワーを浴びて、学校に行きました), asking and giving permission with 〜てもいいですか / 〜てもいいです, rules with 〜てはいけません (たばこを吸ってはいけません), giving a reason with 〜から (時間がありませんから、急ぎましょう), and offering help with 〜ましょうか (荷物を持ちましょうか). Cues about the learner's day, a classroom, a guesthouse or a friend's home, and travel (use About the learner). Polite forms.",
+      "scene": {"role": "the friendly owner of a small guesthouse in Kyoto showing the learner their room on arrival and explaining the house rules",
+        "open": "いらっしゃいませ。どうぞ、入ってください。", "openEn": "Welcome. Please come in.",
+        "goals": ["Ask if you may do something (〜てもいいですか)", "Ask the owner to do something for you (〜てください)", "Offer to help with something (〜ましょうか)", "Give a reason with 〜から"]}
     }
   ]
 }

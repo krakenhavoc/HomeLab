@@ -384,7 +384,7 @@ recordings (`rec`). The Anthropic key
   Anki GENKI deck (the sync sends each word's `genki::L<n>` tag as `l`),
   and **Role-play** opens its scene in Talk (also under "GENKI" in the
   scene menu), with the chapter's grammar as the focus. Progress is kept
-  like a course unit's (ids `g4`, `g5`), outside the course's order.
+  like a course unit's (ids `g4` to `g6`), outside the course's order.
   Add a chapter to `genki.json` when the tutor gets there.
 - **講座 Course**, a card on Today under the summary: a 31-unit course by
   trip situation for a learner who is just starting to speak (はじめまして,
