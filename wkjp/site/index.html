@@ -381,6 +381,20 @@
   .stP .tools{display:flex; gap:4px; margin-top:2px;}
   .stP .tools button{background:none; border:1px solid var(--line); color:var(--muted); border-radius:7px; padding:1px 8px; cursor:pointer; font-size:.76rem;}
   .stP .en{color:var(--muted); font-size:.9rem; margin-top:4px;}
+  /* a drawn scene above each paragraph: an SVG shown as an image (so nothing in it can run or load), word labels on top */
+  .stScene{position:relative; max-width:520px; aspect-ratio:400/240; margin:4px 0 6px; border-radius:10px; overflow:hidden; background:var(--card2);}
+  .stScene:empty{display:none;}
+  .stScene img{display:block; width:100%; height:100%;}
+  .stScene .lb{position:absolute; transform:translate(-50%,-50%); font-family:var(--mincho); font-size:.86rem; line-height:1.4; white-space:nowrap;
+    background:rgba(13,16,32,.78); color:#fff; border:1px solid rgba(255,255,255,.3); border-radius:99px; padding:0 8px; cursor:pointer;}
+  .stScene .lb:hover,.stScene .lb:focus-visible{background:var(--accent); color:var(--accent-ink);}
+  .stScene .redo{position:absolute; right:6px; bottom:6px; background:rgba(13,16,32,.7); color:#fff; border:none; border-radius:7px; padding:0 7px; cursor:pointer; font-size:.8rem; opacity:.75;}
+  .stScene .redo:hover{opacity:1;}
+  .stScene .msg{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:8px; color:var(--muted); font-size:.82rem; padding:0 12px; text-align:center;}
+  .stScene.wait{animation:stPulse 1.6s ease-in-out infinite;}
+  @keyframes stPulse{50%{opacity:.6;}}
+  #stParas.stHide .stScene .lb{filter:blur(4px);}
+  #stParas.noPics .stScene{display:none;}
   #stOut details{margin-top:14px; font-size:.9rem;}
   #stOut summary{cursor:pointer; font-weight:700;}
   #stWords, #stQs{margin:8px 0 0 1.2em;}
@@ -822,7 +836,7 @@
         <div class="stTitle"><h3 lang="ja" id="stTitle"></h3><span class="en hidden" id="stTitleEn"></span></div>
         <div class="stCtl">
           <button class="btn small" id="btnStPlay">▶ Listen</button><button class="btn small" id="btnStSlow">🐢 Slowly</button>
-          <button class="btn small" id="btnStStop">⏹</button><button class="btn small" id="btnStHide">Hide text</button><button class="btn small" id="btnStEn">EN title</button>
+          <button class="btn small" id="btnStStop">⏹</button><button class="btn small" id="btnStHide">Hide text</button><button class="btn small" id="btnStEn">EN title</button><button class="btn small" id="btnStPics" title="a drawn, animated scene for each paragraph (Claude)">🎨 Pictures</button>
         </div>
         <div class="speedRow stSpeed" title="playback speed (also in Settings and on Practice's quiz)">
           <label for="stRateRange">🔊 <input type="range" id="stRateRange" min="50" max="150" step="5"> <span id="stRateVal"></span></label>
@@ -3015,7 +3029,7 @@ const CLAUDE_BASE=location.protocol==="file:"?"":location.origin+"/claude";
 const CLAUDE_MODELS={"claude-sonnet-5-5":"Claude Sonnet 5.5","claude-opus-5-5":"Claude Opus 5.5","claude-haiku-5-5":"Claude Haiku 5.5"};
 const CLAUDE_GLOSS="claude-haiku-5-5";       // the hover dictionary is a simple job
 // onPartial(jsonSoFar): stream the answer, for Talk's replies
-async function claudeChat(model,system,messages,schema,effort,onPartial){
+async function claudeChat(model,system,messages,schema,effort,onPartial,maxTokens){
   // turns must start with the learner's
   const msgs=messages.slice();
   while(msgs.length&&msgs[0].role!=="user") msgs.shift();
@@ -3023,7 +3037,7 @@ async function claudeChat(model,system,messages,schema,effort,onPartial){
   // chat or another dictionary word reuses it, and top-level cache_control
   // through the last block, so the conversation so far is reused too. Both
   // are read back at a tenth of the price; a short prompt simply isn't cached.
-  const body={model,max_tokens:4000,system:[{type:"text",text:system,cache_control:{type:"ephemeral"}}],
+  const body={model,max_tokens:maxTokens||4000,system:[{type:"text",text:system,cache_control:{type:"ephemeral"}}],
     messages:msgs,cache_control:{type:"ephemeral"},
     output_config:{effort,format:{type:"json_schema",schema}}};
   const hdr={"Content-Type":"application/json","anthropic-version":"2026-10-21"};
@@ -6280,8 +6294,8 @@ const ST_STYLE={
   polite:"Narrate in polite Japanese (です/ます).",
   plain:"Narrate in plain form (だ, 〜る, 〜た), the way books are written.",
   dialogue:"Make it mostly a conversation between two people in casual Japanese, with a short line of narration now and then. Write each spoken line as the speaker's name, a colon and the line in 「」, e.g. ゆき：「もう食べた？」"};
-const STORY_SCHEMA={type:"object",additionalProperties:false,required:["title","title_en","paragraphs","new_words","questions"],properties:{
-  title:str,title_en:str,
+const STORY_SCHEMA={type:"object",additionalProperties:false,required:["title","title_en","cast","paragraphs","new_words","questions"],properties:{
+  title:str,title_en:str,cast:str,
   paragraphs:{type:"array",items:{type:"object",additionalProperties:false,required:["ja","en"],properties:{ja:str,en:str}}},
   new_words:{type:"array",items:{type:"object",additionalProperties:false,required:["ja","reading","en"],properties:{ja:str,reading:str,en:str}}},
   questions:{type:"array",items:{type:"object",additionalProperties:false,required:["q","q_en","a","a_en"],properties:{q:str,q_en:str,a:str,a_en:str}}}}};
@@ -6348,6 +6362,7 @@ function storySystem(o){
     ...stGrammarLines(),
     workingLine("Use several of them; they don't count toward the new-word share."),
     "title: a short Japanese title; title_en its English.",
+    "cast: one English sentence on how the main characters look (age, hair, clothes and their colours; for an animal, what animal and colour), so an illustrator draws them the same in every scene.",
     "paragraphs: ja is the paragraph in Japanese, en its natural English translation.",
     "new_words: every word in the story that isn't in the known list (skip particles and endings), as written in the story, with its reading in hiragana and a short English meaning.",
     "questions: 3 simple questions in Japanese about the story that the learner can answer from it, each with a short Japanese answer, and English for both.",
@@ -6368,13 +6383,14 @@ async function stWrite(){
     if(my!==stSeq) return;
     const paras=(out.paragraphs||[]).map(p=>({ja:talkClean(p.ja||""),en:p.en||""})).filter(p=>p.ja);
     if(!paras.length) throw new Error("the story came back empty");
-    const st={at:Date.now(),opts:o,by,title:out.title||o.topic,title_en:out.title_en||"",paragraphs:paras,
+    const st={at:Date.now(),opts:o,by,title:out.title||o.topic,title_en:out.title_en||"",cast:String(out.cast||""),paragraphs:paras,
       new_words:(out.new_words||[]).filter(w=>w&&w.ja),questions:(out.questions||[]).filter(q=>q&&q.q)};
     const saved=load("wkl_stories",[]);
     store("wkl_stories",[st].concat(Array.isArray(saved)?saved:[]).slice(0,ST_KEEP));
     stShow(st);
     stRecentUI();
     $("stStatus").textContent="";
+    if(stPicsOn()) stDraw(st);
   }catch(e){
     if(my!==stSeq) return;
     $("stStatus").textContent="";
@@ -6390,13 +6406,15 @@ function stShow(st){
   $("stTitle").textContent=st.title; $("stTitleEn").textContent=st.title_en;
   $("stTitleEn").classList.add("hidden");
   $("stParas").classList.remove("stHide"); $("btnStHide").textContent="Hide text";
-  $("stParas").innerHTML=st.paragraphs.map((p,i)=>`<div class="stP"><p class="ja" lang="ja">${esc(p.ja)}</p>`+
+  $("stParas").innerHTML=st.paragraphs.map((p,i)=>`<div class="stP"><div class="stScene" data-i="${i}"></div><p class="ja" lang="ja">${esc(p.ja)}</p>`+
     `<div class="tools"><button data-a="play" data-i="${i}" title="hear this paragraph">🔊</button><button data-a="slow" data-i="${i}" title="slowly">🐢</button><button data-a="en" data-i="${i}" title="English">EN</button></div>`+
     `<p class="en hidden">${esc(p.en)}</p></div>`).join("");
   $("stWords").innerHTML=st.new_words.length?st.new_words.map(w=>`<li><span lang="ja">${esc(w.ja)}</span>`+
     (w.reading&&w.reading!==w.ja?` <span class="r">${esc(w.reading)}</span>`:"")+` <span class="m">${esc(w.en)}</span></li>`).join("")
     :`<li class="note">None: every word should be one you know.</li>`;
   $("stWordsN").textContent=st.new_words.length;
+  st.paragraphs.forEach((_,i)=>stScene(st,i));
+  stPicsUI();
   $("stQs").innerHTML=st.questions.map((q,i)=>`<li><span lang="ja">${esc(q.q)}</span> <button class="btn small" data-q="${i}">Answer</button>`+
     `<div class="note">${esc(q.q_en)}</div><div class="ans hidden"><span lang="ja">${esc(q.a)}</span> <span class="note">${esc(q.a_en)}</span></div></li>`).join("");
   $("stMeta").textContent=`${st.opts.topic} · ${st.opts.len} · ${st.opts.style} · aiming for ${st.opts.pct}% new words`+(st.by?` · ${st.by}`:"");
@@ -6416,6 +6434,94 @@ function stRecentUI(){
   sel.innerHTML=`<option value="">Recent stories</option>`+(Array.isArray(saved)?saved:[]).map((s,i)=>
     `<option value="${i}">${esc(s.title)} · ${esc(new Date(s.at).toLocaleDateString([],{month:"short",day:"numeric"}))}</option>`).join("");
   sel.classList.toggle("hidden",!(Array.isArray(saved)&&saved.length));
+}
+/* ---------- story pictures: an animated SVG scene per paragraph ---------- */
+// Claude draws each paragraph as an SVG (in parallel); it's shown through an
+// <img> data URL, where scripts never run and nothing outside it loads, and
+// its CSS animations still play. Labels for words in the paragraph sit on
+// top as buttons that say the word. Only with Claude: Ollama can't draw.
+const SCENE_SCHEMA={type:"object",additionalProperties:false,required:["svg","labels"],properties:{svg:str,
+  labels:{type:"array",items:{type:"object",additionalProperties:false,required:["ja","reading","en","x","y"],properties:{ja:str,reading:str,en:str,x:{type:"number"},y:{type:"number"}}}}}};
+const SCENE_W=400,SCENE_H=240,SCENE_MAX=20000,SCENE_KEEP=5;
+const stPicsOn=()=>S.storyPics!==false;
+const stCanDraw=()=>!!CLAUDE_BASE&&S.talkEngine!=="ollama";
+function stPicsUI(){
+  const b=$("btnStPics");
+  b.textContent=stPicsOn()?"🎨 Pictures: on":"🎨 Pictures: off";
+  b.setAttribute("aria-pressed",String(stPicsOn()));
+  b.classList.toggle("hidden",!stCanDraw());
+  $("stParas").classList.toggle("noPics",!stPicsOn());
+}
+function sceneSystem(st){
+  return [
+    `You illustrate one paragraph of a short graded Japanese story for a language learner: a small animated SVG picture shown above the paragraph.`,
+    `svg: one complete <svg> element with xmlns="http://www.w3.org/2000/svg" and viewBox="0 0 ${SCENE_W} ${SCENE_H}". A warm, simple, flat picture-book scene of what happens in this paragraph, clear at a glance on a dark page. Fill the whole canvas with a background (sky, street, room). Basic shapes and paths only, under about 9,000 characters.`,
+    "Animation: one or two gentle looping CSS animations in a <style> element inside the svg (clouds drifting, steam rising, a character bobbing as they walk, leaves falling), all inside @media (prefers-reduced-motion: no-preference) { … }. Use transform-box: fill-box with transform-origin when you rotate or scale. No SMIL.",
+    "Not allowed: any text or letters in the drawing (the app puts word labels on top), <script>, <image>, <foreignObject>, <use> of anything outside the svg, links, fonts, url() to anything but an id inside the svg, event attributes.",
+    st.cast?`Characters: draw them the same way in every scene of this story: ${st.cast}`:"Characters: keep any person simple and the same throughout: short dark hair, a teal jacket, dark trousers.",
+    `labels: 2 to 4 things or people visible in your picture, each named by a word that appears in this paragraph (ja exactly as written there, its reading in hiragana, a short English meaning), with x and y: where in the viewBox the label should sit, on or just above that thing, inside x 40–${SCENE_W-40} and y 20–${SCENE_H-20}, not on top of each other.`
+  ].join("\n");
+}
+// a usable drawing, or null: one <svg> root, a sensible size, nothing that loads from outside
+function sceneClean(o){
+  let svg=String(o&&o.svg||"").trim();
+  if(!/^<svg[\s>]/i.test(svg)||!/<\/svg>\s*$/i.test(svg)||svg.length>SCENE_MAX) return null;
+  if(/<(script|foreignObject|image|iframe)\b|\son\w+\s*=|(?:href|src)\s*=\s*["'](?!#)|url\(\s*["']?(?!#)|@import/i.test(svg)) return null;
+  if(!/xmlns\s*=/.test(svg)) svg=svg.replace(/^<svg/i,'<svg xmlns="http://www.w3.org/2000/svg"');
+  const n=(v,max)=>Math.max(0,Math.min(max,+v||0));
+  const labels=(Array.isArray(o.labels)?o.labels:[]).filter(l=>l&&l.ja).slice(0,4)
+    .map(l=>({ja:String(l.ja).slice(0,20),reading:String(l.reading||"").slice(0,30),en:String(l.en||"").slice(0,60),x:n(l.x,SCENE_W),y:n(l.y,SCENE_H)}));
+  return {svg,labels};
+}
+// one paragraph's slot: the picture, a drawing message, or nothing
+function stScene(st,i,msg){
+  if(STORY!==st) return;
+  const el=$("stParas").querySelector(`.stScene[data-i="${i}"]`);
+  if(!el) return;
+  const sc=st.scenes&&st.scenes[i];
+  el.classList.toggle("wait",msg==="wait");
+  if(msg==="wait"){ el.innerHTML=`<div class="msg">🎨 Drawing…</div>`; return; }
+  if(msg){ el.innerHTML=`<div class="msg">⚠ ${esc(msg)} <button class="btn small" data-a="redraw" data-i="${i}">↻ Try again</button></div>`; return; }
+  if(!sc){ el.innerHTML=""; return; }
+  const alt=sc.labels.length?`Picture: ${sc.labels.map(l=>l.en).join(", ")}`:"Picture of this paragraph";
+  el.innerHTML=`<img alt="${esc(alt)}" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(sc.svg)}">`+
+    sc.labels.map(l=>`<button class="lb" lang="ja" data-a="word" data-i="${i}" data-w="${esc(l.ja)}" style="left:${(100*l.x/SCENE_W).toFixed(1)}%;top:${(100*l.y/SCENE_H).toFixed(1)}%"`+
+      ` title="${esc([l.reading,l.en].filter(Boolean).join(" · "))}">${esc(l.ja)}</button>`).join("")+
+    `<button class="redo" data-a="redraw" data-i="${i}" title="draw this one again" aria-label="draw this picture again">↻</button>`;
+}
+// keep the drawing with the saved story; only the newest few keep theirs (localStorage is small)
+function stSaveScenes(st){
+  const saved=load("wkl_stories",[]);
+  if(!Array.isArray(saved)) return;
+  const k=saved.findIndex(x=>x&&x.at===st.at);
+  if(k<0) return;
+  saved[k]=Object.assign({},saved[k],{cast:st.cast,scenes:st.scenes});
+  saved.forEach((x,j)=>{ if(j>=SCENE_KEEP&&x&&x.scenes) delete x.scenes; });
+  store("wkl_stories",saved);
+}
+// draw the paragraphs that have no picture yet (or the ones asked for), three at a time
+async function stDraw(st,only){
+  if(!stCanDraw()) return;
+  st.scenes=Array.isArray(st.scenes)?st.scenes:[];
+  const todo=(only||st.paragraphs.map((_,i)=>i).filter(i=>!st.scenes[i])).filter(i=>!(st.drawing&&st.drawing.has(i)));
+  if(!todo.length) return;
+  st.drawing=st.drawing||new Set();
+  todo.forEach(i=>{ st.drawing.add(i); stScene(st,i,"wait"); });
+  const system=sceneSystem(st),whole=st.paragraphs.map(p=>p.ja).join("\n");
+  const one=async i=>{
+    try{
+      const p=st.paragraphs[i];
+      const r=await claudeChat(S.claudeModel,system,[{role:"user",content:`The whole story, for context:\n${whole}\n\nIllustrate paragraph ${i+1}:\n${p.ja}\n(English: ${p.en})`}],SCENE_SCHEMA,"low",()=>{},8000);   // streamed, so a slow drawing doesn't hit the proxy's read timeout
+      const sc=sceneClean(r.out);
+      if(!sc) throw new Error("the drawing came back unusable");
+      st.scenes[i]=sc;
+      stScene(st,i);
+      stSaveScenes(st);
+    }catch(e){ stScene(st,i,"Couldn't draw this one: "+(e.message||e)+"."); }
+    finally{ st.drawing.delete(i); }
+  };
+  const queue=todo.slice();
+  await Promise.all(Array.from({length:Math.min(3,queue.length)},async()=>{ while(queue.length) await one(queue.shift()); }));
 }
 const stText=()=>STORY?STORY.paragraphs.map(p=>p.ja).join("\n"):"";
 function stInit(){
@@ -6439,19 +6545,22 @@ function stInit(){
   $("btnStPlay").onclick=()=>{ unlockAudio(); speakText(stText(),false); };
   $("btnStSlow").onclick=()=>{ unlockAudio(); speakText(stText(),true); };
   $("btnStStop").onclick=stopAudio;
+  $("btnStPics").onclick=()=>{ S.storyPics=!stPicsOn(); saveS(); stPicsUI(); if(stPicsOn()&&STORY) stDraw(STORY); };
   $("btnStHide").onclick=()=>{ const h=$("stParas").classList.toggle("stHide"); $("btnStHide").textContent=h?"Show text":"Hide text"; };
   $("btnStEn").onclick=()=>{ $("stTitleEn").classList.toggle("hidden"); };
   $("stParas").onclick=e=>{
     const b=e.target.closest("[data-a]");
     if(!b||!STORY) return;
     const i=+b.dataset.i,p=STORY.paragraphs[i];
+    if(b.dataset.a==="word"){ unlockAudio(); speakText(b.dataset.w,false); return; }
+    if(b.dataset.a==="redraw"){ stDraw(STORY,[i]); return; }
     if(b.dataset.a==="en") b.closest(".stP").querySelector(".en").classList.toggle("hidden");
     else{ unlockAudio(); speakText(p.ja,b.dataset.a==="slow"); }
   };
   $("stQs").onclick=e=>{ const b=e.target.closest("[data-q]"); if(b) b.closest("li").querySelector(".ans").classList.toggle("hidden"); };
   $("stRecent").onchange=e=>{
     const saved=load("wkl_stories",[]),st=Array.isArray(saved)&&saved[+e.target.value];
-    if(e.target.value!==""&&st) stShow(st);
+    if(e.target.value!==""&&st){ stShow(st); if(stPicsOn()) stDraw(st); }
     e.target.value="";
   };
   stRecentUI();

@@ -374,6 +374,17 @@ recordings (`rec`). The Anthropic key
     kanji words not yet learned. Listen or Slowly reads it with the chosen
     voice; Hide text blurs it for a listen-first pass; EN per paragraph.
     Then the story's new words and 3 comprehension questions.
+  - **Pictures** (🎨, on by default, Claude only): after the story, one
+    Claude call per paragraph (three at a time, streamed, the chosen model)
+    draws a flat, lightly animated SVG scene (CSS animations inside
+    `prefers-reduced-motion: no-preference`), plus 2–4 labels: words from
+    the paragraph placed on the things they name, which say the word when
+    tapped. The story call adds `cast`, a description of the characters,
+    so every scene draws them the same. The SVG is shown through an `<img>`
+    data URL, so nothing in it can run or load; `sceneClean` also refuses
+    scripts, event attributes, `<image>`/`<foreignObject>`, outside URLs
+    and anything over 20 KB. ↻ redraws one scene; a reopened story draws
+    what it's missing. Drawings are saved with the 5 newest stories only.
   - **Saved:** the last 20 stories in this browser (`wkl_stories`), reopened
     from "Recent stories". Not synced.
 - **教科書 GENKI**, at the bottom of the course card: the textbook the tutor
