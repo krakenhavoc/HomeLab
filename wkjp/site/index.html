@@ -113,6 +113,7 @@
   .speedRow label{margin:0; display:flex; align-items:center; gap:6px;}
   .speedRow input[type=range]{width:110px;}
   .speedRow span{min-width:3.2em; font-variant-numeric:tabular-nums;}
+  .speedRow.stSpeed{justify-content:flex-start; margin:8px 0 4px;}
   .qhint{text-align:center; font-size:.84rem; color:var(--muted); margin-bottom:16px;}
   .options{display:grid; grid-template-columns:1fr; gap:8px;}
   .options button{
@@ -822,6 +823,10 @@
         <div class="stCtl">
           <button class="btn small" id="btnStPlay">▶ Listen</button><button class="btn small" id="btnStSlow">🐢 Slowly</button>
           <button class="btn small" id="btnStStop">⏹</button><button class="btn small" id="btnStHide">Hide text</button><button class="btn small" id="btnStEn">EN title</button>
+        </div>
+        <div class="speedRow stSpeed" title="playback speed (also in Settings and on Practice's quiz)">
+          <label for="stRateRange">🔊 <input type="range" id="stRateRange" min="50" max="150" step="5"> <span id="stRateVal"></span></label>
+          <label for="stSlowRange">🐢 <input type="range" id="stSlowRange" min="50" max="100" step="5"> <span id="stSlowVal"></span></label>
         </div>
         <div id="stParas"></div>
         <p class="note" id="stMeasure"></p>
@@ -6981,8 +6986,8 @@ $("btnResetStats").onclick=()=>{
 /* settings */
 $("voiceSelect").onchange=e=>{ S.voiceName=e.target.value; saveS(); pickVoice(); };
 const speedPct=x=>Math.round(x*100);
-// each speed has a slider in Settings and a compact one on the Practice quiz card; keep them in step
-for(const [key,ids] of [["rate",["rate","qRate"]],["slowRate",["slow","qSlow"]]]){
+// each speed has a slider in Settings and compact ones on the Practice quiz card and the story player; keep them in step
+for(const [key,ids] of [["rate",["rate","qRate","stRate"]],["slowRate",["slow","qSlow","stSlow"]]]){
   const show=()=>ids.forEach(id=>{ $(id+"Range").value=speedPct(S[key]); $(id+"Val").textContent=speedPct(S[key])+"%"; });
   show();
   ids.forEach(id=>{
