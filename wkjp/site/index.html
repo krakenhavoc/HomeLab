@@ -255,6 +255,14 @@
   #lvBpPast summary{font-size:.78rem; margin-top:8px;}
   #lvBpList .x{background:none; border:none; color:var(--muted); cursor:pointer; padding:0 4px;}
   #lvBpList .x:hover{color:var(--red);}
+  #lvVcCard .lvVcWord{font-family:var(--mincho); font-size:2.4rem; text-align:center; margin:12px 0 4px; letter-spacing:.04em;}
+  .lvVcBtns{display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:12px;}
+  .lvVcOpts{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px;}
+  @media (max-width:480px){ .lvVcOpts{grid-template-columns:1fr;} }
+  .lvVcOpts button{text-align:left; white-space:normal;}
+  .lvVcProg{display:flex; align-items:center; gap:10px; font-size:.8rem; color:var(--muted);}
+  .lvVcProg .lvBar{flex:1;}
+  #lvVcFb{text-align:center; min-height:1.4em;}
   .lvHow{width:100%; border-collapse:collapse; font-size:.78rem; margin-top:8px;}
   .lvHow th,.lvHow td{text-align:right; padding:4px 6px; border-bottom:1px solid var(--line);}
   .lvHow th:first-child,.lvHow td:first-child{text-align:left;}
@@ -1331,6 +1339,29 @@
       <p class="note" id="lvStatus"></p>
     </section>
     <div class="lvGrid" id="lvSkills"></div>
+    <div id="lvVcHold" class="hidden"><div id="lvVcBox" class="lvBpRow">
+      <button class="btn small" id="btnLvVc">🧪 Check words from input</button>
+    </div></div>
+    <section class="card hidden" id="lvVcCard">
+      <div class="tmHead"><h2>語彙チェック Words from input</h2><button class="btn small" id="btnLvVcClose" aria-label="close the check">✕</button></div>
+      <div id="lvVcIntro">
+        <p class="note" id="lvVcAbout"></p>
+        <div class="row" style="margin-top:10px;"><button class="btn primary" id="btnLvVcGo">Start ▸</button></div>
+      </div>
+      <div id="lvVcRun" class="hidden">
+        <div class="lvVcProg"><span id="lvVcN"></span><div class="lvBar"><span id="lvVcFill"></span></div></div>
+        <div class="lvVcWord" lang="ja" id="lvVcWord"></div>
+        <div class="lvVcBtns"><button class="btn small" id="btnLvVcHear">🔊 Hear it</button></div>
+        <div class="lvVcBtns" id="lvVcYN"><button class="btn primary" id="btnLvVcYes">I know it</button><button class="btn" id="btnLvVcNo">Don't know</button></div>
+        <div class="lvVcOpts hidden" id="lvVcOpts"></div>
+        <p class="note" id="lvVcFb" aria-live="polite"></p>
+        <p class="note">Keys: <b>y</b> know it · <b>n</b> don't · <b>1–4</b> pick · <b>space</b> hear it again</p>
+      </div>
+      <div id="lvVcDone" class="hidden">
+        <p id="lvVcRes"></p>
+        <div class="row" style="margin-top:10px;"><button class="btn small" id="btnLvVcAgain">Check again</button></div>
+      </div>
+    </section>
     <div id="lvBpHold" class="hidden"><div id="lvBpBox">
       <div class="lvBpRow"><span>Bunpro started:</span>
         <label for="lvBpN5">N5 <input type="number" id="lvBpN5" min="0" inputmode="numeric"></label>
@@ -2176,6 +2207,9 @@ async function ankiLoad(){
       d:day(w.d),md:day(w.md),mt:w.mt?1:undefined}));
     const st=d.study&&typeof d.study==="object"?d.study:null;
     ANKI={deck:String(d.deck||"Anki"),at:d.at||"",total:+d.total||0,words:ws(d.words),
+      // the main deck's words not started yet, for the Levels tab's vocabulary check
+      unstarted:(Array.isArray(d.unstarted)?d.unstarted:[]).filter(w=>w&&typeof w.c==="string"&&w.c&&w.r)
+        .map(w=>({c:w.c,r:String(w.r),m:String(w.m||"").replace(/\s+/g," ")})),
       study:st?{deck:String(st.deck||"Study"),total:+st.total||0,mature:+st.mature||0,working:ws(st.working)}:null};
     store("wkl_anki",ANKI);
     updateChips();
@@ -2352,7 +2386,7 @@ function lvValues(raw){
 
 // the raw amounts on every day from the first data to today: {days:[…], raw:{skill:[…]}}
 function lvHistory(G){
-  const firsts=[...G.words.values()].map(o=>o.h).concat(G.kanji.map(o=>o.h),Object.keys(G.T.days),Object.keys(G.T.lv)).filter(Boolean).sort();
+  const firsts=[...G.words.values()].map(o=>o.h).concat(G.kanji.map(o=>o.h),Object.keys(G.T.days),Object.keys(G.T.lv),Object.keys(G.T.vc||{})).filter(Boolean).sort();
   const start=firsts[0]||G.today,days=[];
   for(let d=new Date(start+"T12:00:00");dayKey(d)<=G.today;d.setDate(d.getDate()+1)) days.push(dayKey(d));
   const idx=new Map(days.map((k,i)=>[k,i])),at=k=>k?(idx.has(k)?idx.get(k):(k<start?0:-1)):-1;
@@ -2385,6 +2419,10 @@ function lvHistory(G){
   raw.vocab[n]=[...G.words.values()].reduce((a,o)=>a+o.now,0);
   raw.kanji[n]=G.kanji.reduce((a,o)=>a+o.now,0);
   raw.grammar[n]=G.gNow;
+  // words known from input: each day carries the latest vocabulary check on or before it
+  const vcDays=Object.keys(G.T.vc||{}).sort();
+  let vcEst=0,vj=0;
+  days.forEach((k,i)=>{ while(vj<vcDays.length&&vcDays[vj]<=k) vcEst=G.T.vc[vcDays[vj++]].est; raw.vocab[i]+=vcEst; });
   return {days,raw,gFrom:snaps[0]||G.today};
 }
 
@@ -2420,7 +2458,9 @@ async function renderLevels(force){
   // skill cards
   const fmt=x=>Math.round(x).toLocaleString(),hrs=x=>x<1?`${Math.round(x*60)} min`:`${x<10?x.toFixed(1):Math.round(x)} h`;
   const ev={
-    vocab:`${fmt(raw.vocab)} counted (${G.words.size.toLocaleString()} words): WaniKani ${G.ev.wkV.toLocaleString()} (${G.ev.wkVG.toLocaleString()} Guru+)`+(G.ev.anV?`, Anki ${G.ev.anV.toLocaleString()} (${G.ev.anM.toLocaleString()} mature)`:"")+".",
+    vocab:`${fmt(raw.vocab)} counted (${G.words.size.toLocaleString()} words): WaniKani ${G.ev.wkV.toLocaleString()} (${G.ev.wkVG.toLocaleString()} Guru+)`+(G.ev.anV?`, Anki ${G.ev.anV.toLocaleString()} (${G.ev.anM.toLocaleString()} mature)`:"")+
+      (vcLast(G)?(vcLast(G).est?`, plus about ${vcLast(G).est.toLocaleString()} known from input`:", nothing extra from input yet")+
+        ` (check on ${new Date(vcLast(G).day+"T12:00:00").toLocaleDateString(undefined,{month:"short",day:"numeric"})})`:"")+".",
     kanji:G.wk?`${fmt(raw.kanji)} counted: WaniKani ${G.ev.wkK.toLocaleString()} kanji (${G.ev.wkKG.toLocaleString()} Guru+).`:"Connect WaniKani in Settings to count kanji.",
     grammar:(G.bp?`Bunpro: ${G.bpParts.filter(([,c])=>c).map(([lv,c])=>`${lv} ${c}/${BP&&BP[lv]?BP[lv].length:"?"}`).join(", ")}`:"Bunpro: not set yet (enter your counts below)")+
       ` · course and GENKI: ${G.crG} points in ${G.crDrilled} drilled unit${G.crDrilled===1?"":"s"}. Counting ${G.gNow}`+
@@ -2431,6 +2471,7 @@ async function renderLevels(force){
     read:`Average of Vocabulary, Kanji and Grammar: wkjp doesn't time reading on its own.`,
   };
   $("lvBpHold").appendChild(lvBpBox);   // keep it (and its open state) while the cards are rebuilt
+  $("lvVcHold").appendChild($("lvVcBox"));
   $("lvSkills").innerHTML=LV_SKILLS.map(sk=>{
     const x=now.v[sk.k],c=now.capped[sk.k];
     const next=sk.derived?"":lvNeed(sk,raw[sk.k],c?c.own:x);
@@ -2444,6 +2485,7 @@ async function renderLevels(force){
       `</div>`;
   }).join("");
   $("lvSkills").querySelector('[data-k="grammar"]').appendChild(lvBpBox);
+  $("lvSkills").querySelector('[data-k="vocab"]').appendChild($("lvVcBox"));
   lvBpFill();
   lvChart();
   // thresholds table
@@ -2524,6 +2566,126 @@ $("lvLeg").onclick=e=>{
   S.lvHide=[...hide]; saveS(); lvChart();
 };
 $("btnLvRefresh").onclick=()=>{ ankiLoad(); renderLevels(true); };
+/* ---------- vocabulary check: words known from input ---------- */
+// Input teaches words Anki and WaniKani never see. A yes/no test on main-deck
+// (Kaishi) words not started in Anki and not counted anywhere else, by sound and
+// kana, with made-up words mixed in; "know it" is confirmed by picking the
+// meaning. Known share = (hits − false alarms) / (1 − false alarms), times the
+// pool, is added to Vocabulary as known from input (TIMELOG.vc[day]).
+const VC_REAL=40,VC_FAKE=8;
+let VC=null;
+const vcLast=G=>{ const k=Object.keys((G&&G.T.vc)||{}).sort().pop(); return k?{day:k,...G.T.vc[k]}:null; };
+const vcKana=r=>{ const k=String(r||"").split(/[、,;／/\s・]/)[0].replace(/[〜~]/g,""); return /^[ぁ-ゖー]{2,}$/.test(k)?k:""; };
+function vcPool(){
+  const counted=LV_LAST?LV_LAST.G.words:new Map();
+  return ((ANKI&&ANKI.unstarted)||[]).filter(w=>vcKana(w.r)&&!counted.has(w.c));
+}
+const vcMorae=s=>s.match(/.[ゃゅょぁぃぅぇぉゎ]?/g)||[];
+const vcShuffle=a=>{ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+// made-up words: a real reading with one or two morae swapped, kept only if no list has it
+function vcFakes(pool,n){
+  const known=new Set(pool.map(w=>vcKana(w.r)));
+  ((ANKI&&ANKI.words)||[]).forEach(w=>known.add(vcKana(w.r)));
+  (DATA?DATA.subjects:[]).forEach(s=>(s.r||[]).forEach(r=>known.add(r)));
+  const bank=pool.flatMap(w=>vcMorae(vcKana(w.r))).filter(m=>!/^[んっー]$/.test(m));
+  const out=new Set();
+  for(let t=0;t<400&&out.size<n;t++){
+    const m=vcMorae(vcKana(pool[Math.floor(Math.random()*pool.length)].r));
+    if(m.length<3||m.length>5) continue;   // short made-up words too often turn out to be real ones
+    const swaps=m.length>3?2:1;
+    for(let s=0;s<swaps;s++) m[Math.floor(Math.random()*m.length)]=bank[Math.floor(Math.random()*bank.length)];
+    const f=m.join("");
+    if(/^[んっー]|っ$|っっ|んん|ーー/.test(f)||known.has(f)||out.has(f)) continue;
+    out.add(f);
+  }
+  return [...out];
+}
+function vcOpen(){
+  const pool=vcPool(),card=$("lvVcCard");
+  card.classList.remove("hidden");
+  ["lvVcRun","lvVcDone"].forEach(id=>$(id).classList.add("hidden"));
+  $("lvVcIntro").classList.remove("hidden");
+  const ok=pool.length>=VC_REAL;
+  $("btnLvVcGo").disabled=!ok;
+  $("lvVcAbout").textContent=ok
+    ?`${VC_REAL} of the ${pool.length.toLocaleString()} ${(ANKI&&ANKI.deck)||"Kaishi"} words you haven't started in Anki (and that WaniKani doesn't count), plus ${VC_FAKE} made-up ones, by sound and kana. Say whether you know each one; if you do, pick its meaning to confirm. About 5 minutes. The share you know, less any made-up words you said yes to, is applied to all ${pool.length.toLocaleString()} and added to Vocabulary.`
+    :"This needs the updated Anki sync on base-station (it sends the words you haven't started yet). Once it has run, reload and try again.";
+  card.scrollIntoView({behavior:"smooth",block:"start"});
+}
+function vcStart(){
+  const pool=vcPool();
+  const real=vcShuffle(pool.slice()).slice(0,VC_REAL).map(w=>({real:true,w,kana:vcKana(w.r)}));
+  const fake=vcFakes(pool,VC_FAKE).map(k=>({real:false,kana:k}));
+  VC={pool,items:vcShuffle(real.concat(fake)),i:0,hit:0,fa:0,real:real.length,fake:fake.length,busy:false};
+  $("lvVcIntro").classList.add("hidden"); $("lvVcRun").classList.remove("hidden");
+  unlockAudio();
+  vcShow();
+}
+function vcShow(){
+  const it=VC.items[VC.i];
+  $("lvVcN").textContent=`${VC.i+1} / ${VC.items.length}`;
+  $("lvVcFill").style.width=(100*VC.i/VC.items.length)+"%";
+  $("lvVcWord").textContent=it.kana;
+  $("lvVcYN").classList.remove("hidden"); $("lvVcOpts").classList.add("hidden");
+  $("lvVcFb").textContent="";
+  VC.busy=false;
+  speakText(it.kana,false);
+}
+function vcAnswer(yes){
+  if(!VC||VC.busy) return;
+  const it=VC.items[VC.i];
+  if(!yes){
+    VC.busy=true;
+    $("lvVcFb").textContent=it.real?`${it.w.c} (${it.kana}): ${it.w.m}`:"Right: that one was made up.";
+    return setTimeout(vcNext,it.real?1600:900);
+  }
+  // pick the meaning: the real one (or nothing, for a made-up word) among other words' meanings
+  const others=vcShuffle(VC.pool.filter(w=>!it.real||w.c!==it.w.c).map(w=>w.m).filter((m,i,a)=>m&&a.indexOf(m)===i)).slice(0,it.real?3:4);
+  const opts=vcShuffle(it.real?others.concat([it.w.m]):others);
+  VC.opts=opts;
+  $("lvVcYN").classList.add("hidden");
+  $("lvVcOpts").innerHTML=opts.map((m,k)=>`<button class="btn" data-k="${k}">${k+1}. ${esc(m)}</button>`).join("");
+  $("lvVcOpts").classList.remove("hidden");
+}
+function vcPick(k){
+  if(!VC||VC.busy||!VC.opts||$("lvVcOpts").classList.contains("hidden")||!(k>=0&&k<VC.opts.length)) return;
+  const it=VC.items[VC.i];
+  VC.busy=true;
+  if(!it.real){ VC.fa++; $("lvVcFb").textContent="That one was made up: it isn't a word."; }
+  else if(VC.opts[k]===it.w.m){ VC.hit++; $("lvVcFb").textContent=`✓ ${it.w.c} (${it.kana}): ${it.w.m}`; }
+  else $("lvVcFb").textContent=`✗ ${it.w.c} (${it.kana}) is “${it.w.m}”`;
+  VC.opts=null;
+  setTimeout(vcNext,1400);
+}
+function vcNext(){
+  if(!VC) return;
+  if(++VC.i<VC.items.length) return vcShow();
+  const H=VC.hit/Math.max(1,VC.real),F=VC.fake?VC.fa/VC.fake:0;
+  const share=F>=1?0:Math.max(0,Math.min(1,(H-F)/(1-F)));
+  const est=Math.round(share*VC.pool.length),pm=Math.round(1.64*Math.sqrt(H*(1-H)/Math.max(1,VC.real))*VC.pool.length/Math.max(.01,1-F));
+  TIMELOG.vc[dayKey()]={est,pool:VC.pool.length,hit:VC.hit,real:VC.real,fa:VC.fa,fake:VC.fake};
+  timeDirty=true; store("wkl_timelog",TIMELOG); timeSave();
+  $("lvVcRun").classList.add("hidden"); $("lvVcDone").classList.remove("hidden");
+  $("lvVcRes").innerHTML=`You knew <b>${VC.hit} of ${VC.real}</b> real words and said yes to <b>${VC.fa} of ${VC.fake}</b> made-up ones. `+
+    `That puts about <b>${Math.round(100*share)}%</b> of the ${VC.pool.length.toLocaleString()} words at known: <b>about ${est.toLocaleString()} words</b>`+
+    (est?` (give or take ${pm.toLocaleString()})`:"")+`, now counted in Vocabulary from today. Run it again in a few weeks to see input adding up.`;
+  VC=null;
+  renderLevels();
+}
+$("btnLvVc").onclick=vcOpen;
+$("btnLvVcGo").onclick=vcStart;
+$("btnLvVcAgain").onclick=vcOpen;
+$("btnLvVcClose").onclick=()=>{ VC=null; stopAudio(); $("lvVcCard").classList.add("hidden"); };
+$("btnLvVcYes").onclick=()=>vcAnswer(true);
+$("btnLvVcNo").onclick=()=>vcAnswer(false);
+$("btnLvVcHear").onclick=()=>{ if(VC) speakText(VC.items[VC.i].kana,false); };
+$("lvVcOpts").onclick=e=>{ const b=e.target.closest("[data-k]"); if(b) vcPick(+b.dataset.k); };
+document.addEventListener("keydown",e=>{
+  if(!VC||$("viewLevels").classList.contains("hidden")||/^(INPUT|SELECT|TEXTAREA)$/.test((e.target||{}).tagName||"")) return;
+  if(e.key===" "){ e.preventDefault(); $("btnLvVcHear").click(); }
+  else if(!$("lvVcYN").classList.contains("hidden")&&(e.key==="y"||e.key==="n")) vcAnswer(e.key==="y");
+  else if(/^[1-4]$/.test(e.key)) vcPick(+e.key-1);
+});
 // Bunpro counts on the Grammar card: the same numbers as Practice → Stories, and
 // dated past points this browser added (kept in its time file as lv[day] with m: 1)
 const lvBpBox=$("lvBpBox"),LV_BP=["N5","N4","N3"];
@@ -5228,6 +5390,8 @@ if(!TIMELOG||typeof TIMELOG.days!=="object") TIMELOG={v:1,days:{}};
 if(!TIMELOG.counts||typeof TIMELOG.counts!=="object") TIMELOG.counts={};
 // per day: grammar points known then (Levels keeps one a day, as Bunpro has no history to read)
 if(!TIMELOG.lv||typeof TIMELOG.lv!=="object") TIMELOG.lv={};
+// per day: the vocabulary check's estimate of words known from input (Levels)
+if(!TIMELOG.vc||typeof TIMELOG.vc!=="object") TIMELOG.vc={};
 let timeLast=Date.now(),timeDirty=false,timeSent=0;
 const dayKey=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 ["keydown","pointerdown","wheel","touchstart"].forEach(ev=>addEventListener(ev,()=>{ timeLast=Date.now(); },{passive:true,capture:true}));
@@ -5280,7 +5444,7 @@ function timeUnadd(key,kind){
 function timeSave(keepalive){
   if(!timeDirty||location.protocol==="file:") return;
   timeDirty=false; timeSent=Date.now();
-  const body=JSON.stringify({v:1,device:DEVICE,ua:navigator.userAgent.slice(0,160),at:new Date().toISOString(),days:TIMELOG.days,counts:TIMELOG.counts,lv:TIMELOG.lv});
+  const body=JSON.stringify({v:1,device:DEVICE,ua:navigator.userAgent.slice(0,160),at:new Date().toISOString(),days:TIMELOG.days,counts:TIMELOG.counts,lv:TIMELOG.lv,vc:TIMELOG.vc});
   fetch(`stats/time-${DEVICE}.json`,{method:"PUT",body,keepalive:!!keepalive,headers:{"Content-Type":"application/json"}})
     .then(r=>{ if(!r.ok) timeDirty=true; },()=>{ timeDirty=true; });
 }
@@ -5294,8 +5458,8 @@ async function timeAll(){
       docs=(await Promise.all(files.map(n=>fetch("stats/"+n,{cache:"no-store"}).then(x=>x.ok?x.json():null,()=>null)))).filter(Boolean);
     }
   }catch(e){}
-  docs.push({device:DEVICE,days:TIMELOG.days,counts:TIMELOG.counts,lv:TIMELOG.lv});
-  const days={},counts={},lv={};
+  docs.push({device:DEVICE,days:TIMELOG.days,counts:TIMELOG.counts,lv:TIMELOG.lv,vc:TIMELOG.vc});
+  const days={},counts={},lv={},vc={};
   for(const doc of docs){
     for(const [k,v] of Object.entries(doc.days||{})){
       if(!/^\d{4}-\d\d-\d\d$/.test(k)||!v||typeof v!=="object") continue;
@@ -5311,8 +5475,12 @@ async function timeAll(){
       if(!/^\d{4}-\d\d-\d\d$/.test(k)||!v||typeof v!=="object") continue;
       if(+v.g>=0&&+v.g>(lv[k]?lv[k].g:-1)) lv[k]={g:+v.g};
     }
+    for(const [k,v] of Object.entries(doc.vc||{})){
+      if(!/^\d{4}-\d\d-\d\d$/.test(k)||!v||typeof v!=="object"||!(+v.est>=0)) continue;
+      if(!vc[k]||+v.est>vc[k].est) vc[k]={est:+v.est,pool:+v.pool||0};
+    }
   }
-  return {days,counts,lv,devices:docs.length};
+  return {days,counts,lv,vc,devices:docs.length};
 }
 const sumDay=o=>Object.values(o||{}).reduce((a,b)=>a+b,0);
 // days in a row with at least 5 minutes, counting today only once it qualifies

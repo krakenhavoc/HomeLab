@@ -24,6 +24,7 @@ script first tries SQLite's backup API (a consistent snapshot) and, if the
 file is locked, copies collection.anki2 and its -wal file and reads the copy.
 
 Output: {"v":1, "deck", "at", "total", "started", "words":[{"c","r","m","d","md","mt"}],
+"unstarted":[{"c","r","m"}] (the main deck's notes with every card new, not suspended),
 "study": {"deck", "total", "mature", "working":[{"c","r","m","l"}]}} with each
 note's Word, Word Reading (or Reading) and Word Meaning (or Meaning), HTML
 stripped; words newest studied first, working words started first. For the
@@ -242,6 +243,31 @@ def read_progress(db_path):
     return out
 
 
+def read_unstarted(db_path, deck):
+    """The main deck's words not started yet (every card new) and not suspended,
+    for the Levels tab's vocabulary check: [{"c","r","m"}], in deck order."""
+    db = open_db(db_path)
+    ids = deck_ids(db, deck)
+    if not ids:
+        db.close()
+        return []
+    q = ",".join("?" * len(ids))
+    rows = db.execute(
+        f"""select n.mid, n.flds from cards c join notes n on n.id = c.nid
+            where c.did in ({q}) group by n.id
+            having max(c.type) = 0 and max(c.queue) >= 0 order by min(c.due)""",
+        ids,
+    ).fetchall()
+    cache, out, seen = {}, [], set()
+    for mid, flds in rows:
+        w = word_of(flds, field_ords(db, mid, cache))
+        if w and w["c"] not in seen:
+            seen.add(w["c"])
+            out.append(w)
+    db.close()
+    return out
+
+
 def read_words(db_path, deck):
     db = sqlite3.connect(db_path)
     # Anki's own collation, needed by some indexes
@@ -316,6 +342,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="wkjp-anki-") as tmp:
         snap = snapshot(path, tmp)
         total, words = read_words(snap, a.deck)
+        unstarted = read_unstarted(snap, a.deck)
         everywhere = read_started(snap)
         progress = read_progress(snap)
         names = [d.strip() for d in (a.study_deck or "").split(",") if d.strip()]
@@ -341,6 +368,8 @@ def main():
         "deck": a.deck,
         "total": total,
         "started": len(words),
+        # not started yet: the Levels tab samples these to estimate words known from input
+        "unstarted": unstarted,
         "words": known,
     }
     if study:
