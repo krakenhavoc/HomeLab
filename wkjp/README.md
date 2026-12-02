@@ -181,6 +181,8 @@ recordings (`rec`). The Anthropic key
     the day a card of it first reached a 21-day interval (`md`) and `mt: 1`
     when it's mature now, all from the review log; the summary then changes
     as words mature, so it's sent about once a day more than before.
+    `unstarted` lists the main deck's notes with every card still new (not
+    suspended), for the Levels tab's vocabulary check.
   - **Install** (on base-station, from a checkout):
     `install -Dm755 wkjp/tools/anki-sync.py ~/.local/bin/wkjp-anki-sync`,
     `install -Dm644 -t ~/.config/systemd/user wkjp/tools/systemd/*`, then
@@ -625,6 +627,15 @@ recordings (`rec`). The Anthropic key
     (Practice → Stories → Grammar from Bunpro, also editable on the Grammar
     card) or the grammar in drilled course units and GENKI chapters,
     whichever is more.
+  - **Words from input:** "🧪 Check words from input" on the Vocabulary
+    card runs a yes/no check: 40 main-deck (Kaishi) words not started in
+    Anki and not counted from WaniKani, shown in kana and spoken, plus 8
+    made-up words (a real reading with morae swapped, 3+ morae, kept only
+    if no word list has it). "I know it" is confirmed by picking the
+    meaning from four. Known share = (hits − false alarms) / (1 − false
+    alarms), times the pool, is added to Vocabulary from that day as known
+    from input (`vc[day]` in the time file, merged by the highest). Rerun
+    it now and then; the chart steps up at each check.
   - **Use:** Listening, Speaking and Writing are all-time hours from the
     practice-time log (`LV_ACTS`), and Reading is the average of the three
     knowledge skills. Each is capped ¾ of a band above the weakest knowledge
