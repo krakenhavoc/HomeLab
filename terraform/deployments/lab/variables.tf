@@ -161,6 +161,10 @@ variable "windows11" {
     os_disk_size   = optional(number, 64)
     network_bridge = optional(string, "vmbr0")
     vlan_id        = optional(number, null)
+    # Pin to one host NUMA node: its host CPU list for the vCPUs, and its
+    # node number to bind the memory to. Null leaves both to the scheduler.
+    cpu_affinity   = optional(string, null)
+    host_numa_node = optional(number, null)
   })
   default = {}
 }

@@ -193,13 +193,33 @@ resource "proxmox_virtual_environment_vm" "windows11" {
   }
 
   # No nested virtualization: with it, Windows 11 turns on virtualization-based
-  # security and Memory Integrity, running its own hypervisor inside KVM, and on
-  # a CPU without MBEC/GMET that's emulated and makes the VM crawl. Nothing in
-  # this VM needs it (no WSL2, Docker Desktop, Hyper-V or Sandbox).
+  # security and runs its own hypervisor inside KVM, which on this host's
+  # Haswell Xeons (no MBEC) makes the VM crawl. Nothing in this VM needs it (no
+  # WSL2, Docker Desktop, Hyper-V or Sandbox). Leaving the flag out isn't
+  # enough: CPU type "host" passes VMX through whenever the host allows
+  # nesting, so "-nested-virt" hides it explicitly.
+  #
+  # The host has two sockets (two NUMA nodes). With host_numa_node set, the
+  # VM's vCPUs run only on that node's threads (cpu_affinity) and its memory
+  # is bound there, so nothing crosses between sockets.
   cpu {
-    type    = "host"
-    cores   = var.windows11.cpu_cores
-    sockets = 1
+    type     = "host"
+    cores    = var.windows11.cpu_cores
+    sockets  = 1
+    flags    = ["-nested-virt"]
+    numa     = var.windows11.host_numa_node != null
+    affinity = var.windows11.cpu_affinity
+  }
+
+  dynamic "numa" {
+    for_each = var.windows11.host_numa_node == null ? [] : [var.windows11.host_numa_node]
+    content {
+      device    = "numa0"
+      cpus      = "0-${var.windows11.cpu_cores - 1}"
+      hostnodes = tostring(numa.value)
+      memory    = var.windows11.memory_mb
+      policy    = "bind"
+    }
   }
 
   memory {
