@@ -192,11 +192,14 @@ resource "proxmox_virtual_environment_vm" "windows11" {
     type = "win11"
   }
 
+  # No nested virtualization: with it, Windows 11 turns on virtualization-based
+  # security and Memory Integrity, running its own hypervisor inside KVM, and on
+  # a CPU without MBEC/GMET that's emulated and makes the VM crawl. Nothing in
+  # this VM needs it (no WSL2, Docker Desktop, Hyper-V or Sandbox).
   cpu {
     type    = "host"
     cores   = var.windows11.cpu_cores
     sockets = 1
-    flags   = ["+nested-virt"]
   }
 
   memory {
