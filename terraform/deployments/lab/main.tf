@@ -200,15 +200,15 @@ resource "proxmox_virtual_environment_vm" "windows11" {
   # nesting, so "-nested-virt" hides it explicitly.
   #
   # The host has two sockets (two NUMA nodes). With host_numa_node set, the
-  # VM's vCPUs run only on that node's threads (cpu_affinity) and its memory
-  # is bound there, so nothing crosses between sockets.
+  # VM's memory is bound to that node, and the host's automatic NUMA balancing
+  # moves its vCPU threads to the same socket. (CPU affinity would pin them
+  # outright, but Proxmox lets only root@pam set it, not Terraform's token.)
   cpu {
-    type     = "host"
-    cores    = var.windows11.cpu_cores
-    sockets  = 1
-    flags    = ["-nested-virt"]
-    numa     = var.windows11.host_numa_node != null
-    affinity = var.windows11.cpu_affinity
+    type    = "host"
+    cores   = var.windows11.cpu_cores
+    sockets = 1
+    flags   = ["-nested-virt"]
+    numa    = var.windows11.host_numa_node != null
   }
 
   dynamic "numa" {

@@ -122,8 +122,7 @@ windows11 = {
   tags        = ["windows"]
   cpu_cores   = 8
   memory_mb   = 16384
-  # Socket 0 of pve's two E5-2640 v3s: NUMA node 0 is the even threads 0-30.
-  cpu_affinity   = "0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30"
+  # Socket 0 of pve's two E5-2640 v3s.
   host_numa_node = 0
   os_disk_size   = 64
   network_bridge = "vmbr0"
