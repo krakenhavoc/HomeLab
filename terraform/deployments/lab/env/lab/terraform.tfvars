@@ -39,21 +39,22 @@ openclaw = {
 # It now runs two Gateway instances -- the default profile and a `work`
 # profile on port 19789 -- and the installer caps each one's V8 old space at
 # 2048 MiB before their Codex and Claude Code child processes are counted.
-# 4 GB was oversubscribed. The host was raised to 16 GB out-of-band; this
-# value follows that change so a later apply does not revert it.
+# 4 GB was oversubscribed. The host was raised to 16 GB out-of-band, and later
+# to 64 GB; this value follows the running VM so a later apply does not shrink
+# it (an unrelated lab PR planned `dedicated = 65536 -> 16384`).
 openclaw_2 = {
   name_prefix = "openclaw-2"
   description = "OpenClaw (upstream install, Codex) - Managed by Terraform"
   tags        = ["openclaw"]
   bios        = "ovmf"
   # Matches the host's real core count — it was raised to 8 out-of-band, the
-  # same way the memory below was raised to 16 GB, and the config had drifted
+  # same way the memory below was raised (now 64 GB), and the config had drifted
   # at 2. Following the change rather than reverting it: the pending plan
   # wanted `cores = 8 -> 2`, and applying that would have cut the box to a
   # quarter of its CPU while it runs two Gateway instances plus their Codex
   # and Claude Code child processes.
   cpu_cores = 8
-  memory_mb = 16384
+  memory_mb = 65536
   # Matches the live disk, grown to 100 GB out-of-band. The config said 40, so
   # the pending plan wanted `size = 100 -> 40` -- a shrink Proxmox cannot do,
   # which would have failed the lab apply (or worse) on the next unrelated
