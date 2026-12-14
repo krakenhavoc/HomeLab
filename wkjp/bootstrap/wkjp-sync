@@ -16,6 +16,7 @@ STATS_DIR=/opt/wkjp/stats
 ANKI_DIR=/opt/wkjp/anki
 NOTEBOOK_DIR=/opt/wkjp/notebook
 COURSE_DIR=/opt/wkjp/course
+GENKI_DIR=/opt/wkjp/genki
 SECRETS_DIR=/opt/wkjp/secrets
 SRC_DIR="${REPO_DIR}/wkjp"
 
@@ -92,6 +93,11 @@ chmod 0750 "${NOTEBOOK_DIR}"
 mkdir -p "${COURSE_DIR}"
 chown 101:101 "${COURSE_DIR}"
 chmod 0750 "${COURSE_DIR}"
+
+# GENKI lesson data: nginx writes it when base-station sends it. Never pruned.
+mkdir -p "${GENKI_DIR}"
+chown 101:101 "${GENKI_DIR}"
+chmod 0750 "${GENKI_DIR}"
 
 # Secrets nginx includes (the Anthropic API key for Talk), placed by hand.
 # Root only: the nginx master reads config as root. The files are left alone.

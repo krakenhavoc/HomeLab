@@ -23,7 +23,7 @@ is reachable only through the private gateway.
 
 The VM is rebuilt from Git, but what the app saved on it isn't: picture
 choices (`/opt/wkjp/pics`), practice-time logs (`stats`), mistake notebooks
-(`notebook`), course progress and About me (`course`), the Anki word list (`anki`, also rebuilt by its sync) and
+(`notebook`), course progress and About me (`course`), the Anki word list (`anki`, also rebuilt by its sync), the GENKI lesson data (`genki`, sent again from base-station's `~/Documents/Nihongo/derived`; never in git, because it comes from the books) and
 recordings (`rec`). The Anthropic key
 (`secrets`) is left out on purpose; make a new one in the Console.
 
@@ -400,6 +400,31 @@ recordings (`rec`). The Anthropic key
   scene menu), with the chapter's grammar as the focus. Progress is kept
   like a course unit's (ids `g4` to `g6`), outside the course's order.
   Add a chapter to `genki.json` when the tutor gets there.
+- **教科書 Genki tab**: the textbook lessons from the book data on base-station.
+  - **Data:** fetched at runtime from `genki/` (`index.json`, `lessons.json`,
+    `vocab/L01.json`…, `pages/tb-NNN.png` and `pages/wb-NNN.png`, printed page
+    numbers), a copy of `~/Documents/Nihongo/derived/`. It's derived from the
+    books, so it never goes in Git. The tab stays hidden unless
+    `genki/index.json` loads, so the site works the same without it.
+  - **Current lesson:** the latest `lessons.json` entry, its homework with page
+    thumbnails (tap for the full page), and "Mark done", kept in this browser
+    (`wkl_genki_done`, by entry date and item).
+  - **Conjugation:** the dictionary form of a verb or adjective from the
+    lessons up to the one picked (plus 走る 知る 切る 要る, る-verbs that are
+    u-verbs); type the ます, て, た or ない form, or an adjective's polite
+    present or past, affirmative or negative (kana, romaji or IME). The rule
+    engine is `conjugate` in the page's pure functions, using the vocab's
+    `verb_group`; the right form is then read aloud. Look-alike u-verbs, the
+    exceptions (行く, ある, する, 来る) and いい / きれい / きらい come up more,
+    and so do missed ones (`wkl_genki_conj`). Tests:
+    `node wkjp/tools/conjugation-test.mjs`.
+  - **Lesson vocab:** "Genki L1"… as a pool in Practice's quiz (on the tab, or
+    "Words from" on Practice's session card), with all three question styles;
+    dictation checks the kana.
+  - **Sentences:** `genki.json` `sentences` has about 20 original sentences
+    per lesson (L1-L6), written for wkjp with only that lesson's grammar and
+    vocab up to it. A lesson's join Practice's sentence pool once the lesson
+    log (or, without it, `genki.json`'s chapters) reaches it.
 - **講座 Course**, a card on Today under the summary: a 31-unit course by
   trip situation for a learner who is just starting to speak (はじめまして,
   ordering, finding places, restaurants, trains, ryokan, shopping, small talk
