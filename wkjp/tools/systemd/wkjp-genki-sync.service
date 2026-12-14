@@ -1,0 +1,10 @@
+# Sends the learner's GENKI lesson data (~/Documents/Nihongo/derived, never
+# in git) to wkjp's /genki/. A user unit on base-station; see wkjp/README.md.
+[Unit]
+Description=Send GENKI lesson data to wkjp
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/wkjp-genki-sync
+TimeoutStartSec=5min
