@@ -22,7 +22,7 @@ is reachable only through the private gateway.
 
 The VM is rebuilt from Git, but what the app saved on it isn't: picture
 choices (`/opt/wkjp/pics`), practice-time logs (`stats`), mistake notebooks
-(`notebook`), course progress and About me (`course`), the Anki word list (`anki`, also rebuilt by its sync) and
+(`notebook`), course progress and About me (`course`), the Anki word list (`anki`, also rebuilt by its sync), the GENKI lesson data (`genki`, sent again from base-station's `~/Documents/Nihongo/derived`; never in git, because it comes from the books) and
 recordings (`rec`). The Anthropic key
 (`secrets`) is left out on purpose; make a new one in the Console.
 

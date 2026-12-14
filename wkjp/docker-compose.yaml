@@ -23,6 +23,8 @@ services:
       - /opt/wkjp/stats:/srv/stats
       # Started Anki words (nginx /anki/known.json), sent from base-station.
       - /opt/wkjp/anki:/srv/anki
+      # GENKI lesson data from base-station (nginx /genki/), never in git.
+      - /opt/wkjp/genki:/srv/genki
       # Mistake notebook, one file per browser (nginx /notebook/).
       - /opt/wkjp/notebook:/srv/notebook
       # Course progress and About-me, one file per browser (nginx /course/).
