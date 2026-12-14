@@ -17,6 +17,7 @@ is reachable only through the private gateway.
 | Anki words as known words | `wkjp/tools/anki-sync.py` + `wkjp/tools/systemd/` (on base-station) |
 | Sentence audio for mined Anki cards | `wkjp/tools/sentence-audio.py` + `wkjp/tools/systemd/` (on base-station) |
 | Backups of saved data | `wkjp/tools/wkjp-backup.py` + `wkjp/tools/systemd/` (on base-station) |
+| GENKI lesson data for the Genki tab | `wkjp/tools/genki-sync.py` + `wkjp/tools/systemd/` (on base-station) |
 
 ## Backups
 
@@ -752,3 +753,22 @@ recordings (`rec`). The Anthropic key
 - Changes to anything here go live within ~5 minutes of merging, via
   `wkjp-sync`. nginx config changes trigger a reload.
 - Stateless, so the VM can be replaced freely.
+
+## GENKI lesson data
+
+The Genki tab reads `/genki/`: the page index, the lesson log, per-lesson
+vocab and homework page images. They are derived from the learner's own
+copies of the books, so they live only in `~/Documents/Nihongo/derived` on
+base-station and in `/opt/wkjp/genki` on the VM, never in git.
+
+- **Job:** `wkjp-genki-sync`, a user timer on base-station every 15 minutes.
+  It PUTs `index.json`, `lessons.json`, `vocab/LNN.json` and
+  `pages/{tb,wb}-NNN.png` when their SHA-256 changed (state in
+  `~/.cache/wkjp-genki-sync/sent.json`). If the VM has no `index.json`,
+  e.g. after a rebuild, it sends everything again. `index.json` goes last,
+  so the tab only appears once the rest has arrived.
+- **Install:** `install -Dm755 wkjp/tools/genki-sync.py
+  ~/.local/bin/wkjp-genki-sync`, `install -Dm644 -t ~/.config/systemd/user
+  wkjp/tools/systemd/wkjp-genki-sync.*`, then `systemctl --user
+  daemon-reload && systemctl --user enable --now wkjp-genki-sync.timer`.
+  `wkjp-genki-sync --dry-run` lists what it would send.
