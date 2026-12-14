@@ -663,6 +663,31 @@
   #picDlg{margin:auto; width:min(640px,94vw); max-height:88vh; background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:var(--radius); padding:18px;}
   #picDlg::backdrop{background:rgba(8,10,20,.7);}
   #picDlg h2{font-size:1rem; margin-bottom:10px;}
+  /* Genki tab */
+  .gkHead{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:8px;}
+  .gkHead h2{margin:0;}
+  .gkCovered{margin:6px 0 10px 18px; font-size:.92rem;}
+  .gkHw{list-style:none; margin:0; padding:0;}
+  .gkHw li{border-top:1px solid var(--line); padding:10px 0;}
+  .gkHw li.done .gkHwText{text-decoration:line-through; opacity:.6;}
+  .gkHwTop{display:flex; align-items:center; gap:10px;}
+  .gkThumbs{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;}
+  .gkThumbs button{padding:0; border:1px solid var(--line); border-radius:6px; background:var(--card2); cursor:zoom-in; display:flex; flex-direction:column; align-items:center; color:var(--muted); font-size:.75rem;}
+  .gkThumbs img{display:block; width:88px; height:120px; object-fit:cover; object-position:top; border-radius:6px 6px 0 0;}
+  .gkThumbs button:hover,.gkThumbs button:focus-visible{border-color:var(--accent);}
+  #gkPageDlg{margin:auto; width:min(900px,96vw); max-height:94vh; background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:var(--radius); padding:12px;}
+  #gkPageDlg::backdrop{background:rgba(8,10,20,.8);}
+  #gkPageDlg img{display:block; max-width:100%; height:auto; margin:8px auto 0; background:#fff;}
+  .gkCjOpts{display:flex; gap:12px; flex-wrap:wrap; align-items:end;}
+  .gkCjOpts select{min-width:9em;}
+  .gkCjQ{text-align:center; margin:14px 0 6px;}
+  .gkCjQ .w{font-family:var(--mincho); font-size:2rem; font-weight:700;}
+  .gkCjQ .r{color:var(--muted);}
+  .gkCjQ .to{display:inline-block; margin-top:6px; color:var(--accent); font-weight:600;}
+  #gkCjInput{font-size:1.3rem; text-align:center;}
+  #gkCjRes{margin-top:10px; text-align:center;}
+  #gkCjRes .good{color:var(--green);} #gkCjRes .bad{color:var(--red);}
+  #gkCjRes .a{font-family:var(--mincho); font-size:1.5rem; font-weight:700;}
   .picGrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:8px; margin:12px 0;}
   .picGrid button{padding:0; border:2px solid transparent; border-radius:8px; overflow:hidden; background:var(--bg); cursor:pointer; aspect-ratio:4/3;}
   .picGrid button:hover,.picGrid button:focus-visible{border-color:var(--accent);}
@@ -751,6 +776,7 @@
     <button id="tabSpeak" class="hidden" tabindex="-1" aria-hidden="true">発音</button>
     <button id="tabTalk" title="話す (はなす): conversation and pronunciation"><span class="tabJa" lang="ja">話す</span><span class="tabEn">Speak</span></button>
     <button id="tabWrite" title="書く (かく): writing practice"><span class="tabJa" lang="ja">書く</span><span class="tabEn">Write</span></button>
+    <button id="tabGenki" class="hidden" title="教科書 (きょうかしょ): GENKI lessons, homework and conjugation"><span class="tabJa" lang="ja">教科書</span><span class="tabEn">Genki</span></button>
     <button id="tabDict" title="辞書 (じしょ)"><span class="tabJa" lang="ja">辞書</span><span class="tabEn">Dictionary</span></button>
     <button id="tabLevels" title="実力 (じつりょく): your estimated level in each skill"><span class="tabJa" lang="ja">実力</span><span class="tabEn">Levels</span></button>
     <button id="tabStats" title="統計 (とうけい)"><span class="tabJa" lang="ja">統計</span><span class="tabEn">Stats</span></button>
@@ -888,6 +914,7 @@
         <button data-v="words">Words</button>
         <button data-v="sentences">Sentences</button>
       </div>
+      <div id="poolRow" class="hidden"><label for="selPool">Words from</label><select id="selPool"></select></div>
       <label>Exercise style</label>
       <div class="seg" id="segMode">
         <button data-v="mixed" class="on">Mix</button>
@@ -1022,6 +1049,44 @@
         <div id="wrRes"></div>
       </div>
       <details id="wrDiary" class="hidden"><summary>Past diary entries</summary><ul id="wrDiaryList"></ul></details>
+    </section>
+  </main>
+
+  <!-- ============ GENKI VIEW (data under genki/, not in git) ============ -->
+  <main id="viewGenki" class="hidden">
+    <section class="card" id="gkLessonCard">
+      <div class="gkHead"><h2><span lang="ja">今の課</span> Current lesson</h2><span class="note" id="gkLessonDate"></span></div>
+      <div id="gkLesson"></div>
+    </section>
+
+    <section class="card" id="gkCjCard">
+      <div class="gkHead"><h2><span lang="ja">活用</span> Conjugation</h2><span class="note">see the dictionary form, type the form asked for</span></div>
+      <div class="gkCjOpts">
+        <div><label for="gkCjForm">Form</label><select id="gkCjForm">
+          <option value="verbs">Verbs: all four</option><option value="masu">ます</option><option value="te">て</option><option value="ta">た</option><option value="nai">ない</option>
+          <option value="adj">Adjectives: all four</option><option value="pres">Adjective present ＋</option><option value="neg">Adjective present −</option><option value="past">Adjective past ＋</option><option value="pastNeg">Adjective past −</option>
+          <option value="all">Everything</option></select></div>
+        <div><label for="gkCjUpTo">Words from</label><select id="gkCjUpTo"></select></div>
+        <span class="note" id="gkCjScore"></span>
+      </div>
+      <div class="gkCjQ" id="gkCjQ"></div>
+      <label for="gkCjInput" class="sr">your answer</label>
+      <input type="text" id="gkCjInput" lang="ja" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="kana, romaji or IME…">
+      <div id="gkCjKana" class="note" style="text-align:center;"></div>
+      <div class="actionRow">
+        <button class="btn small" id="btnGkCjPlay" title="hear the word (after checking: the right form)">🔊</button><button class="btn small" id="btnGkCjSlow" title="the same, slowly">🐢</button>
+        <button class="btn" id="btnGkCjSkip">Show (esc)</button><button class="btn primary" id="btnGkCjGo">Check</button>
+      </div>
+      <div id="gkCjRes"></div>
+    </section>
+
+    <section class="card" id="gkVocabCard">
+      <div class="gkHead"><h2><span lang="ja">単語</span> Lesson vocab</h2><span class="note">in Practice's quiz: multiple choice, dictation and listen &amp; reveal</span></div>
+      <div class="gkCjOpts">
+        <div><label for="gkVocabSel">Pool</label><select id="gkVocabSel"></select></div>
+        <button class="btn primary" id="btnGkVocab">Start quiz ▸</button>
+      </div>
+      <p class="note" id="gkVocabNote"></p>
     </section>
   </main>
 
@@ -1517,6 +1582,10 @@
 </div>
 
 <!-- choosing an item's picture: Wikipedia/Commons photos, emoji, or none -->
+<dialog id="gkPageDlg" aria-label="textbook page">
+  <div class="row" style="justify-content:space-between;"><b id="gkPageTitle"></b><button class="btn small" id="btnGkPageClose">Close ✕</button></div>
+  <img id="gkPageImg" alt="">
+</dialog>
 <dialog id="picDlg" aria-labelledby="picTitle">
   <h2 id="picTitle"></h2>
   <form id="picSearch" class="row">
@@ -1863,6 +1932,141 @@ const GIVE_UP_EN=/^(i dont know|i do not know|dont know|no idea|not sure|skip( i
 const GIVE_UP_JA=/^(分|わ)か(りません|らない|んない)|^(知|し)(らない|りません)|^(パス|ぱす|スキップ)/;
 const CMD_NEXT=/^(next|continue|ok|okay|go on|move on|got it|fine|yes|tsugi)$/;
 const CMD_RETRY=/^(again|retry|try again|repeat|misheard|mis heard|one more|one more time|no|wait)$/;
+/* ================= CONJUGATION (Genki tab) ================= */
+/* Verbs: dictionary form → ます, て, た, ない. Adjectives: い / な, present and
+   past, affirmative and negative, polite (です). Works on the kana; the
+   written form is changed the same way for display. The verb group comes from
+   the data ("u" | "ru" | "irregular") and is only guessed when it's missing. */
+const CONJ_VERB_FORMS=["masu","te","ta","nai"];
+const CONJ_ADJ_FORMS=["pres","neg","past","pastNeg"];
+const CONJ_LABEL={masu:"ます form",te:"て form",ta:"た form (past)",nai:"ない form",
+  pres:"present ＋",neg:"present −",past:"past ＋",pastNeg:"past −"};
+const GODAN_I={う:"い",く:"き",ぐ:"ぎ",す:"し",つ:"ち",ぬ:"に",ぶ:"び",む:"み",る:"り"};
+const GODAN_A={う:"わ",く:"か",ぐ:"が",す:"さ",つ:"た",ぬ:"な",ぶ:"ば",む:"ま",る:"ら"};
+const GODAN_TE={う:"って",つ:"って",る:"って",む:"んで",ぶ:"んで",ぬ:"んで",く:"いて",ぐ:"いで",す:"して"};
+// na-adjectives that end in い, for when the data has no part of speech
+const NA_ENDS_I=new Set(["きれい","きらい","だいきらい","ゆうめい","とくい","にがて","しつれい","ていねい","げんき","ひま"].filter(w=>w.endsWith("い")));
+// い-adjectives that conjugate from よい: いい → よくない, かっこいい → かっこよくない (not かわいい)
+const II_ADJ=/^(いい|よい|かっこいい|あたまがいい|つごうがいい|きぶんがいい|なかがいい|せいかくがいい)$/;
+function conjGroup(g){
+  const s=String(g||"").toLowerCase().replace(/[^a-z]/g,"");
+  return s==="u"||s==="godan"||s==="uverb"?"u":s==="ru"||s==="ichidan"||s==="ruverb"?"ru":s==="irregular"||s==="irr"||s==="irregularverb"?"irregular":"";
+}
+// only when the data gives no group: する/くる are irregular, -iru/-eru are ru (often wrong: 帰る), else u
+function guessVerbGroup(kana){
+  const k=kataToHira(String(kana||""));
+  if(/(する|くる)$/.test(k)) return "irregular";
+  if(/[いきぎしじちぢにひびぴみりえけげせぜてでねへべぺめれ]る$/.test(k)) return "ru";
+  return "u";
+}
+// what to cut from the end of the kana and what to add: {drop, add} or null
+function verbEdit(kana,group,form,kanji){
+  const k=String(kana||""),g=conjGroup(group)||guessVerbGroup(k);
+  if(!CONJ_VERB_FORMS.includes(form)||!k) return null;
+  if(g==="irregular"){
+    if(k.endsWith("する")) return {drop:2,add:{masu:"します",te:"して",ta:"した",nai:"しない"}[form]};
+    if(k.endsWith("くる")) return {drop:2,add:{masu:"きます",te:"きて",ta:"きた",nai:"こない"}[form]};
+    return null;
+  }
+  const last=k.slice(-1);
+  if(g==="ru"){
+    if(last!=="る") return null;
+    return {drop:1,add:{masu:"ます",te:"て",ta:"た",nai:"ない"}[form]};
+  }
+  if(!(last in GODAN_I)) return null;
+  // ある has no あらない
+  if(form==="nai"&&(k==="ある"||/[がはもに]ある$/.test(k))) return {drop:2,add:"ない"};
+  // 行く: 行って / 行った (also 持って行く, 出て行く)
+  const iku=(k==="いく"||/[てで]いく$/.test(k)||/行く$/.test(kanji||""))&&k.endsWith("いく");
+  if(form==="masu") return {drop:1,add:GODAN_I[last]+"ます"};
+  if(form==="nai") return {drop:1,add:GODAN_A[last]+"ない"};
+  const te=iku?"って":GODAN_TE[last];
+  return {drop:1,add:form==="te"?te:te.slice(0,-1)+(te.endsWith("で")?"だ":"た")};
+}
+function adjType(kana,pos){
+  const p=String(pos||"").toLowerCase().replace(/[^a-z]/g,"");
+  if(p==="iadj"||p==="i") return "i";
+  if(p==="naadj"||p==="na") return "na";
+  const k=kataToHira(String(kana||""));
+  return k.endsWith("い")&&!NA_ENDS_I.has(k)?"i":"na";
+}
+// polite forms first; alts are the other right answers (ありません, plain)
+function adjEdit(kana,type,form){
+  const k=String(kana||"");
+  if(!CONJ_ADJ_FORMS.includes(form)||!k) return null;
+  if(type==="na"){
+    const T={pres:["です","だ"],neg:["じゃないです","ではないです","じゃありません","ではありません","じゃない","ではない"],
+      past:["でした","だった"],pastNeg:["じゃなかったです","ではなかったです","じゃありませんでした","ではありませんでした","じゃなかった","ではなかった"]}[form];
+    return {drop:0,add:T[0],alts:T.slice(1)};
+  }
+  if(!k.endsWith("い")) return null;
+  if(form==="pres") return {drop:0,add:"です",alts:[]};
+  const ii=II_ADJ.test(k),drop=ii?2:1,stem=ii?"よ":"";
+  const T={neg:["くないです","くありません","くない"],past:["かったです","かった"],pastNeg:["くなかったです","くありませんでした","くなかった"]}[form];
+  return {drop,add:stem+T[0],alts:T.slice(1).map(x=>stem+x)};
+}
+// apply an edit to the written form: its last `drop` characters must be the
+// kana's (帰る → 帰って); 来る becomes 来ます / 来ない. Else the kana stands in.
+function applyEdit(word,kana,e){
+  const w=String(word||"");
+  if(!w||w===kana) return kana.slice(0,kana.length-e.drop)+e.add;
+  const tail=kana.slice(kana.length-e.drop);
+  if(!e.drop) return w+e.add;
+  if(w.endsWith(tail)) return w.slice(0,w.length-e.drop)+e.add;
+  if(tail==="くる"&&w.endsWith("来る")) return w.slice(0,-2)+"来"+e.add.slice(1);
+  return kana.slice(0,kana.length-e.drop)+e.add;
+}
+/* one item: {kana, kanji, pos, verb_group} → {kana, text, alts:[{kana,text}]}
+   or null when the word can't be conjugated */
+function conjugate(item,form){
+  const kana=String(item&&item.kana||""),kanji=item&&item.kanji?String(item.kanji):"";
+  const pos=String(item&&item.pos||"").toLowerCase();
+  const verb=pos==="verb"||!pos&&CONJ_VERB_FORMS.includes(form);
+  const e=verb?verbEdit(kana,item.verb_group,form,kanji):adjEdit(kana,adjType(kana,item.pos),form);
+  if(!e||e.add==null) return null;
+  const out=x=>({kana:kana.slice(0,kana.length-e.drop)+x,text:applyEdit(kanji,kana,{drop:e.drop,add:x})});
+  const main=out(e.add);
+  return {kana:main.kana,text:main.text,alts:(e.alts||[]).map(out)};
+}
+// typed answer → right? Kana (or romaji) compares by reading; an answer
+// with kanji (IME) compares with the written forms. Spaces and 。 don't count.
+function judgeConj(ans,c){
+  if(!c) return false;
+  const strip=s=>String(s||"").normalize("NFKC").replace(/[\s。、.,!?！？「」]/g,"");
+  const a=strip(ans);
+  if(!a) return false;
+  const all=[c].concat(c.alts||[]);
+  if(/[一-鿿々]/.test(a)) return all.some(x=>strip(x.text)===a);
+  const ak=kanaKey(/[a-z]/i.test(a)?romajiToHiragana(a):a);
+  return all.some(x=>kanaKey(x.kana)===ak);
+}
+// how often an item comes up in the drill: the る-ending u-verbs that look like
+// ru-verbs, the exceptions, and いい / きれい / きらい come up more
+function conjWeight(item){
+  const k=kataToHira(String(item&&item.kana||"")),pos=String(item&&item.pos||"").toLowerCase();
+  if(pos==="verb"){
+    const g=conjGroup(item.verb_group);
+    if(g==="u"&&/[いきしちにひみりえけせてねへめれぎじびぴげぜでべぺ]る$/.test(k)) return 4;
+    if(g==="irregular"||k==="いく"||k==="ある") return 3;
+    if(g==="ru") return 1.5;
+    return 1;
+  }
+  if(/^(いい|かっこいい|きれい|きらい|だいきらい)$/.test(k)) return 4;
+  return 1;
+}
+/* original sentences per lesson (genki.json): a check like lintCorpus */
+function lintGenkiSentences(list){
+  const bad=[];
+  (list||[]).forEach((s,idx)=>{
+    if(!s||!s.j||!s.k||!s.e||!(s.lesson>=1&&s.lesson<=12)) bad.push({idx,why:"fields"});
+    else{
+      if(/[一-鿿ァ-ヶa-zA-Z]/.test(s.k)) bad.push({idx,j:s.j,why:"kana line: "+s.k});
+      // male register: no あたし, no feminine sentence-final わ / のよ / かしら
+      if(/あたし|かしら|(わ|のよ|わよ|わね)[。！？]?$/.test(s.j)) bad.push({idx,j:s.j,why:"register"});
+    }
+  });
+  return bad;
+}
 /* __PURE_END__ */
 
 /* ================= APP ================= */
@@ -2745,7 +2949,7 @@ function audioOf(q){
 /* ---------- session ---------- */
 let SESSION=null;
 function buildSession(){
-  const {words,sentences}=getPools();
+  const {words,sentences}=quizPools();
   let cands=[];
   if(S.content!=="sentences") cands.push(...words.map(w=>({kind:"word",item:w})));
   if(S.content!=="words") cands.push(...sentences.map(s=>({kind:"sent",item:s})));
@@ -2827,7 +3031,7 @@ function renderQuestion(){
 
 function buildOptions(q){
   if(q.kind==="word"){
-    const {words}=getPools();
+    const {words}=quizPools();
     const w=q.item;
     const wReadings=new Set((w.r.length?w.r:[w.c]).map(kataToHira));
     const seen=new Set([w.pm.toLowerCase()]);
@@ -2840,7 +3044,7 @@ function buildOptions(q){
     }).slice(0,3);
     return shuffle([{text:w.pm,ok:true},...cands.map(c=>({text:c.pm,ok:false}))]);
   }else{
-    const {sentences}=getPools();
+    const {sentences}=quizPools();
     const s=q.item;
     const cands=shuffle(sentences.filter(x=>x.id!==s.id&&x.e!==s.e)).slice(0,3);
     return shuffle([{text:s.e,ok:true},...cands.map(c=>({text:c.e,ok:false}))]);
@@ -2850,12 +3054,12 @@ function buildOptions(q){
 function detailHTML(q){
   if(q.kind==="word"){
     const w=q.item;
-    const rd=w.o==="kana_vocabulary"?"":`<div class="reveal-kana">${esc((w.r.length?w.r:[w.c]).join("、"))}</div>`;
-    return `<div class="reveal-jp">${esc(w.c)}</div>${rd}<div class="reveal-en">${esc(w.m.join(", "))}</div><div class="reveal-extra">WaniKani level ${w.l}</div>`;
+    const rd=w.o==="kana_vocabulary"||w.o==="genki"&&w.r.join("")===w.c?"":`<div class="reveal-kana">${esc((w.r.length?w.r:[w.c]).join("、"))}</div>`;
+    return `<div class="reveal-jp">${esc(w.c)}</div>${rd}<div class="reveal-en">${esc(w.m.join(", "))}</div><div class="reveal-extra">${w.o==="genki"?`Genki L${w.l}`:`WaniKani level ${w.l}`}</div>`;
   }
   const s=q.item;
   return `<div class="reveal-jp" style="font-size:1.25rem;">${esc(s.j)}</div><div class="reveal-kana">${esc(s.k)}</div><div class="reveal-en">${esc(s.e)}</div>`+
-    (s.t.length?`<div class="reveal-extra">uses: ${esc(s.t.join(" · "))}</div>`:"");
+    (s.t.length?`<div class="reveal-extra">uses: ${esc(s.t.join(" · "))}</div>`:"")+(s.lesson?`<div class="reveal-extra">Genki L${s.lesson} practice sentence</div>`:"");
 }
 
 function finishAnswer(q,ok){
@@ -2971,7 +3175,15 @@ function renderStats(){
   if(!rows.length){ wl.innerHTML='<p class="note">Nothing yet — do a few sessions first.</p>'; return; }
   rows.forEach(r=>{
     let jp="?",mean="",audio="";
-    if(r.k.startsWith("w:")){
+    if(r.k.startsWith("w:g")){
+      const w=GK&&Object.values(GK.vocab).flat().find(x=>x.id===r.k.slice(2));
+      if(!w) return;
+      jp=w.c; mean=w.pm; audio=w.kana;
+    }else if(r.k.startsWith("s:g")){
+      const s=GENKI_SENT.find(x=>x.id===r.k.slice(2));
+      if(!s) return;
+      jp=s.j; mean=s.e; audio=s.j;
+    }else if(r.k.startsWith("w:")){
       const w=(DATA?DATA.subjects:[]).find(s=>s.id===+r.k.slice(2));
       if(!w) return;
       jp=w.c; mean=w.pm; audio=w.o==="kana_vocabulary"?w.c:(w.pr||w.c);
@@ -5830,10 +6042,17 @@ const CR_PASS=0.75,CR_HINTS=2;
 // from the Anki GENKI deck. They share the course's steps and progress, but
 // aren't part of the course's order.
 let GENKI=null;
+// wkjp's own practice sentences per GENKI lesson (genki.json "sentences"), for Practice's quiz
+let GENKI_SENT=[];
 async function crLoad(){
   if(!GENKI) try{
     const r=await fetch("genki.json",{cache:"no-cache"});
-    if(r.ok){ const j=await r.json(); if(Array.isArray(j.chapters)&&j.chapters.length) GENKI=j.chapters.map(c=>({...c,phrases:[],genki:true})); }
+    if(r.ok){
+      const j=await r.json();
+      if(Array.isArray(j.chapters)&&j.chapters.length) GENKI=j.chapters.map(c=>({...c,phrases:[],genki:true}));
+      if(Array.isArray(j.sentences)) GENKI_SENT=j.sentences.filter(x=>x&&x.j&&x.k&&x.e&&+x.lesson>0)
+        .map((x,i)=>({j:String(x.j),k:String(x.k),e:String(x.e),lesson:+x.lesson,t:[],id:`g${+x.lesson}-${i}`}));
+    }
   }catch(e){}
   if(COURSE) return COURSE;
   try{
@@ -7173,8 +7392,253 @@ function rcInit(){
   crLoad().then(rcAbout);
 }
 
+/* ---------- Genki tab (教科書) ---------- */
+// The tutor's textbook, from base-station's derived data: the page index, the
+// lesson log with homework, each lesson's vocab and rendered pages. The wkjp
+// server serves it under genki/ from outside the site tree; it is never in
+// Git (the repo is public). Without genki/index.json the tab stays hidden.
+let GK=null;
+let GK_DONE=load("wkl_genki_done",{});          // homework marked done here: "date|n|text" → time
+let GK_CJ=load("wkl_genki_conj",{});            // conjugation results: "kana|form" → {s,c}
+const gkPad=(n,w)=>String(n).padStart(w,"0");
+const gkGet=u=>fetch(u,{cache:"no-cache"}).then(r=>r.ok?r.json():null).catch(()=>null);
+// a vocab entry in the quiz engine's word shape, keeping what conjugation needs
+function gkWord(it,n){
+  const kana=String(it&&it.kana||"").trim();
+  if(!kana||it.additional||/[〜~()（）]/.test(kana)) return null;
+  const rs=kana.split("/").map(x=>x.trim()).filter(Boolean);
+  const kanji=it.kanji&&!/[〜~]/.test(it.kanji)?String(it.kanji).trim():"";
+  const m=String(it.english||"").split(/;\s*/).map(x=>x.trim()).filter(Boolean);
+  if(!m.length) return null;
+  const c=kanji||rs[0];
+  return {id:`g${n}:${c}:${rs[0]}`,o:"genki",c,l:n,r:rs,pr:rs[0],m,pm:m[0],
+    kana:rs[0],kanji:kanji||null,pos:String(it.pos||""),verb_group:it.verb_group||null};
+}
+async function gkLoad(){
+  if(location.protocol==="file:") return;
+  let index;
+  try{
+    const r=await fetch("genki/index.json",{cache:"no-cache"});
+    if(!r.ok) return;
+    index=await r.json();
+  }catch(e){ return; }
+  if(!index||!Array.isArray(index.lessons)) return;
+  const log=await gkGet("genki/lessons.json");
+  // vocab files go L01, L02… as far as they've been made
+  const vocab={};
+  for(let n=1;n<=Math.max(12,index.lessons.length);n++){
+    const d=await gkGet(`genki/vocab/L${gkPad(n,2)}.json`);
+    if(!d||!Array.isArray(d.items)) break;
+    const seen=new Set();
+    vocab[n]=d.items.map(it=>gkWord(it,n)).filter(w=>w&&!seen.has(w.id)&&(seen.add(w.id),true));
+  }
+  const entries=(log&&Array.isArray(log.entries)?log.entries:[]).filter(e=>e&&/^\d{4}-\d\d-\d\d$/.test(e.date||""))
+    .sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+  const last=entries[entries.length-1];
+  const have=Object.keys(vocab).map(Number);
+  const cur=last&&Array.isArray(last.lessons)&&last.lessons.length?Math.max(...last.lessons.map(Number)):(have.length?Math.max(...have):1);
+  GK={index,entries,vocab,cur};
+  $("tabGenki").classList.remove("hidden");
+  gkPoolUI();
+  if(!$("viewGenki").classList.contains("hidden")) gkRender();
+}
+const gkLessons=()=>GK?Object.keys(GK.vocab).map(Number).sort((a,b)=>a-b):[];
+const gkTitle=n=>{ const l=GK&&GK.index.lessons.find(x=>+x.lesson===n); return l&&l.title?String(l.title):""; };
+// how far the learner has got: the lesson log, else the chapters in genki.json
+const gkReached=()=>GK?GK.cur:Math.max(0,...(GENKI||[]).map(c=>+c.lesson||0));
+// the original lesson sentences (genki.json) up to the lesson reached
+const gkSentences=(lo,hi)=>GENKI_SENT.filter(s=>s.lesson>=lo&&s.lesson<=hi);
+// "g5" = Genki L5, "gall" = Genki L1 to the current lesson; anything else is WaniKani
+function gkPool(sel){
+  if(!GK||!/^g(\d+|all)$/.test(sel||"")) return null;
+  const all=sel==="gall",n=all?GK.cur:+sel.slice(1);
+  const ls=gkLessons().filter(l=>all?l<=n:l===n);
+  if(!ls.length) return null;
+  return {words:ls.flatMap(l=>GK.vocab[l]),sentences:all?gkSentences(1,n):gkSentences(n,n),label:all?`Genki L1–L${n}`:`Genki L${n}`};
+}
+// what Practice's quiz draws from: a Genki pool when one is picked, else the
+// WaniKani words and sentences plus the Genki sentences of lessons reached
+function quizPools(){
+  const g=gkPool(S.qpool);
+  if(g) return g;
+  const p=getPools();
+  return {words:p.words,sentences:p.sentences.concat(gkSentences(1,gkReached()))};
+}
+function gkPoolUI(){
+  const opts=GK?gkLessons().map(l=>[`g${l}`,`Genki L${l}${gkTitle(l)?" · "+gkTitle(l):""}`]):[];
+  if(opts.length) opts.push(["gall",`Genki L1–L${GK.cur} (up to the current lesson)`]);
+  const sel=$("selPool");
+  sel.innerHTML=[["","WaniKani (what you've learned)"]].concat(opts).map(([v,t])=>`<option value="${v}">${esc(t)}</option>`).join("");
+  sel.value=gkPool(S.qpool)?S.qpool:"";
+  $("poolRow").classList.toggle("hidden",!opts.length);
+  const gv=$("gkVocabSel");
+  gv.innerHTML=opts.map(([v,t])=>`<option value="${v}">${esc(t)}</option>`).join("");
+  gv.value=gkPool(S.qpool)?S.qpool:(GK&&GK.vocab[GK.cur]?`g${GK.cur}`:(opts[0]||[""])[0]);
+  gkPoolNote();
+}
+function gkPoolNote(){
+  const g=gkPool(S.qpool);
+  if(g) $("poolNote").textContent=`Pool: ${g.label}, ${g.words.length} words and ${g.sentences.length} of wkjp's own sentences for the lesson.`;
+  else{ $("poolNote").textContent=""; updateChips(); }
+  const v=gkPool($("gkVocabSel").value);
+  $("gkVocabNote").textContent=v?`${v.words.length} words and ${v.sentences.length} practice sentences. Words, sentences and question style follow Practice's settings (${S.content==="mixed"?"mix":S.content}, ${S.mode==="mixed"?"mixed styles":S.mode}, ${S.len} questions).`:"";
+}
+$("selPool").onchange=e=>{ S.qpool=e.target.value; saveS(); gkPoolNote(); };
+$("gkVocabSel").onchange=gkPoolNote;
+$("btnGkVocab").onclick=()=>{
+  const sel=$("gkVocabSel").value;
+  if(!gkPool(sel)) return;
+  S.qpool=sel; saveS(); $("selPool").value=sel;
+  SESSION=buildSession();
+  if(!SESSION){ alert("That lesson has no words to practise."); return; }
+  $("tabPractice").click();
+  show("quizCard");
+  renderQuestion();
+};
+
+/* current lesson card */
+const gkDoneKey=(e,i,h)=>`${e.date}|${i}|${h.text||""}`;
+function gkRenderLesson(){
+  const box=$("gkLesson"),e=GK.entries[GK.entries.length-1];
+  if(!e){ $("gkLessonDate").textContent=""; box.innerHTML='<p class="note">No lessons in the log yet.</p>'; return; }
+  $("gkLessonDate").textContent=`${e.date_approx?"about ":""}${e.date}`;
+  const ls=(e.lessons||[]).map(Number);
+  const head=ls.map(n=>`<b>L${n}</b> ${esc(gkTitle(n))}`).join(" · ");
+  const cov=(e.covered||[]).map(c=>`<li>${esc(c)}</li>`).join("");
+  const hw=(e.homework||[]).map((h,i)=>{
+    const k=gkDoneKey(e,i,h),done=!!(h.done||GK_DONE[k]);
+    const book=h.book==="wb"?"wb":"tb",pages=(Array.isArray(h.pages)?h.pages:[]).map(Number).filter(p=>p>0);
+    const th=pages.map(p=>{
+      const src=`genki/pages/${book}-${gkPad(p,3)}.png`;
+      return `<button type="button" data-gk-page="${esc(src)}" data-gk-label="${book==="wb"?"Workbook":"Textbook"} p.${p}" title="open the page"><img src="${esc(src)}" alt="${book} p.${p}" loading="lazy" onerror="this.remove()"><span>${book} p.${p}</span></button>`;
+    }).join("");
+    const btn=h.done?"":`<button class="btn small" data-gk-done="${esc(k)}">${done?"↺ Not done":"✓ Mark done"}</button>`;
+    return `<li class="${done?"done":""}"><div class="gkHwTop"><span class="gkHwText grow">${esc(h.text||"")}</span>${btn}</div>${th?`<div class="gkThumbs">${th}</div>`:""}</li>`;
+  }).join("");
+  const open=(e.homework||[]).filter((h,i)=>!(h.done||GK_DONE[gkDoneKey(e,i,h)])).length;
+  box.innerHTML=`<div>${head}</div>${cov?`<ul class="gkCovered">${cov}</ul>`:""}`+
+    `<h3 style="margin:8px 0 4px;">Homework <span class="note">${(e.homework||[]).length?`${open} open`:"none"}</span></h3>`+
+    (hw?`<ul class="gkHw">${hw}</ul>`:"")+(e.notes?`<p class="note">${esc(e.notes)}</p>`:"");
+}
+$("gkLesson").addEventListener("click",ev=>{
+  const d=ev.target.closest("[data-gk-done]");
+  if(d){
+    const k=d.dataset.gkDone;
+    if(GK_DONE[k]) delete GK_DONE[k]; else GK_DONE[k]=Date.now();
+    store("wkl_genki_done",GK_DONE);
+    gkRenderLesson();
+    return;
+  }
+  const p=ev.target.closest("[data-gk-page]");
+  if(p){
+    $("gkPageTitle").textContent=p.dataset.gkLabel||"";
+    $("gkPageImg").src=p.dataset.gkPage;
+    $("gkPageImg").alt=p.dataset.gkLabel||"";
+    $("gkPageDlg").showModal();
+  }
+});
+$("btnGkPageClose").onclick=()=>$("gkPageDlg").close();
+$("gkPageDlg").addEventListener("click",ev=>{ if(ev.target===$("gkPageDlg")) $("gkPageDlg").close(); });
+
+/* conjugation drill: the lessons' verbs and adjectives, plus a few る-verbs
+   that are u-verbs (帰る and 入る are in the lessons already) */
+const GK_TRAPS=[["はしる","走る","to run"],["しる","知る","to know"],["きる","切る","to cut"],["いる","要る","to need"]]
+  .map(([kana,kanji,en])=>({id:"trap:"+kanji,o:"genki",c:kanji,l:0,r:[kana],pr:kana,m:[en],pm:en,kana,kanji,pos:"verb",verb_group:"u"}));
+const GK_FORMS={verbs:CONJ_VERB_FORMS,adj:CONJ_ADJ_FORMS,all:CONJ_VERB_FORMS.concat(CONJ_ADJ_FORMS)};
+let GKC=null;
+const gkIsAdj=w=>/^(i|na)-adj$/.test(w.pos);
+function gkCjItems(){
+  const up=+(S.gkUpTo||GK.cur);
+  const ws=gkLessons().filter(l=>l<=up).flatMap(l=>GK.vocab[l]).filter(w=>w.pos==="verb"||gkIsAdj(w));
+  const seen=new Set();
+  return ws.concat(GK_TRAPS).filter(w=>!seen.has(w.kana+"|"+w.pos)&&(seen.add(w.kana+"|"+w.pos),true));
+}
+function gkCjNext(){
+  const forms=GK_FORMS[S.gkForm||"verbs"]||[S.gkForm];
+  let cands=[];
+  for(const w of gkCjItems()) for(const f of forms){
+    if((w.pos==="verb")!==CONJ_VERB_FORMS.includes(f)) continue;
+    const c=conjugate(w,f);
+    if(c) cands.push({w,f,c});
+  }
+  // not the same word twice in a row
+  if(GKC&&cands.some(x=>x.w!==GKC.w)) cands=cands.filter(x=>x.w!==GKC.w);
+  const q=$("gkCjQ"),inp=$("gkCjInput");
+  $("gkCjRes").innerHTML=""; $("gkCjKana").textContent="";
+  if(!cands.length){ GKC=null; q.innerHTML='<p class="note">No words for this form yet: pick a later lesson or another form.</p>'; inp.disabled=true; return; }
+  // the traps come up more, and so does what was missed before
+  const pick=weightedSample(cands,1,x=>{
+    const st=GK_CJ[x.w.kana+"|"+x.f];
+    return conjWeight(x.w)*(st&&st.s?1+3*(1-st.c/st.s):1.5);
+  })[0];
+  GKC=Object.assign(pick,{phase:"q",right:GKC?GKC.right:0,n:GKC?GKC.n:0});
+  const w=pick.w;
+  q.innerHTML=`<div class="w" lang="ja">${esc(w.c)}</div>${w.c!==w.kana?`<div class="r" lang="ja">${esc(w.kana)}</div>`:""}`+
+    `<div class="note">${esc(w.pm)}${w.l?` · L${w.l}`:""}</div><div class="to">→ ${esc(CONJ_LABEL[pick.f])}${gkIsAdj(w)?" (polite)":""}</div>`;
+  inp.disabled=false; inp.value=""; inp.focus();
+  $("btnGkCjGo").textContent="Check";
+  gkCjScore();
+}
+function gkCjScore(){ $("gkCjScore").textContent=GKC&&GKC.n?`✓ ${GKC.right} / ${GKC.n}`:""; }
+function gkCjGroupNote(w){
+  if(w.pos!=="verb") return w.pos==="na-adj"?"な-adjective":"い-adjective"+(/いい$/.test(w.kana)&&w.kana!=="かわいい"?": いい → よ":"");
+  const g=conjGroup(w.verb_group);
+  return g==="u"&&/る$/.test(w.kana)?"u-verb, though it ends in る":g==="u"?"u-verb":g==="ru"?"ru-verb":"irregular verb";
+}
+function gkCjCheck(gaveUp){
+  if(!GKC) return;
+  if(GKC.phase!=="q"){ gkCjNext(); return; }
+  const v=$("gkCjInput").value;
+  if(!gaveUp&&!v.trim()) return;
+  const ok=!gaveUp&&judgeConj(v,GKC.c);
+  GKC.phase="a"; GKC.n++; if(ok) GKC.right++;
+  const k=GKC.w.kana+"|"+GKC.f,st=GK_CJ[k]||(GK_CJ[k]={s:0,c:0});
+  st.s++; if(ok) st.c++;
+  store("wkl_genki_conj",GK_CJ);
+  const c=GKC.c;
+  $("gkCjRes").innerHTML=`<div class="${ok?"good":"bad"}" id="gkCjVerdict">${ok?"Correct!":gaveUp?"The answer:":"Not quite…"}</div>`+
+    `<div class="a" lang="ja">${esc(c.text)}</div>${c.text!==c.kana?`<div class="note" lang="ja">${esc(c.kana)}</div>`:""}`+
+    `<div class="note">${esc(gkCjGroupNote(GKC.w))}${!ok&&v.trim()?` · you wrote ${esc(v.trim())}`:""}</div>`;
+  $("gkCjInput").disabled=true;
+  $("btnGkCjGo").textContent="Next ▸";
+  gkCjScore();
+  speak(c.kana);
+}
+$("btnGkCjGo").onclick=()=>gkCjCheck(false);
+$("btnGkCjSkip").onclick=()=>{ if(GKC&&GKC.phase==="q") gkCjCheck(true); };
+// before the answer, the dictionary form; after it, the right form
+const gkCjSay=slow=>{ if(GKC) speak(GKC.phase==="a"?GKC.c.kana:GKC.w.kana,slow); };
+$("btnGkCjPlay").onclick=()=>gkCjSay(false);
+$("btnGkCjSlow").onclick=()=>gkCjSay(true);
+$("gkCjInput").addEventListener("input",()=>{ const v=$("gkCjInput").value; $("gkCjKana").textContent=/[a-z]/i.test(v)?normalizeReading(v):""; });
+$("gkCjInput").addEventListener("keydown",e=>{
+  if(e.key==="Enter"&&!e.isComposing){ e.preventDefault(); gkCjCheck(false); }
+  else if(e.key==="Escape"){ e.preventDefault(); gkCjCheck(true); }
+});
+// after an answer the input is disabled, so Enter on the page moves on
+document.addEventListener("keydown",e=>{
+  if($("viewGenki").classList.contains("hidden")||!GKC||GKC.phase!=="a"||$("gkPageDlg").open) return;
+  if(e.target&&/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName)) return;
+  if(e.key==="Enter"){ e.preventDefault(); gkCjNext(); }
+  else if(e.key===" "){ e.preventDefault(); speak(GKC.c.kana); }
+});
+$("gkCjForm").onchange=e=>{ S.gkForm=e.target.value; saveS(); GKC=null; gkCjNext(); };
+$("gkCjUpTo").onchange=e=>{ S.gkUpTo=+e.target.value; saveS(); GKC=null; gkCjNext(); };
+function gkRender(){
+  if(!GK) return;
+  gkRenderLesson();
+  const ls=gkLessons();
+  const up=ls.includes(+S.gkUpTo)?+S.gkUpTo:(ls.includes(GK.cur)?GK.cur:ls[ls.length-1]);
+  $("gkCjUpTo").innerHTML=ls.map(l=>`<option value="${l}">${l===1?"L1":`L1–L${l}`}${l===GK.cur?" (current)":""}</option>`).join("");
+  if(up) $("gkCjUpTo").value=String(up);
+  S.gkUpTo=up||GK.cur;
+  $("gkCjForm").value=S.gkForm||"verbs";
+  gkPoolUI();
+  if(!GKC) gkCjNext();
+}
+
 /* ---------- tabs & wiring ---------- */
-const views={tabToday:"viewToday",tabPractice:"viewPractice",tabLessons:"viewLessons",tabReviews:"viewReviews",tabSpeak:"viewSpeak",tabTalk:"viewTalk",tabWrite:"viewWrite",tabDict:"viewDict",tabLevels:"viewLevels",tabStats:"viewStats",tabSettings:"viewSettings"};
+const views={tabToday:"viewToday",tabPractice:"viewPractice",tabLessons:"viewLessons",tabReviews:"viewReviews",tabSpeak:"viewSpeak",tabTalk:"viewTalk",tabWrite:"viewWrite",tabGenki:"viewGenki",tabDict:"viewDict",tabLevels:"viewLevels",tabStats:"viewStats",tabSettings:"viewSettings"};
 Object.keys(views).forEach(t=>{
   $(t).onclick=()=>{
     const was=Object.values(views).find(v=>!$(v).classList.contains("hidden")),to=views[t];
@@ -7202,6 +7666,7 @@ Object.keys(views).forEach(t=>{
     if(t==="tabStats"){ renderStats(); timeSave(); renderTime(); }
     if(t==="tabLevels"){ timeSave(); renderLevels(); }
     if(t==="tabToday"){ timeSave(); renderToday(); }
+    if(t==="tabGenki") gkRender();
     if(t==="tabTalk"){ talkFit(); talkScroll(); if(!$("llmStatus").textContent) llmConnect(); }
   };
 });
@@ -7639,6 +8104,8 @@ if(S.engine==="voicevox") vvConnect();
 updateChips();
 if(DATA){ show("configCard"); } else { show("setupCard"); }
 ankiLoad();
+// the Genki tab needs genki.json's sentences and genki/ (book data, served only from the wkjp server)
+crLoad().then(gkLoad);
 renderToday();
 // installable as an app, and opens offline from the last copy (site/sw.js)
 if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))
