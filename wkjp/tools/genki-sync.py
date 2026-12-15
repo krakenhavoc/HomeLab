@@ -5,7 +5,10 @@ Runs on base-station from a systemd user timer (wkjp/tools/systemd/). The data
 lives in ~/Documents/Nihongo/derived and is never in git: it comes from the
 learner's own copies of the books. Only the files nginx accepts are sent:
 
-  index.json, lessons.json, vocab/LNN.json, pages/{tb,wb}-NNN.png
+  index.json, lessons.json, vocab/LNN.json, wb/NNN.json (worksheet text for
+  typed answers), pages/{tb,wb}-NNN.png
+
+Graded answers (genki/hw/) are written by the app and never sent from here.
 
 Each file is PUT only when its SHA-256 differs from what was last sent. If the
 VM has lost the data (index.json gives 404, e.g. after a rebuild), everything
@@ -28,7 +31,7 @@ URL = "https://wkjp.labxp.io/genki/"
 STATE = os.path.expanduser("~/.cache/wkjp-genki-sync/sent.json")
 # Must match nginx's /genki/ location in wkjp/nginx/default.conf.
 ALLOWED = re.compile(
-    r"^(index\.json|lessons\.json|vocab/L\d{2}\.json|pages/(tb|wb)-\d{3}\.png)$"
+    r"^(index\.json|lessons\.json|vocab/L\d{2}\.json|wb/\d{3}\.json|pages/(tb|wb)-\d{3}\.png)$"
 )
 UA = {"User-Agent": "wkjp-genki-sync/1"}
 

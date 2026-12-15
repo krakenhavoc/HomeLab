@@ -23,7 +23,7 @@ is reachable only through the private gateway.
 
 The VM is rebuilt from Git, but what the app saved on it isn't: picture
 choices (`/opt/wkjp/pics`), practice-time logs (`stats`), mistake notebooks
-(`notebook`), course progress and About me (`course`), the Anki word list (`anki`, also rebuilt by its sync), the GENKI lesson data (`genki`, sent again from base-station's `~/Documents/Nihongo/derived`; never in git, because it comes from the books) and
+(`notebook`), course progress and About me (`course`), the Anki word list (`anki`, also rebuilt by its sync), typed workbook answers and their grading (`genki/hw`; the rest of `genki` is sent again from base-station's `~/Documents/Nihongo/derived` and never in git, because it comes from the books) and
 recordings (`rec`). The Anthropic key
 (`secrets`) is left out on purpose; make a new one in the Console.
 
@@ -51,8 +51,8 @@ recordings (`rec`). The Anthropic key
   restic snapshots
   restic restore latest --target /tmp/wkjp-restore
   # the tree is under /tmp/wkjp-restore/home/<user>/.cache/wkjp-backup/data:
-  # copy pics/ stats/ anki/ rec/ into /opt/wkjp/ on the VM, then
-  # chown -R 101:101 /opt/wkjp/{pics,stats,anki,rec}
+  # copy pics/ stats/ anki/ rec/ (and genki/hw/) into /opt/wkjp/ on the VM, then
+  # chown -R 101:101 /opt/wkjp/{pics,stats,anki,rec,genki}
   ```
 
   Tested 2026-11-07: the restored snapshot matched the staged copy (190
@@ -762,8 +762,9 @@ copies of the books, so they live only in `~/Documents/Nihongo/derived` on
 base-station and in `/opt/wkjp/genki` on the VM, never in git.
 
 - **Job:** `wkjp-genki-sync`, a user timer on base-station every 15 minutes.
-  It PUTs `index.json`, `lessons.json`, `vocab/LNN.json` and
-  `pages/{tb,wb}-NNN.png` when their SHA-256 changed (state in
+  It PUTs `index.json`, `lessons.json`, `vocab/LNN.json`, `wb/NNN.json`
+  (each workbook page's exercises as text, for typed answers; format in
+  `derived/wb/SCHEMA.md`) and `pages/{tb,wb}-NNN.png` when their SHA-256 changed (state in
   `~/.cache/wkjp-genki-sync/sent.json`). If the VM has no `index.json`,
   e.g. after a rebuild, it sends everything again. `index.json` goes last,
   so the tab only appears once the rest has arrived.
@@ -772,3 +773,6 @@ base-station and in `/opt/wkjp/genki` on the VM, never in git.
   wkjp/tools/systemd/wkjp-genki-sync.*`, then `systemctl --user
   daemon-reload && systemctl --user enable --now wkjp-genki-sync.timer`.
   `wkjp-genki-sync --dry-run` lists what it would send.
+- **Typed answers:** the app PUTs each graded worksheet to
+  `genki/hw/<homework date>-wb-NNN.json`; `GET /genki/hw/` lists them. They
+  are the only `/genki/` data made on the VM, so `wkjp-backup` copies them.
