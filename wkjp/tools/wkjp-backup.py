@@ -11,6 +11,7 @@ takes a restic snapshot of it on the NFS backups share (/mnt/backups):
     /anki/known.json        started Anki words (also rebuilt by anki-sync)
     /notebook/nb-*.json     the mistake notebook, one per browser
     /course/cp-*.json       course progress and About-me, one per browser
+    /genki/hw/*.json        typed workbook answers and their grading
     /rec/<session>/*        saved review and pronunciation-check recordings
 
 Not backed up: the Anthropic API key (/opt/wkjp/secrets, never served over
@@ -83,6 +84,13 @@ def mirror(base, stage):
             r"nb-[a-f0-9]{16}\.json", f["name"]
         ):
             one("notebook/" + f["name"], get(base + "/notebook/" + f["name"]))
+    # optional: typed workbook answers and their grading (the rest of
+    # /genki/ is sent from base-station and needs no backup)
+    for f in json.loads(get_or_none(base + "/genki/hw/") or b"[]"):
+        if f.get("type") == "file" and re.fullmatch(
+            r"\d{4}-\d{2}-\d{2}-wb-\d{3}\.json", f["name"]
+        ):
+            one("genki/hw/" + f["name"], get(base + "/genki/hw/" + f["name"]))
     # optional too: the course came later still
     for f in json.loads(get_or_none(base + "/course/") or b"[]"):
         if f.get("type") == "file" and re.fullmatch(
