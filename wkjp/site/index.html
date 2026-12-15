@@ -678,6 +678,48 @@
   #gkPageDlg{margin:auto; width:min(900px,96vw); max-height:94vh; background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:var(--radius); padding:12px;}
   #gkPageDlg::backdrop{background:rgba(8,10,20,.8);}
   #gkPageDlg img{display:block; max-width:100%; height:auto; margin:8px auto 0; background:#fff;}
+  .gkPg{display:flex; flex-direction:column; align-items:center; gap:4px; max-width:120px;}
+  .gkPg .note{margin:0; text-align:center; font-size:.72rem;}
+  .gkPg .btn{white-space:nowrap;}
+  #gkHwDlg{margin:auto; width:min(1200px,98vw); height:min(94vh,1000px); max-height:none; max-width:none; padding:0; background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden;}
+  #gkHwDlg[open]{display:flex; flex-direction:column;}
+  #gkHwDlg::backdrop{background:rgba(8,10,20,.8);}
+  .gkHwBar{display:flex; align-items:center; gap:10px; padding:10px 12px; border-bottom:1px solid var(--line);}
+  .gkHwHd{flex:1; min-width:0;} .gkHwHd .note{margin:2px 0 0;}
+  .gkHwBody{flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);}
+  .gkHwPage{overflow:auto; padding:10px; border-right:1px solid var(--line);}
+  .gkHwPage button{display:block; width:100%; padding:0; border:0; background:none; cursor:zoom-in;}
+  .gkHwPage img{display:block; width:100%; height:auto; background:#fff; border-radius:4px;}
+  .gkHwEx{overflow:auto; padding:10px 14px 16px;}
+  .gkHwX{margin-bottom:18px;}
+  .gkHwX h3{margin:4px 0 6px; font-size:1rem;}
+  .gkHwCtx{white-space:pre-wrap; background:var(--card2); border-radius:8px; padding:8px 10px; margin:6px 0; font-size:.9rem;}
+  .gkHwItem{border-top:1px solid var(--line); padding:10px 0;}
+  .gkHwQ{display:flex; gap:8px; align-items:baseline;}
+  .gkHwQ .n{color:var(--muted); min-width:2.2em; font-size:.8rem;}
+  .gkHwQ .tag{font-size:.7rem; color:var(--muted); border:1px solid var(--line); border-radius:10px; padding:0 6px; white-space:nowrap;}
+  .gkHwItem .pic{margin:4px 0 0 2.9em;}
+  .gkHwItem input{margin-top:6px; width:100%; font-size:1.05rem;}
+  .gkHwCh{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;}
+  .gkHwCh button.on{border-color:var(--accent); background:var(--card2); font-weight:700;}
+  .gkHwItem .kana{margin-top:2px;}
+  .gkHwRes{margin-top:6px; font-size:.9rem;}
+  .gkHwRes .fix{font-weight:700; color:var(--amber);}
+  .gkHwRes .why{color:var(--muted);}
+  .gkHwRes.stale{opacity:.55;}
+  .gkHwFoot{display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; padding:10px 12px; border-top:1px solid var(--line);}
+  .gkHwFoot .note{margin:0; flex:1; min-width:10em;}
+  .gkHwScore{font-weight:700;}
+  .gkHwBtns{display:flex; flex-wrap:wrap; gap:8px; margin-left:auto;}
+  @media (max-width:760px){
+    #gkHwDlg{inset:0 auto auto 0; margin:0; width:100vw; height:100dvh; border-radius:0; border:0;}
+    .gkHwFoot{padding:8px 10px; gap:6px 10px;}
+    .gkHwFoot .btn{padding:6px 10px; font-size:.8rem;}
+    .gkHwBody{display:block; overflow:auto;}
+    .gkHwPage{overflow:visible; border-right:0; border-bottom:1px solid var(--line);}
+    .gkHwPage img{max-height:45vh; width:auto; max-width:100%; margin:0 auto;}
+    .gkHwEx{overflow:visible;}
+  }
   .gkCjOpts{display:flex; gap:12px; flex-wrap:wrap; align-items:end;}
   .gkCjOpts select{min-width:9em;}
   .gkCjQ{text-align:center; margin:14px 0 6px;}
@@ -1157,7 +1199,7 @@
 
     <section id="nbCard" class="card">
       <div class="nbHead"><h2>Mistake notebook</h2><span class="grow"></span>
-        <div class="seg" id="nbFilter"><button data-v="all" class="on">All</button><button data-v="review">Reviews</button><button data-v="talk">Talk</button></div></div>
+        <div class="seg" id="nbFilter"><button data-v="all" class="on">All</button><button data-v="review">Reviews</button><button data-v="talk" title="Talk corrections and workbook fixes">Fixes</button></div></div>
       <p id="nbSummary" class="note" style="margin-top:0;"></p>
       <div id="nbList"></div>
       <div class="row" style="margin-top:12px;"><button class="btn primary" id="btnNbDrill" disabled>Drill ▸</button></div>
@@ -1581,6 +1623,20 @@
   </main>
 </div>
 
+<!-- a workbook page's exercises: typed answers, graded by Claude, saved to genki/hw/ -->
+<dialog id="gkHwDlg" aria-labelledby="gkHwTitle">
+  <div class="gkHwBar"><div class="gkHwHd"><b id="gkHwTitle"></b><div class="note" id="gkHwSub"></div></div><button class="btn small" id="btnGkHwClose">Close ✕</button></div>
+  <div class="gkHwBody">
+    <div class="gkHwPage"><button type="button" id="gkHwPageBtn" title="enlarge the page"><img id="gkHwImg" alt=""></button></div>
+    <div class="gkHwEx" id="gkHwEx"></div>
+  </div>
+  <div class="gkHwFoot">
+    <span class="gkHwScore" id="gkHwScore"></span><span class="note" id="gkHwStatus" role="status"></span>
+    <span class="gkHwBtns">
+      <button class="btn small hidden" id="btnGkHwNb"></button><button class="btn small hidden" id="btnGkHwDone"></button><button class="btn small hidden" id="btnGkHwSave">Retry save</button><button class="btn primary" id="btnGkHwGrade">Grade</button>
+    </span>
+  </div>
+</dialog>
 <!-- choosing an item's picture: Wikipedia/Commons photos, emoji, or none -->
 <dialog id="gkPageDlg" aria-label="textbook page">
   <div class="row" style="justify-content:space-between;"><b id="gkPageTitle"></b><button class="btn small" id="btnGkPageClose">Close ✕</button></div>
@@ -2066,6 +2122,82 @@ function lintGenkiSentences(list){
     }
   });
   return bad;
+}
+/* workbook homework (Genki tab): typed answers on a page's exercises
+   (genki/wb/NNN.json), graded by Claude. An item's id is "<exercise>-<n>". */
+const gkHwItems=wb=>(wb&&Array.isArray(wb.exercises)?wb.exercises:[]).flatMap(ex=>(Array.isArray(ex.items)?ex.items:[]).map(it=>({ex,it,id:`${ex.id}-${it.n}`})));
+const gkHwPath=(date,page)=>`genki/hw/${date}-wb-${String(page).padStart(3,"0")}.json`;
+// romaji → hiragana the way the conjugation drill reads it; kana, kanji and
+// the " / " between blanks stay. Romaji has spaces between words, Japanese doesn't.
+function gkHwKana(s){
+  const t=String(s||"");
+  if(!/[a-z]/i.test(t)) return t;
+  const p={".":"。",",":"、","?":"？","!":"！"};
+  return t.split("/").map(x=>x.replace(/[A-Za-z][A-Za-z'\-]*/g,w=>romajiToHiragana(w))
+    .replace(/[.,?!]/g,c=>p[c]).replace(/\s+/g,"")).join(" / ").trim();
+}
+const GK_HW_SCHEMA={type:"object",additionalProperties:false,required:["items"],properties:{items:{type:"array",
+  items:{type:"object",additionalProperties:false,required:["id","ok","fix","why"],
+    properties:{id:{type:"string"},ok:{type:"boolean"},fix:{type:"string"},why:{type:"string"}}}}}};
+// the grading request: the rules, then the page as text with the learner's
+// answers. Blank items aren't sent: they're skipped, not wrong.
+function gkHwPrompt(wb,answers){
+  const lesson=+wb.lesson||0;
+  const system=[
+    "You grade a Japanese learner's answers to one page of the GENKI I workbook. Reply only in the JSON asked for, one entry per item listed, with the item's id.",
+    `The learner is at Lesson ${lesson||"?"}: only grammar and words up to that lesson are expected. Never mark an answer down for not using later grammar.`,
+    "ok: true (✅) when the answer is correct Japanese that does what the item asks; false (✏️) when something needs fixing.",
+    "Accept any correct answer, not just the reference one. An item's \"reference\" is one possible answer, only to show what the item wants; an answer that differs from it but is right is ok.",
+    "Never rewrite a correct answer to sound more natural or advanced. When ok is true, fix is \"\".",
+    "When ok is false, fix is the learner's own answer with the smallest change that makes it right: keep their words and content, and write it the way they did (kana stays kana).",
+    "Items marked personal are about the learner's own life or opinion: judge only the grammar and whether it answers the question, never whether the content is true.",
+    "Kana instead of kanji is fine, and so is kanji where the reference has kana. Spaces, a missing 。 and full- or half-width characters don't matter. Several blanks in one item are separated by \" / \".",
+    "Items the learner left blank are not listed: they're skipped, not wrong.",
+    "why: one short line in English. For ✏️, name the mistake (e.g. \"い-adjective past: 高かった, not 高いでした\"); for ✅, a few words, or a note on an accepted variant."
+  ].join("\n");
+  const L=[`Workbook p.${wb.page}${wb.worksheet?`, worksheet ${wb.worksheet}`:""}${wb.title?`: ${wb.title}`:""}`];
+  for(const ex of (wb.exercises||[])){
+    const its=(ex.items||[]).filter(it=>String(answers[`${ex.id}-${it.n}`]||"").trim());
+    if(!its.length) continue;
+    L.push("",`Exercise ${ex.id}: ${ex.instructions||""}`);
+    if(ex.context) L.push(`Context: ${ex.context}`);
+    if(ex.example&&(ex.example.prompt||ex.example.answer)) L.push(`Example: ${ex.example.prompt||""} → ${ex.example.answer||""}`);
+    for(const it of its){
+      const id=`${ex.id}-${it.n}`;
+      L.push(`[${id}] (${it.kind||"free"}${it.personal?", personal":""}) ${it.prompt||""}`);
+      if(it.picture) L.push(`  picture: ${it.picture}`);
+      if(Array.isArray(it.choices)&&it.choices.length) L.push(`  choices: ${it.choices.join(" | ")}`);
+      if(it.model) L.push(`  reference: ${it.model}`);
+      L.push(`  answer: ${String(answers[id]).trim()}`);
+    }
+  }
+  return {system,user:L.join("\n")};
+}
+// Claude's reply → {id: {ok, fix, why}} for the items that were answered
+function gkHwParse(out,wb,answers){
+  const want=new Set(gkHwItems(wb).map(x=>x.id).filter(id=>String(answers[id]||"").trim())),g={};
+  for(const r of (out&&Array.isArray(out.items)?out.items:[])){
+    const id=String(r&&r.id||"").replace(/^\[|\]$/g,"").trim();
+    if(!want.has(id)||g[id]) continue;
+    const ok=r.ok===true;
+    let fix=ok?"":String(r.fix||"").trim();
+    if(fix===String(answers[id]).trim()) fix="";
+    g[id]={ok,fix,why:String(r.why||"").trim()};
+  }
+  return g;
+}
+// ✅ / ✏️ / skipped / not graded (answered after the last grading, or missing from the reply);
+// graded: the answers as they were graded, so an edited one counts as not graded
+function gkHwScore(wb,answers,grading,graded){
+  const s={ok:0,fix:0,skipped:0,ungraded:0,total:0};
+  for(const {id} of gkHwItems(wb)){
+    s.total++;
+    const g=grading&&grading[id];
+    if(!String(answers[id]||"").trim()) s.skipped++;
+    else if(!g||graded&&String(graded[id]||"").trim()!==String(answers[id]).trim()) s.ungraded++;
+    else if(g.ok) s.ok++; else s.fix++;
+  }
+  return s;
 }
 /* __PURE_END__ */
 
@@ -5856,16 +5988,16 @@ async function nbLoadAll(){
 }
 const plural=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
 const nbOpen=a=>Object.entries(a.entries).filter(([id,e])=>e.at>(a.done[id]||0)).map(([id,e])=>({id,...e})).sort((x,y)=>y.at-x.at);
-const nbWho=e=>e.k==="talk"?"Talk":e.from==="lesson"?"Lesson":"Review";
+const nbWho=e=>e.k==="talk"?(e.from==="wb"?"Workbook":"Talk"):e.from==="lesson"?"Lesson":"Review";
 async function nbRender(){
   const a=NB_ALL||await nbLoadAll();
   const open=nbOpen(a),shown=open.filter(e=>nbFilter==="all"||(nbFilter==="talk")===(e.k==="talk"));
   $("nbSummary").textContent=open.length
-    ?`${open.length} to work on: ${open.filter(e=>e.k!=="talk").length} from reviews and lessons, ${plural(open.filter(e=>e.k==="talk").length,"Talk correction")}. "Got it" in a drill clears one until you miss it again.`
-    :"Nothing here yet. Misses you confirm in Reviews and lessons, and corrections from Talk, collect here to drill.";
+    ?`${open.length} to work on: ${open.filter(e=>e.k!=="talk").length} from reviews and lessons, ${plural(open.filter(e=>e.k==="talk").length,"correction")} from Talk and the workbook. "Got it" in a drill clears one until you miss it again.`
+    :"Nothing here yet. Misses you confirm in Reviews and lessons, and corrections from Talk and graded workbook pages, collect here to drill.";
   $("nbList").innerHTML=shown.slice(0,30).map(e=>`<div class="nbRow" data-id="${esc(e.id)}">`+
     (e.k==="talk"
-      ?`<span class="what"><span class="nbTag">Talk</span><span lang="ja">${esc(e.said)}</span> → <b lang="ja">${esc(e.fix)}</b></span>`
+      ?`<span class="what"><span class="nbTag">${nbWho(e)}</span><span lang="ja">${esc(e.said)}</span> → <b lang="ja">${esc(e.fix)}</b></span>`
       :`<span class="jp" lang="ja">${esc(e.c||e.pm)}</span><span class="what"><span class="nbTag">${nbWho(e)}</span>${e.q} <b lang="${e.q==="reading"?"ja":"en"}">${esc(e.ans)}</b>${e.yours?`, you: ${esc(e.yours)}`:""}</span>`)+
     `<span class="n">${e.n>1?`×${e.n}`:""}</span><button class="x" data-x="${esc(e.id)}" title="remove" aria-label="remove">×</button></div>`).join("")+
     (shown.length>30?`<p class="note">and ${shown.length-30} more</p>`:"");
@@ -7510,8 +7642,10 @@ function gkRenderLesson(){
     const book=h.book==="wb"?"wb":"tb",pages=(Array.isArray(h.pages)?h.pages:[]).map(Number).filter(p=>p>0);
     const th=pages.map(p=>{
       const src=`genki/pages/${book}-${gkPad(p,3)}.png`;
-      return `<button type="button" data-gk-page="${esc(src)}" data-gk-label="${book==="wb"?"Workbook":"Textbook"} p.${p}" title="open the page"><img src="${esc(src)}" alt="${book} p.${p}" loading="lazy" onerror="this.remove()"><span>${book} p.${p}</span></button>`;
+      const t=`<button type="button" data-gk-page="${esc(src)}" data-gk-label="${book==="wb"?"Workbook":"Textbook"} p.${p}" title="open the page"><img src="${esc(src)}" alt="${book} p.${p}" loading="lazy" onerror="this.remove()"><span>${book} p.${p}</span></button>`;
+      return book==="wb"?`<div class="gkPg">${t}${gkHwCtl(e,i,p)}</div>`:t;
     }).join("");
+    if(book==="wb") gkWbLoad(pages);
     const btn=h.done?"":`<button class="btn small" data-gk-done="${esc(k)}">${done?"↺ Not done":"✓ Mark done"}</button>`;
     return `<li class="${done?"done":""}"><div class="gkHwTop"><span class="gkHwText grow">${esc(h.text||"")}</span>${btn}</div>${th?`<div class="gkThumbs">${th}</div>`:""}</li>`;
   }).join("");
@@ -7521,6 +7655,8 @@ function gkRenderLesson(){
     (hw?`<ul class="gkHw">${hw}</ul>`:"")+(e.notes?`<p class="note">${esc(e.notes)}</p>`:"");
 }
 $("gkLesson").addEventListener("click",ev=>{
+  const hw=ev.target.closest("[data-gk-hw]");
+  if(hw){ const [i,p]=hw.dataset.gkHw.split("|").map(Number); gkHwOpen(i,p); return; }
   const d=ev.target.closest("[data-gk-done]");
   if(d){
     const k=d.dataset.gkDone;
@@ -7539,6 +7675,246 @@ $("gkLesson").addEventListener("click",ev=>{
 });
 $("btnGkPageClose").onclick=()=>$("gkPageDlg").close();
 $("gkPageDlg").addEventListener("click",ev=>{ if(ev.target===$("gkPageDlg")) $("gkPageDlg").close(); });
+
+/* workbook homework: type the answers to a page's exercises (genki/wb/NNN.json,
+   the page as text), have Claude grade them, and save the sheet to
+   genki/hw/<lesson date>-wb-NNN.json so it opens the same on every device.
+   Drafts are kept in this browser as you type (wkl_genki_hw). */
+const GK_HW_MODEL="claude-sonnet-5-5";
+const GK_WB={};                                   // page → worksheet, null if there's none; undefined while loading
+let GK_HWD=load("wkl_genki_hw",{});               // "date-wb-NNN" → {answers, grading, graded, graded_at, model, at, dirty, nb}
+let GK_HWLIST=null;                               // names of the saved sheets on the server
+let GKH=null;                                     // the open sheet
+function gkWbLoad(pages){
+  const need=pages.filter(p=>!(p in GK_WB));
+  if(!need.length) return;
+  need.forEach(p=>{ GK_WB[p]=undefined; });
+  Promise.all(need.map(p=>gkGet(`genki/wb/${gkPad(p,3)}.json`).then(j=>{ GK_WB[p]=j&&j.v===1&&Array.isArray(j.exercises)?j:null; })))
+    .then(()=>{ if(GK) gkRenderLesson(); });
+}
+async function gkHwListLoad(){
+  try{
+    const r=await fetch("genki/hw/",{cache:"no-store"});
+    GK_HWLIST=new Set(r.ok?(await r.json()).map(f=>f&&f.name).filter(Boolean):[]);
+  }catch(e){ GK_HWLIST=GK_HWLIST||new Set(); }
+  if(GK) gkRenderLesson();
+}
+const gkHwKey=(date,p)=>`${date}-wb-${gkPad(p,3)}`;
+// under a workbook page's thumbnail: Answer, or why there's nothing to type
+function gkHwCtl(e,i,p){
+  if(!(p in GK_WB)) return "";
+  const wb=GK_WB[p];
+  if(wb===undefined) return `<span class="note">…</span>`;
+  if(!wb) return `<span class="note">no text for typed answers</span>`;
+  if(!wb.gradable||!gkHwItems(wb).length) return `<span class="note">${esc(wb.skip_reason||"not gradable")}: answer on paper</span>`;
+  const key=gkHwKey(e.date,p),d=GK_HWD[key];
+  const sc=d&&d.grading?gkHwScore(wb,d.answers||{},d.grading,d.graded):null;
+  const saved=GK_HWLIST&&GK_HWLIST.has(key+".json");
+  return `<button class="btn small" data-gk-hw="${i}|${p}">${saved||sc?"✓ ":"✎ "}Answer</button>`+
+    (sc?`<span class="note">✅ ${sc.ok} / ${sc.ok+sc.fix}</span>`:saved?`<span class="note">graded</span>`:"");
+}
+function gkHwPersist(H=GKH){
+  if(!H) return;
+  GK_HWD[H.key]={answers:H.answers,grading:H.grading,graded:H.graded,graded_at:H.graded_at,model:H.model,
+    at:Date.now(),dirty:H.dirty,nb:H.nb};
+  store("wkl_genki_hw",GK_HWD);
+}
+function gkHwAdopt(src,dirty){
+  Object.assign(GKH,{answers:{...(src.answers||{})},grading:src.grading||null,graded:src.graded||(src.grading?{...(src.answers||{})}:null),
+    graded_at:src.graded_at||null,model:src.model||null,dirty:!!dirty,nb:src.nb||null});
+}
+async function gkHwOpen(hi,p){
+  const e=GK.entries[GK.entries.length-1],wb=GK_WB[p];
+  if(!e||!wb||!wb.gradable) return;
+  const key=gkHwKey(e.date,p),d=GK_HWD[key];
+  GKH={e,hi,h:(e.homework||[])[hi]||{},p,wb,key,busy:false};
+  gkHwAdopt(d||{},d&&d.dirty);
+  $("gkHwTitle").textContent=`Workbook p.${p}${wb.worksheet?` · ${wb.worksheet}`:""}`;
+  $("gkHwSub").textContent=`${wb.title||""}${wb.lesson?` · Lesson ${wb.lesson}`:""} · homework from ${e.date}`;
+  $("gkHwImg").src=`genki/pages/wb-${gkPad(p,3)}.png`;
+  $("gkHwImg").alt=`Workbook p.${p}`;
+  gkHwRender();
+  if(!$("gkHwDlg").open) $("gkHwDlg").showModal();
+  gkHwStatus("Looking for saved answers…");
+  // the saved sheet wins unless this browser has edits newer than it
+  let saved=null,err=false;
+  try{
+    const r=await fetch(gkHwPath(e.date,p),{cache:"no-store"});
+    if(r.ok) saved=await r.json(); else if(r.status!==404) err=true;
+  }catch(x){ err=true; }
+  if(GKH.key!==key) return;
+  if(saved&&saved.v===1&&saved.answers){
+    const t=Date.parse(saved.graded_at||"")||0;
+    if(!d||!d.dirty||t>(d.at||0)){ gkHwAdopt(saved,false); gkHwPersist(); gkHwRender(); gkHwStatus(`Saved answers from ${gkHwWhen(saved.graded_at)}.`); }
+    else gkHwStatus(`Your edits here are newer than the saved sheet (${gkHwWhen(saved.graded_at)}); grade to save them.`);
+  }else gkHwStatus(err?"Couldn't check for saved answers; your answers here are kept.":
+    gkHwItems(wb).some(x=>GKH.answers[x.id])?"Draft kept in this browser.":"Type your answers; they're kept in this browser as you go.");
+}
+const gkHwWhen=iso=>{ const t=Date.parse(iso||""); return t?new Date(t).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"earlier"; };
+function gkHwStatus(t){ $("gkHwStatus").textContent=t||""; }
+function gkHwRender(){
+  const H=GKH,wb=H.wb;
+  $("gkHwEx").innerHTML=`<p class="note" style="margin:0 0 10px;">Kana, romaji or IME. Romaji turns into hiragana when you leave a box, so type the particles は and を as <i>ha</i> and <i>wo</i>. Several blanks go in one box with " / " between them. Answers are kept in this browser as you type; Grade has Claude check them and saves the sheet.</p>`+(wb.exercises||[]).map(ex=>{
+    const ex1=ex.example&&(ex.example.prompt||ex.example.answer)?`<div class="note" lang="ja">e.g. ${esc(ex.example.prompt||"")} → <b>${esc(ex.example.answer||"")}</b></div>`:"";
+    const items=(ex.items||[]).map(it=>{
+      const id=`${ex.id}-${it.n}`,v=H.answers[id]||"";
+      const multi=/ \/ /.test(it.model||"")||(String(it.prompt||"").match(/___/g)||[]).length>1;
+      const inp=Array.isArray(it.choices)&&it.choices.length
+        ?`<div class="gkHwCh" role="group" aria-label="choices for ${esc(id)}">${it.choices.map(c=>`<button type="button" class="btn small${v===c?" on":""}" data-hw-ch="${esc(id)}" data-v="${esc(c)}" lang="ja">${esc(c)}</button>`).join("")}</div>`
+        :`<input type="text" lang="ja" data-hw-in="${esc(id)}" value="${esc(v)}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="answer ${esc(id)}" placeholder="${multi?"blank 1 / blank 2 …":"kana, romaji or IME…"}"><div class="note kana" data-hw-kana="${esc(id)}"></div>`;
+      return `<div class="gkHwItem" data-id="${esc(id)}"><div class="gkHwQ"><span class="n">${esc(id)}</span><span lang="ja" style="flex:1;">${esc(it.prompt||"")}</span>${it.personal?`<span class="tag">about you</span>`:""}</div>`+
+        (it.picture?`<div class="note pic">🖼 ${esc(it.picture)}</div>`:"")+inp+`<div class="gkHwRes" data-hw-res="${esc(id)}"></div></div>`;
+    }).join("");
+    return `<section class="gkHwX"><h3>${esc(ex.id)}. ${esc(ex.instructions||"")}</h3>${ex.context?`<div class="gkHwCtx" lang="ja">${esc(ex.context)}</div>`:""}${ex1}${items}</section>`;
+  }).join("");
+  gkHwMarks();
+}
+// the marks under each item, the score and the buttons; cheap, so after every edit
+function gkHwMarks(){
+  const H=GKH,wb=H.wb,g=H.grading||{};
+  for(const {id} of gkHwItems(wb)){
+    const el=document.querySelector(`#gkHwEx [data-hw-res="${CSS.escape(id)}"]`);
+    if(!el) continue;
+    const a=String(H.answers[id]||"").trim(),r=g[id],stale=r&&H.graded&&String(H.graded[id]||"").trim()!==a;
+    el.classList.toggle("stale",!!stale);
+    el.innerHTML=!H.grading?"":!a?(r?"":`<span class="why">— skipped</span>`):!r?`<span class="why">not graded yet</span>`:
+      (r.ok?"✅ ":"✏️ ")+(r.fix?`<span class="fix" lang="ja">${esc(r.fix)}</span> `:"")+`<span class="why">${esc(r.why||"")}</span>`+(stale?` <span class="why">(edited: re-grade)</span>`:"");
+  }
+  const sc=H.grading?gkHwScore(wb,H.answers,H.grading,H.graded):null;
+  $("gkHwScore").textContent=sc?`✅ ${sc.ok} / ${sc.ok+sc.fix}`+(sc.fix?` · ✏️ ${sc.fix}`:"")+(sc.skipped?` · ${sc.skipped} skipped`:""):"";
+  const btn=$("btnGkHwGrade");
+  btn.disabled=H.busy;
+  btn.textContent=H.busy?"Grading…":H.grading?"Re-grade":"Grade";
+  // offer ticking the homework item once the page is graded
+  const k=gkDoneKey(H.e,H.hi,H.h),done=!!(H.h.done||GK_DONE[k]);
+  $("btnGkHwDone").classList.toggle("hidden",!H.grading||!!H.h.done||!H.h.text);
+  $("btnGkHwDone").textContent=done?"✓ Homework done":"Mark homework done";
+  $("btnGkHwDone").title=`“${H.h.text}” on the lesson card`;
+  $("btnGkHwDone").disabled=done;
+  // ✏️ items into the mistake notebook, once per grading
+  const fixes=gkHwFixes();
+  $("btnGkHwNb").classList.toggle("hidden",!fixes.length);
+  const added=H.nb&&H.nb===H.graded_at;
+  $("btnGkHwNb").textContent=added?"✏️ in the notebook":`Add ${fixes.length} ✏️ to notebook`;
+  $("btnGkHwNb").disabled=!!added;
+}
+function gkHwFixes(){
+  const H=GKH,g=H.grading||{};
+  return gkHwItems(H.wb).filter(x=>g[x.id]&&!g[x.id].ok&&g[x.id].fix&&String(H.answers[x.id]||"").trim()&&
+    String((H.graded||{})[x.id]||"").trim()===String(H.answers[x.id]).trim());
+}
+function gkHwSet(id,v){
+  if(!GKH) return;
+  if(v) GKH.answers[id]=v; else delete GKH.answers[id];
+  GKH.dirty=true;
+  gkHwPersist();
+  gkHwMarks();
+}
+$("gkHwEx").addEventListener("input",ev=>{
+  const id=ev.target.dataset&&ev.target.dataset.hwIn;
+  if(!id) return;
+  const v=ev.target.value,k=document.querySelector(`#gkHwEx [data-hw-kana="${CSS.escape(id)}"]`);
+  if(k) k.textContent=/[a-z]/i.test(v)?gkHwKana(v):"";
+  gkHwSet(id,v);
+});
+// romaji turns into kana when you leave the box, so what's graded is what you see
+function gkHwKanaBox(inp){
+  if(!/[a-z]/i.test(inp.value)) return;
+  inp.value=gkHwKana(inp.value);
+  const k=document.querySelector(`#gkHwEx [data-hw-kana="${CSS.escape(inp.dataset.hwIn)}"]`);
+  if(k) k.textContent="";
+  gkHwSet(inp.dataset.hwIn,inp.value);
+}
+$("gkHwEx").addEventListener("focusout",ev=>{ if(ev.target.dataset&&ev.target.dataset.hwIn) gkHwKanaBox(ev.target); });
+$("gkHwEx").addEventListener("keydown",ev=>{
+  if(ev.key!=="Enter"||ev.isComposing||!(ev.target.dataset&&ev.target.dataset.hwIn)) return;
+  ev.preventDefault();
+  const all=[...document.querySelectorAll("#gkHwEx [data-hw-in]")],i=all.indexOf(ev.target);
+  if(all[i+1]) all[i+1].focus(); else gkHwKanaBox(ev.target);
+});
+$("gkHwEx").addEventListener("click",ev=>{
+  const b=ev.target.closest("[data-hw-ch]");
+  if(!b) return;
+  const id=b.dataset.hwCh,v=GKH.answers[id]===b.dataset.v?"":b.dataset.v;
+  b.parentNode.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b&&!!v));
+  gkHwSet(id,v);
+});
+async function gkHwGrade(){
+  const H=GKH;
+  if(!H||H.busy) return;
+  document.querySelectorAll("#gkHwEx [data-hw-in]").forEach(gkHwKanaBox);
+  const answers={...H.answers};
+  const n=gkHwItems(H.wb).filter(x=>String(answers[x.id]||"").trim()).length;
+  if(!n){ gkHwStatus("Type some answers first."); return; }
+  H.busy=true; gkHwMarks();
+  gkHwStatus(`Grading ${plural(n,"answer")}…`);
+  const {system,user}=gkHwPrompt(H.wb,answers);
+  try{
+    // streamed, so a long page doesn't hit the proxy's read timeout
+    const r=await claudeChat(GK_HW_MODEL,system,[{role:"user",content:user}],GK_HW_SCHEMA,"medium",
+      t=>{ if(GKH===H) gkHwStatus(`Grading ${plural(n,"answer")}… ${(t.match(/"why"/g)||[]).length} done`); },8000);
+    Object.assign(H,{grading:gkHwParse(r.out,H.wb,answers),graded:answers,graded_at:new Date().toISOString(),model:r.model||GK_HW_MODEL,dirty:true});
+    H.busy=false;
+    gkHwPersist(H);
+    if(GKH!==H) return;
+    gkHwMarks();
+    const sc=gkHwScore(H.wb,H.answers,H.grading,H.graded);
+    gkHwStatus(sc.ungraded?`${sc.ungraded} not graded: try Re-grade. Saving…`:"Saving…");
+    await gkHwSave();
+  }catch(x){
+    H.busy=false;
+    if(GKH!==H) return;
+    gkHwMarks();
+    gkHwStatus(x instanceof TypeError?"Couldn't reach the wkjp server. Your answers are kept here; try again.":
+      `Couldn't grade: ${x.message||x}. Your answers are kept here.`);
+  }
+}
+async function gkHwSave(){
+  const H=GKH;
+  if(!H||!H.grading) return;
+  const body={v:1,date:H.e.date,page:H.p,lesson:H.wb.lesson,worksheet:H.wb.worksheet,answers:H.graded,grading:H.grading,graded_at:H.graded_at,model:H.model};
+  let ok=false;
+  try{
+    const r=await fetch(gkHwPath(H.e.date,H.p),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    ok=r.ok;
+  }catch(e){}
+  if(ok){
+    // answers edited while grading stay a draft
+    H.dirty=gkHwItems(H.wb).some(x=>String(H.answers[x.id]||"")!==String(H.graded[x.id]||""));
+    gkHwPersist(H);
+    (GK_HWLIST||(GK_HWLIST=new Set())).add(H.key+".json");
+    gkRenderLesson();
+  }
+  if(GKH!==H) return;
+  $("btnGkHwSave").classList.toggle("hidden",ok);
+  gkHwStatus(ok?`Graded and saved (${gkHwWhen(H.graded_at)}).`:"Graded, but not saved to the server; your answers are kept here.");
+}
+$("btnGkHwGrade").onclick=gkHwGrade;
+$("btnGkHwSave").onclick=gkHwSave;
+$("btnGkHwDone").onclick=()=>{
+  const H=GKH;
+  if(!H) return;
+  GK_DONE[gkDoneKey(H.e,H.hi,H.h)]=Date.now();
+  store("wkl_genki_done",GK_DONE);
+  gkRenderLesson(); gkHwMarks();
+};
+$("btnGkHwNb").onclick=()=>{
+  const H=GKH;
+  if(!H) return;
+  for(const {ex,it,id} of gkHwFixes()){
+    const r=H.grading[id];
+    nbPut(`w:${H.key}:${id}`,{k:"talk",from:"wb",said:String(H.answers[id]).trim(),fix:r.fix,
+      note:`${r.why} (workbook p.${H.p} ${id}: ${it.prompt||ex.instructions||""})`.trim()});
+  }
+  H.nb=H.graded_at; gkHwPersist(); gkHwMarks();
+};
+$("btnGkHwClose").onclick=()=>$("gkHwDlg").close();
+$("gkHwPageBtn").onclick=()=>{
+  if(!GKH) return;
+  $("gkPageTitle").textContent=`Workbook p.${GKH.p}`;
+  $("gkPageImg").src=$("gkHwImg").src; $("gkPageImg").alt=$("gkHwImg").alt;
+  $("gkPageDlg").showModal();
+};
 
 /* conjugation drill: the lessons' verbs and adjectives, plus a few る-verbs
    that are u-verbs (帰る and 入る are in the lessons already) */
@@ -7627,6 +8003,7 @@ $("gkCjUpTo").onchange=e=>{ S.gkUpTo=+e.target.value; saveS(); GKC=null; gkCjNex
 function gkRender(){
   if(!GK) return;
   gkRenderLesson();
+  gkHwListLoad();
   const ls=gkLessons();
   const up=ls.includes(+S.gkUpTo)?+S.gkUpTo:(ls.includes(GK.cur)?GK.cur:ls[ls.length-1]);
   $("gkCjUpTo").innerHTML=ls.map(l=>`<option value="${l}">${l===1?"L1":`L1–L${l}`}${l===GK.cur?" (current)":""}</option>`).join("");
