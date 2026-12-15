@@ -409,6 +409,31 @@ recordings (`rec`). The Anthropic key
   - **Current lesson:** the latest `lessons.json` entry, its homework with page
     thumbnails (tap for the full page), and "Mark done", kept in this browser
     (`wkl_genki_done`, by entry date and item).
+  - **Workbook answers:** each workbook page of the homework gets **Answer**
+    when `genki/wb/NNN.json` (the page's exercises as text) loads with
+    `gradable: true`; otherwise the card says why (e.g. listening: answer on
+    paper). The sheet shows the page (tap to enlarge) beside its exercises,
+    or above them on a phone, with one box per item (buttons for choices).
+    Kana, romaji (turned into hiragana when you leave the box) or IME.
+    Drafts are kept in this browser as you type (`wkl_genki_hw`).
+    - **Grade** sends the answered items, with the instructions, context,
+      example, picture notes and the worksheet's model answer as a
+      reference only, to Claude Sonnet (`claude-sonnet-5-5`, through
+      `/claude/`). The rules: ✅ or ✏️ per item, any correct variant counts,
+      no rewriting a correct answer, personal items judged on grammar and
+      fit only, grammar up to the page's lesson, kana for kanji is fine,
+      blanks are skipped. Each item shows its mark, the fix and one line on
+      why, plus a score; **Re-grade** after edits.
+    - **Saved** to `genki/hw/<lesson date>-wb-NNN.json` (`{v, date, page,
+      lesson, worksheet, answers, grading, graded_at, model}`), so opening
+      the sheet on another device brings back the answers and marks. Local
+      edits newer than the saved sheet win until the next grade.
+    - After grading, the sheet offers **Mark homework done** and **Add ✏️ to
+      notebook**: each fix goes into the mistake notebook as a correction
+      tagged Workbook (drilled like Talk's; the notebook's Talk filter is
+      now "Fixes").
+    - Tests: `node wkjp/tools/hw-grade-test.mjs` (the prompt, reading the
+      reply, the score, romaji).
   - **Conjugation:** the dictionary form of a verb or adjective from the
     lessons up to the one picked (plus 走る 知る 切る 要る, る-verbs that are
     u-verbs); type the ます, て, た or ない form, or an adjective's polite
