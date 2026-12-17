@@ -12,7 +12,7 @@ const site = join(dirname(fileURLToPath(import.meta.url)), "..", "site");
 const html = readFileSync(join(site, "index.html"), "utf8");
 const start = html.indexOf("<script>"), end = html.indexOf("/* __PURE_END__ */");
 if (start < 0 || end < start) throw new Error("pure section not found in index.html");
-const names = ["gkHwItems", "gkHwPath", "gkHwKana", "gkHwPrompt", "gkHwParse", "gkHwScore", "GK_HW_SCHEMA"];
+const names = ["gkHwItems", "gkHwPath", "gkHwKana", "gkHwPrompt", "gkHwParse", "gkHwScore", "GK_HW_SCHEMA", "gkHwAllRight", "gkHwItemDone", "gkDoneMerge", "gkDonePath", "gkSheetDone"];
 const P = new Function(html.slice(start + 8, end) + `\nreturn {${names.join(",")}};`)();
 
 let fails = 0, n = 0;
@@ -104,6 +104,41 @@ eq(P.gkHwScore(WB, answers, g), { ok: 1, fix: 2, skipped: 2, ungraded: 1, total:
 const edited = { ...answers, "I-1": "さむいでした" };
 eq(P.gkHwScore(WB, edited, g, answers), { ok: 0, fix: 2, skipped: 2, ungraded: 2, total: 6 }, "edited answer");
 eq(P.gkHwScore(WB, {}, null), { ok: 0, fix: 0, skipped: 6, ungraded: 0, total: 6 }, "nothing typed");
+
+// done: all answered and ✅ makes a page done by itself
+const all = { "I-1": "a", "I-2": "b", "I-3": "c", "II-1": "d", "II-2": "e", "II-3": "f" };
+const allOk = Object.fromEntries(Object.keys(all).map((id) => [id, { ok: true, fix: "", why: "" }]));
+ok(P.gkHwAllRight(WB, all, allOk, all), "all answered and ✅: done");
+ok(!P.gkHwAllRight(WB, { ...all, "II-3": "" }, allOk, all), "a blank: not done");
+ok(!P.gkHwAllRight(WB, all, { ...allOk, "I-2": { ok: false, fix: "x", why: "" } }, all), "a ✏️: not done");
+ok(!P.gkHwAllRight(WB, { ...all, "I-1": "z" }, allOk, all), "edited since grading: not done");
+ok(!P.gkHwAllRight(WB, {}, null), "nothing: not done");
+
+// an item's done state: tick against its typed pages, the later wins
+const pg = (gradable, done_at) => ({ gradable, done_at });
+eq(P.gkHwItemDone(null, []), false, "no tick, no pages");
+eq(P.gkHwItemDone({ done: true, at: 5 }, []), true, "ticked");
+eq(P.gkHwItemDone(null, [pg(true, 10), pg(true, 20), pg(false, 0)]), true, "all typed pages done (listening page ignored)");
+eq(P.gkHwItemDone(null, [pg(true, 10), pg(true, 0)]), false, "one typed page not done");
+eq(P.gkHwItemDone(null, [pg(false, 0)]), false, "no typed pages: needs a tick");
+eq(P.gkHwItemDone({ done: false, at: 30 }, [pg(true, 10), pg(true, 20)]), false, "untick after the pages: not done");
+eq(P.gkHwItemDone({ done: false, at: 5 }, [pg(true, 10), pg(true, 20)]), true, "pages done after the untick: done");
+eq(P.gkHwItemDone({ done: true, at: 5 }, [pg(true, 0)]), true, "ticked by hand with a page open");
+
+// merging tick files: per item the later change wins
+eq(P.gkDoneMerge({ items: { a: { done: true, at: "2026-12-17T10:00:00Z" }, b: { done: true, at: "2026-12-17T10:00:00Z" } } },
+  { items: { a: { done: false, at: "2026-12-17T11:00:00Z" }, b: { done: false, at: "2026-12-17T09:00:00Z" }, c: { done: true, at: "2026-12-17T12:00:00Z" }, d: null } }),
+  { a: { done: false, at: "2026-12-17T11:00:00Z" }, b: { done: true, at: "2026-12-17T10:00:00Z" }, c: { done: true, at: "2026-12-17T12:00:00Z" } }, "tick merge");
+eq(P.gkDoneMerge(null, null), {}, "empty merge");
+eq(P.gkDonePath("2026-12-10"), "genki/hw/2026-12-10-wb-000.json", "tick file fits the hw pattern");
+ok(/^genki\/hw\/\d{4}-\d{2}-\d{2}-wb-\d{3}\.json$/.test(P.gkDonePath("2026-12-10")), "tick file matches nginx's regex");
+
+// a saved sheet's done time: done_at, or for older sheets an all-✅ grading
+eq(P.gkSheetDone(null, WB), 0, "no sheet");
+eq(P.gkSheetDone({ done_at: "2026-12-17T10:00:00Z", answers: {}, grading: null }, WB), Date.parse("2026-12-17T10:00:00Z"), "done_at");
+eq(P.gkSheetDone({ done_at: null, answers: all, grading: allOk, graded_at: "2026-12-17T10:00:00Z" }, WB), 0, "done_at null wins over all ✅");
+eq(P.gkSheetDone({ answers: all, grading: allOk, graded_at: "2026-12-17T10:00:00Z" }, WB), Date.parse("2026-12-17T10:00:00Z"), "older sheet, all ✅");
+eq(P.gkSheetDone({ answers: answers, grading: g, graded_at: "2026-12-17T10:00:00Z" }, WB), 0, "older sheet with ✏️");
 
 console.log(fails ? `${fails} of ${n} checks failed` : `all ${n} checks passed`);
 process.exit(fails ? 1 : 0);
