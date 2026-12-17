@@ -431,7 +431,7 @@ recordings (`rec`), and tutor lessons logged in the app (`genki/log`). The Anthr
   Anki GENKI deck (the sync sends each word's `genki::L<n>` tag as `l`),
   and **Role-play** opens its scene in Talk (also under "GENKI" in the
   scene menu), with the chapter's grammar as the focus. Progress is kept
-  like a course unit's (ids `g4` to `g6`), outside the course's order.
+  like a course unit's (ids `g4` to `g7`), outside the course's order.
   Add a chapter to `genki.json` when the tutor gets there.
   - **Which chapter:** the lesson log's current lesson (`GK.cur`, from
     `genki/lessons.json`) when `genki.json` has that chapter, else the

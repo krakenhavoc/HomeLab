@@ -28,6 +28,15 @@
       "scene": {"role": "the friendly owner of a small guesthouse in Kyoto showing the learner their room on arrival and explaining the house rules",
         "open": "いらっしゃいませ。どうぞ、入ってください。", "openEn": "Welcome. Please come in.",
         "goals": ["Ask if you may do something (〜てもいいですか)", "Ask the owner to do something for you (〜てください)", "Offer to help with something (〜ましょうか)", "Give a reason with 〜から"]}
+    },
+    {
+      "id": "g7", "lesson": 7, "ja": "家族の写真", "en": "Family Picture", "level": "N5", "tag": "L7",
+      "can": ["Say what someone is doing right now", "Talk about your family: where they live, what they do", "Describe what people look like", "Join descriptions together with て", "Say you're going somewhere to do something", "Count people"],
+      "grammar": ["〜ている (action in progress)", "〜ている (result of a change: 住んでいる, 結婚している, 知っている)", "AはBがC (髪が長い, 背が高い)", "adjective/noun て-forms (〜くて, 〜で)", "verb stem + に行く／来る／帰る", "counting people (一人, 二人, 〜人)"],
+      "focus": "Speaking drills on GENKI Lesson 7: what someone is doing right now with 〜ている (今、本を読んでいます), lasting states with 〜ている (東京に住んでいます, 結婚しています, 銀行で働いています, 知っています / 知りません), describing people with AはBがC (妹は髪が長いです, 兄は背が高いです) and what they're wearing (眼鏡をかけています, Tシャツを着ています), joining adjectives and nouns with 〜くて / 〜で (やさしくて、おもしろいです; 学生で、二十歳です), going somewhere to do something with the verb stem + に行く／来る／帰る (昼ご飯を食べに行きます), and counting people (家族は四人です, 兄弟が二人います). Cues about the learner's family, friends and coworkers (use About the learner). Polite forms.",
+      "scene": {"role": "the learner's host father at a homestay in Osaka, chatting at the dinner table on the learner's first evening and curious about their family back home",
+        "open": "どうぞ、たくさん食べてください。ご家族は何人ですか。", "openEn": "Please, eat plenty. How many people are in your family?",
+        "goals": ["Say how many people are in your family", "Say where a family member lives and what they do (〜ている)", "Describe someone's looks with AはBがC", "Join two descriptions with 〜くて or 〜で"]}
     }
   ],
   "sentencesAbout": "Original practice sentences for the Genki tab, about 20 a lesson, written for wkjp (not from the book): each uses only that lesson's grammar and words from it or earlier lessons, in a male speaker's register. lesson = the GENKI lesson; j = Japanese (spoken), k = kana reading, e = English. A lesson's sentences join the Practice sentence pool once the lesson log reaches it.",
@@ -163,6 +172,28 @@
     {"lesson": 6, "j": "窓を閉めましょうか。", "k": "まどをしめましょうか。", "e": "Shall I close the window?"},
     {"lesson": 6, "j": "お金を持ってきてください。", "k": "おかねをもってきてください。", "e": "Please bring some money."},
     {"lesson": 6, "j": "公園で遊んで、晩ご飯を食べました。", "k": "こうえんであそんで、ばんごはんをたべました。", "e": "I played in the park, then had dinner."},
-    {"lesson": 6, "j": "宿題を忘れてはいけませんよ。", "k": "しゅくだいをわすれてはいけませんよ。", "e": "You mustn't forget your homework."}
+    {"lesson": 6, "j": "宿題を忘れてはいけませんよ。", "k": "しゅくだいをわすれてはいけませんよ。", "e": "You mustn't forget your homework."},
+    {"lesson": 7, "j": "父は今、新聞を読んでいます。", "k": "ちちはいま、しんぶんをよんでいます。", "e": "My father is reading the newspaper now."},
+    {"lesson": 7, "j": "姉は東京に住んでいます。", "k": "あねはとうきょうにすんでいます。", "e": "My older sister lives in Tokyo."},
+    {"lesson": 7, "j": "兄は銀行で働いています。", "k": "あにはぎんこうではたらいています。", "e": "My older brother works at a bank."},
+    {"lesson": 7, "j": "弟はまだ結婚していません。", "k": "おとうとはまだけっこんしていません。", "e": "My younger brother isn't married yet."},
+    {"lesson": 7, "j": "僕の家族は四人です。", "k": "ぼくのかぞくはよにんです。", "e": "There are four people in my family."},
+    {"lesson": 7, "j": "兄弟が二人います。", "k": "きょうだいがふたりいます。", "e": "I have two siblings."},
+    {"lesson": 7, "j": "妹は髪が長いです。", "k": "いもうとはかみがながいです。", "e": "My younger sister has long hair."},
+    {"lesson": 7, "j": "田中さんは背が高くて、やさしいです。", "k": "たなかさんはせがたかくて、やさしいです。", "e": "Mr. Tanaka is tall and kind."},
+    {"lesson": 7, "j": "この町は静かで、きれいです。", "k": "このまちはしずかで、きれいです。", "e": "This town is quiet and pretty."},
+    {"lesson": 7, "j": "母は先生で、五十歳です。", "k": "はははせんせいで、ごじゅっさいです。", "e": "My mother is a teacher and is fifty."},
+    {"lesson": 7, "j": "あの男の人は眼鏡をかけています。", "k": "あのおとこのひとはめがねをかけています。", "e": "That man is wearing glasses."},
+    {"lesson": 7, "j": "友だちは青い服を着ています。", "k": "ともだちはあおいふくをきています。", "e": "My friend is wearing blue clothes."},
+    {"lesson": 7, "j": "あの先生の名前を知っていますか。", "k": "あのせんせいのなまえをしっていますか。", "e": "Do you know that teacher's name?"},
+    {"lesson": 7, "j": "いいえ、知りません。", "k": "いいえ、しりません。", "e": "No, I don't know."},
+    {"lesson": 7, "j": "昼ご飯を食べに食堂に行きます。", "k": "ひるごはんをたべにしょくどうにいきます。", "e": "I'm going to the cafeteria to eat lunch."},
+    {"lesson": 7, "j": "週末、駅の近くに買い物に行きました。", "k": "しゅうまつ、えきのちかくにかいものにいきました。", "e": "On the weekend I went shopping near the station."},
+    {"lesson": 7, "j": "友だちが家に遊びに来ました。", "k": "ともだちがうちにあそびにきました。", "e": "A friend came over to my place to hang out."},
+    {"lesson": 7, "j": "この車は新しくて、速いです。", "k": "このくるまはあたらしくて、はやいです。", "e": "This car is new and fast."},
+    {"lesson": 7, "j": "姉の子どもはとてもかわいいです。", "k": "あねのこどもはとてもかわいいです。", "e": "My older sister's kid is really cute."},
+    {"lesson": 7, "j": "今、何をしていますか。", "k": "いま、なにをしていますか。", "e": "What are you doing right now?"},
+    {"lesson": 7, "j": "今、家で音楽を聞いています。", "k": "いま、うちでおんがくをきいています。", "e": "I'm listening to music at home right now."},
+    {"lesson": 7, "j": "父の会社は大阪にあります。", "k": "ちちのかいしゃはおおさかにあります。", "e": "My father's company is in Osaka."}
   ]
 }
