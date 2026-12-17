@@ -660,8 +660,12 @@ recordings (`rec`). The Anthropic key
     start at 4am) and nijapanese watching time as Input (outside), from the
     `Export (*).json` activity exports dropped in `~/Downloads` (sessions
     remembered by id, so exports may overlap). Only days from 2026-12-17 on;
-    earlier ones were added by hand. Don't also add Anki or nijapanese time
-    in the form, or it counts twice. Install like the other tools:
+    earlier ones were added by hand. Files whose `ua` starts with `auto:`
+    don't add to time typed into the form for the same kinds: each day
+    counts the larger of the synced Anki & Bunpro / Input (outside) time
+    and everything else (`timeMergeDays`, tested by
+    `wkjp/tools/time-merge-test.mjs`), so entering it by hand too never
+    counts twice. Install like the other tools:
     `install -Dm755 wkjp/tools/time-sync.py ~/.local/bin/wkjp-time-sync`,
     the two `wkjp-time-sync.*` units, then `systemctl --user enable --now
     wkjp-time-sync.timer`. `wkjp-time-sync --dry-run` shows what it found.

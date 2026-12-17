@@ -2199,6 +2199,32 @@ function gkHwScore(wb,answers,grading,graded){
   }
   return s;
 }
+// Adds up every device's practice-time days. Time synced from base-station
+// (wkjp-time-sync files, ua "auto: …") and time typed into the outside-time
+// form share two kinds, srs and input; for those a day counts the larger of
+// the synced total and everything else, so entering the same Anki or
+// nijapanese time by hand never counts twice. Other kinds just add up.
+const TIME_SYNCED=["srs","input"];
+function timeMergeDays(docs,known){
+  const days={},auto={};
+  for(const doc of docs||[]){
+    const isAuto=typeof (doc&&doc.ua)==="string"&&doc.ua.startsWith("auto:");
+    for(const [k,v] of Object.entries((doc&&doc.days)||{})){
+      if(!/^\d{4}-\d\d-\d\d$/.test(k)||!v||typeof v!=="object") continue;
+      for(const [a,sec] of Object.entries(v)){
+        if(known&&!Object.hasOwn(known,a)) continue;
+        if(!(+sec>0)) continue;
+        const into=isAuto&&TIME_SYNCED.includes(a)?(auto[k]=auto[k]||{}):(days[k]=days[k]||{});
+        into[a]=(into[a]||0)+(+sec);
+      }
+    }
+  }
+  for(const [k,o] of Object.entries(auto)){
+    const d=days[k]=days[k]||{};
+    for(const [a,sec] of Object.entries(o)) d[a]=Math.max(d[a]||0,sec);
+  }
+  return days;
+}
 /* __PURE_END__ */
 
 /* ================= APP ================= */
@@ -5803,13 +5829,8 @@ async function timeAll(){
     }
   }catch(e){}
   docs.push({device:DEVICE,days:TIMELOG.days,counts:TIMELOG.counts,lv:TIMELOG.lv,vc:TIMELOG.vc});
-  const days={},counts={},lv={},vc={};
+  const days=timeMergeDays(docs,TIME_NAME),counts={},lv={},vc={};
   for(const doc of docs){
-    for(const [k,v] of Object.entries(doc.days||{})){
-      if(!/^\d{4}-\d\d-\d\d$/.test(k)||!v||typeof v!=="object") continue;
-      const o=days[k]=days[k]||{};
-      for(const [a,sec] of Object.entries(v)) if(Object.hasOwn(TIME_NAME,a)&&+sec>0) o[a]=(o[a]||0)+(+sec);
-    }
     for(const [k,v] of Object.entries(doc.counts||{})){
       if(!/^\d{4}-\d\d-\d\d$/.test(k)||!v||typeof v!=="object") continue;
       const o=counts[k]=counts[k]||{};
