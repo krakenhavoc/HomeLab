@@ -668,11 +668,33 @@ recordings (`rec`). The Anthropic key
     Japanese sentences they produced (Talk lines, drill answers, phrases
     said in the course). Kept as `counts` next to `days` in the same
     per-browser file and added up across browsers.
-  - **Time outside wkjp:** a small form adds minutes for any of the last
-    seven days: a tutor or conversation (`tutor`, speaking), writing such as
-    homework or a diary (`writeout`) (both output), videos, podcasts and reading
-    (input), Anki or Bunpro (study). They count toward the daily total and
-    streak; × removes what this browser added.
+  - **Time outside wkjp:** a form adds time for any past day: a kind (a
+    tutor or conversation, `tutor`, speaking; writing such as homework or a
+    diary, `writeout`; both output), videos, podcasts and reading (input),
+    Anki or Bunpro (study)), how long (`45`, `1h30`, `1:30` or `1.5h`,
+    `parseDur`), the day (a date picker with Today and Yesterday chips) and
+    an optional note. A line confirms it ("Added 1 h writing outside … to
+    Mon, Dec 14"). They count toward the daily total and streak.
+    - **Storage:** one shared file, `/stats/time-590fec60277d35d4.json`
+      (the id is `sha256("wkjp:manual")[:16]`, so nginx's existing `stats/`
+      pattern takes it). Each entry is kept separately in `entries`
+      (`{id, day, kind, sec, note, at, by}`). Every device reads the file,
+      changes one entry (add, edit, delete) and writes it back, and nothing is
+      written if the read fails (`timeManualApply`). The file also carries
+      the `days` its entries add up to, and its `ua` starts with `manual:`.
+      So `timeMergeDays` and older copies of the app count it like any
+      device: synced Anki and input time still counts as the larger of the
+      two, never both.
+    - **Older entries:** minutes typed before this went into each browser's
+      own file. They still count. The day view lists them, and the browser
+      that added them can remove them.
+  - **Calendar:** a month grid above the 14-day chart. Each day is shaded by
+    its total (1, 15, 30, 60 and 120+ minutes), with a dot for output. ◂ ▸
+    move between months, and the grid is a `role="grid"` that arrow keys move
+    through. Picking a day (or a bar in the 14-day chart) shows its time by
+    kind, then where it came from (`timeDaySources`): tracked in wkjp,
+    synced (Anki or nijapanese) and logged by hand, with each entry's note,
+    **Edit** and ×. **+ Add time to this day** fills that day into the form.
   - **Synced from base-station:** `wkjp/tools/time-sync.py` (user timer
     `wkjp-time-sync`, every 15 minutes) writes two more per-device files:
     Anki review time as Anki & Bunpro (session time from the review log:
