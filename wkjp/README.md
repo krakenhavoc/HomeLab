@@ -18,6 +18,7 @@ is reachable only through the private gateway.
 | Sentence audio for mined Anki cards | `wkjp/tools/sentence-audio.py` + `wkjp/tools/systemd/` (on base-station) |
 | Backups of saved data | `wkjp/tools/wkjp-backup.py` + `wkjp/tools/systemd/` (on base-station) |
 | GENKI lesson data for the Genki tab | `wkjp/tools/genki-sync.py` + `wkjp/tools/systemd/` (on base-station) |
+| Anki and nijapanese time in the practice-time log | `wkjp/tools/time-sync.py` + `wkjp/tools/systemd/` (on base-station) |
 
 ## Backups
 
@@ -652,6 +653,18 @@ recordings (`rec`). The Anthropic key
     or a diary (output), videos, podcasts and reading
     (input), Anki or Bunpro (study). They count toward the daily total and
     streak; × removes what this browser added.
+  - **Synced from base-station:** `wkjp/tools/time-sync.py` (user timer
+    `wkjp-time-sync`, every 15 minutes) writes two more per-device files:
+    Anki review time as Anki & Bunpro (session time from the review log:
+    gaps under 2 minutes between answers, else the card's own time; days
+    start at 4am) and nijapanese watching time as Input (outside), from the
+    `Export (*).json` activity exports dropped in `~/Downloads` (sessions
+    remembered by id, so exports may overlap). Only days from 2026-12-17 on;
+    earlier ones were added by hand. Don't also add Anki or nijapanese time
+    in the form, or it counts twice. Install like the other tools:
+    `install -Dm755 wkjp/tools/time-sync.py ~/.local/bin/wkjp-time-sync`,
+    the two `wkjp-time-sync.*` units, then `systemctl --user enable --now
+    wkjp-time-sync.timer`. `wkjp-time-sync --dry-run` shows what it found.
 - The same card is a rough log of active time:
   - **Counting:** a 15 s tick adds to today's total for the open tab's
     activity (Lessons, Reviews, a course step on Today, Talk, Speak,

@@ -1,0 +1,10 @@
+# Adds Anki review time and nijapanese watching time to wkjp's practice-time
+# log. A user unit on base-station; see wkjp/README.md.
+[Unit]
+Description=Send Anki and nijapanese time to wkjp
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/wkjp-time-sync
+TimeoutStartSec=5min
