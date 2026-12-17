@@ -729,6 +729,20 @@
   .gkHead{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:8px;}
   .gkHead h2{margin:0;}
   .gkCovered{margin:6px 0 10px 18px; font-size:.92rem;}
+  #gkLogForm{margin-top:10px;}
+  #gkLogForm textarea{width:100%; resize:vertical; font-size:.9rem;}
+  .gkLogRow{display:flex; flex-wrap:wrap; gap:8px 14px; margin-top:8px; align-items:center;}
+  .gkLogRow label{display:flex; gap:6px; align-items:center; font-size:.84rem; margin:0;}
+  .gkLogRow input{width:auto; max-width:11em; padding:6px 8px;}
+  #gkLogPrev{margin-top:8px; padding:8px 10px; border:1px dashed var(--line); border-radius:10px; font-size:.88rem;}
+  #gkLogPrev:empty{display:none;}
+  #gkLogPrev ul{margin:2px 0 6px 18px; padding:0;}
+  #gkPrep{margin-top:12px; font-size:.92rem;}
+  #gkPrep h3{font-size:.86rem; color:var(--muted); margin:12px 0 4px;}
+  #gkPrep ol,#gkPrep ul{margin:0 0 0 20px; padding:0;}
+  #gkPrep li{margin:3px 0;}
+  #gkPrep .k{color:var(--muted); font-size:.84rem;}
+  #gkPrep .say{background:none; border:none; cursor:pointer; padding:0 4px;}
   .gkHw{list-style:none; margin:0; padding:0;}
   .gkHw li{border-top:1px solid var(--line); padding:10px 0;}
   .gkHw li.done .gkHwText{text-decoration:line-through; opacity:.6;}
@@ -1164,6 +1178,27 @@
     <section class="card" id="gkLessonCard">
       <div class="gkHead"><h2><span lang="ja">今の課</span> Current lesson</h2><span class="note" id="gkLessonDate"></span></div>
       <div id="gkLesson"></div>
+    </section>
+
+    <section class="card" id="gkLogCard">
+      <div class="gkHead"><h2><span lang="ja">授業</span> Tutor lessons</h2><span class="note">log a lesson with Kenya, prep for the next</span></div>
+      <div class="actionRow" style="justify-content:flex-start;">
+        <button class="btn primary" id="btnGkPrep" title="Claude Sonnet writes a grammar recap, sentences about your week, likely questions; plus your recent ✏️">Prep for next lesson</button>
+        <button class="btn" id="btnGkLogOpen" aria-expanded="false">Log a lesson</button>
+      </div>
+      <div id="gkLogForm" class="hidden">
+        <label for="gkLogText">Kenya's notes: paste "What we did today" and "Homework"</label>
+        <textarea id="gkLogText" rows="8" lang="ja" placeholder="What we did today:&#10;- Ch.7 te-form: 〜ている&#10;Homework:&#10;- Workbook p.70-71&#10;- Study Ch.7 vocab"></textarea>
+        <div class="gkLogRow">
+          <label>Date <input type="date" id="gkLogDate"></label>
+          <label>Lessons <input type="text" id="gkLogLessons" placeholder="from the notes" autocomplete="off"></label>
+          <label>Minutes <input type="number" id="gkLogMin" min="0" max="300" inputmode="numeric" placeholder="e.g. 50"></label>
+        </div>
+        <p class="note" style="margin:4px 0 0;">Minutes go into Stats as tutor time (speaking) for that day; saving the same date again updates it.</p>
+        <div id="gkLogPrev" aria-live="polite"></div>
+        <div class="actionRow"><span class="note grow" id="gkLogMsg" aria-live="polite"></span><button class="btn" id="btnGkLogCancel">Cancel</button><button class="btn primary" id="btnGkLogSave">Save lesson</button></div>
+      </div>
+      <div id="gkPrep" class="hidden" aria-live="polite"></div>
     </section>
 
     <section class="card" id="gkCjCard">
@@ -2386,6 +2421,101 @@ function timeDaySources(docs,day,known){
     }
   }
   return out;
+}
+// Tutor lessons logged in the app (Genki tab → Log a lesson): Kenya's pasted
+// "What we did today / Homework" notes become a lesson-log entry, read the way
+// base-station's genki.py lesson add reads them, and saved to
+// genki/log/<date>.json. The app's entries win over lessons.json's for a date.
+const GK_LESSON_RE=/(?:\bch(?:apter)?\.?\s*|\blesson\s*|\bL|第)(\d{1,2})(?:課)?/gi;
+const GK_PAGE_RE=/\bp{1,2}\.?\s*(\d+(?:\s*[-–~〜]\s*\d+)?(?:\s*(?:,|and|&)\s*(?:p{1,2}\.?\s*)?\d+(?:\s*[-–~〜]\s*\d+)?)*)/gi;
+function gkExpandPages(spec){
+  const pages=[];
+  for(let part of String(spec).split(/\s*(?:,|and|&)\s*/)){
+    part=part.trim().replace(/^p{1,2}\.?\s*/i,"");
+    if(!part) continue;
+    const m=part.match(/^(\d+)\s*[-–~〜]\s*(\d+)$/);
+    if(m){
+      let lo=+m[1],hi=+m[2];
+      if(hi<lo) hi=+(m[1].slice(0,m[1].length-m[2].length)+m[2]);    // "p.50-3"
+      for(let p=lo;p<=hi&&p-lo<60;p++) pages.push(p);
+    }else if(/^\d+$/.test(part)) pages.push(+part);
+  }
+  return pages;
+}
+const gkLessonsIn=text=>[...new Set([...String(text).matchAll(GK_LESSON_RE)].map(m=>+m[1]).filter(n=>n>=1&&n<=12))].sort((a,b)=>a-b);
+// one homework line; vocabPages(lesson) → the textbook's vocabulary pages
+function gkHwLine(line,ctx,vocabPages){
+  const item={text:line,done:false},low=line.toLowerCase();
+  let book=/workbook|\bwb\b|ワークブック/.test(low)?"wb":/textbook|\btb\b|教科書/.test(low)?"tb":null;
+  const pages=[...line.matchAll(GK_PAGE_RE)].flatMap(m=>gkExpandPages(m[1]));
+  if(pages.length){
+    if(!book){ book="wb"; item.book_guessed=true; }      // Kenya's page homework is almost always workbook
+    item.book=book; item.pages=pages;
+  }else if(/vocab|単語/.test(low)){
+    const ls=gkLessonsIn(line).length?gkLessonsIn(line):ctx.slice(-1);
+    if(ls.length&&vocabPages){ item.book="tb"; item.pages=vocabPages(ls[0])||[]; }
+  }
+  return item;
+}
+function gkParseNotes(text,vocabPages){
+  const covered=[],homework=[],notes=[];
+  let section=null,date=null;
+  for(const raw of String(text||"").split(/\r?\n/)){
+    let line=raw.trim();
+    if(!line) continue;
+    const d=line.match(/^date\s*[:：]\s*(\d{4}-\d{2}-\d{2})/i);
+    if(d){ date=d[1]; continue; }
+    const low=line.toLowerCase().replace(/[:：]+$/,"");
+    if(/^(what we did( today)?|today|今日(やったこと)?|内容)\W*$/.test(low)){ section="covered"; continue; }
+    if(/^(homework( for next (time|lesson|class))?|宿題)\W*$/.test(low)){ section="homework"; continue; }
+    if(/^(notes?|メモ)\W*$/.test(low)){ section="notes"; continue; }
+    line=line.replace(/^[-*•・●◦‣]\s*|^\d+[.)]\s*/,"");
+    (section==="homework"?homework:section==="notes"?notes:covered).push(line);
+  }
+  const lessons=gkLessonsIn(covered.concat(homework).join(" "));
+  return {date,lessons,covered,homework:homework.map(h=>gkHwLine(h,lessons,vocabPages)),notes:notes.join("\n")};
+}
+// lessons.json's entries with the app's on top: one per date, the app's wins
+function gkMergeLog(base,app){
+  const by={};
+  for(const e of (base||[])) if(e&&/^\d{4}-\d\d-\d\d$/.test(e.date||"")) by[e.date]=e;
+  for(const e of (app||[])) if(e&&/^\d{4}-\d\d-\d\d$/.test(e.date||"")) by[e.date]={...e,source:"app"};
+  return Object.values(by).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+}
+// the prep sheet's ✏️: recent graded sheets' items that weren't right, newest first
+function gkRecentFixes(sheets,max){
+  const out=[];
+  for(const sh of (sheets||[]).slice().sort((a,b)=>String(b.graded_at||"").localeCompare(String(a.graded_at||"")))){
+    for(const [id,g] of Object.entries((sh&&sh.grading)||{})){
+      const said=String((sh.answers||{})[id]||"").trim();
+      if(g&&!g.ok&&g.fix&&said) out.push({page:sh.page,id,said,fix:String(g.fix),why:String(g.why||"")});
+    }
+  }
+  return out.slice(0,max||12);
+}
+// prep for the next lesson with Kenya, written by Claude
+const GK_PREP_SCHEMA={type:"object",additionalProperties:false,required:["recap","sentences","questions"],properties:{
+  recap:{type:"array",items:{type:"string"}},
+  sentences:{type:"array",items:{type:"object",additionalProperties:false,required:["ja","kana","en"],properties:{ja:{type:"string"},kana:{type:"string"},en:{type:"string"}}}},
+  questions:{type:"array",items:{type:"object",additionalProperties:false,required:["q","q_en","a","a_en"],properties:{q:{type:"string"},q_en:{type:"string"},a:{type:"string"},a_en:{type:"string"}}}}}};
+function gkPrepPrompt(o){
+  const system=[
+    "You help an adult male learner of Japanese prepare for his next one-to-one lesson with his tutor, Kenya, who teaches from GENKI I.",
+    `He is on Lesson ${o.lesson}. Use only grammar up to that lesson and simple vocabulary from GENKI I up to it.`,
+    "Write as he would speak: polite です/ます style, male register. Refer to himself with 私 or 僕, never あたし; no feminine sentence endings (わ, のよ, かしら).",
+    "Return JSON only, in the schema:",
+    "- recap: exactly 5 short English lines recapping the lesson's grammar, each with one tiny Japanese example.",
+    "- sentences: exactly 5 sentences he could say about his week using this lesson's grammar, built from what he has told you about himself; ja (kanji as in GENKI, else kana), kana (the whole sentence in hiragana), en.",
+    "- questions: exactly 3 questions Kenya is likely to ask next lesson (on the new grammar or his homework), each with a short model answer he could give: q, q_en, a, a_en.",
+  ].join("\n");
+  const user=[
+    `Lesson ${o.lesson}${o.title?`: ${o.title}`:""}.`,
+    o.grammar&&o.grammar.length?`Grammar of this lesson: ${o.grammar.join("、")}`:"",
+    o.covered&&o.covered.length?`Covered in recent lessons:\n- ${o.covered.join("\n- ")}`:"",
+    o.me?`About him: ${o.me}`:"",
+    o.fixes&&o.fixes.length?`His recent mistakes (for context; don't repeat them back):\n${o.fixes.map(f=>`- ${f.said} → ${f.fix}`).join("\n")}`:"",
+  ].filter(Boolean).join("\n\n");
+  return {system,user};
 }
 /* __PURE_END__ */
 
@@ -7970,6 +8100,8 @@ async function gkLoad(){
   }catch(e){ return; }
   if(!index||!Array.isArray(index.lessons)) return;
   const log=await gkGet("genki/lessons.json");
+  // lessons logged in the app (genki/log/<date>.json) go over lessons.json's
+  const appLog=await gkAppLog();
   // vocab files go L01, L02… as far as they've been made
   const vocab={};
   for(let n=1;n<=Math.max(12,index.lessons.length);n++){
@@ -7978,8 +8110,7 @@ async function gkLoad(){
     const seen=new Set();
     vocab[n]=d.items.map(it=>gkWord(it,n)).filter(w=>w&&!seen.has(w.id)&&(seen.add(w.id),true));
   }
-  const entries=(log&&Array.isArray(log.entries)?log.entries:[]).filter(e=>e&&/^\d{4}-\d\d-\d\d$/.test(e.date||""))
-    .sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+  const entries=gkMergeLog(log&&Array.isArray(log.entries)?log.entries:[],appLog);
   const last=entries[entries.length-1];
   const have=Object.keys(vocab).map(Number);
   const cur=last&&Array.isArray(last.lessons)&&last.lessons.length?Math.max(...last.lessons.map(Number)):(have.length?Math.max(...have):1);
@@ -7994,6 +8125,14 @@ async function gkLoad(){
   if(!$("viewGenki").classList.contains("hidden")) gkRender();
 }
 const gkLessons=()=>GK?Object.keys(GK.vocab).map(Number).sort((a,b)=>a-b):[];
+async function gkAppLog(){
+  try{
+    const r=await fetch("genki/log/",{cache:"no-store"});
+    if(!r.ok){ await r.text().catch(()=>""); return []; }
+    const names=(await r.json()).map(f=>f&&f.name).filter(n=>/^\d{4}-\d{2}-\d{2}\.json$/.test(n||""));
+    return (await Promise.all(names.map(n=>fetch("genki/log/"+n,{cache:"no-store"}).then(x=>x.ok?x.json():null,()=>null)))).filter(e=>e&&e.v===1);
+  }catch(e){ return []; }
+}
 const gkTitle=n=>{ const l=GK&&GK.index.lessons.find(x=>+x.lesson===n); return l&&l.title?String(l.title):""; };
 // how far the learner has got: the lesson log, else the chapters in genki.json
 const gkReached=()=>GK?GK.cur:Math.max(0,...(GENKI||[]).map(c=>+c.lesson||0));
@@ -8148,7 +8287,7 @@ async function gkDoneSet(k,done){
 function gkRenderLesson(){
   const box=$("gkLesson"),e=GK.entries[GK.entries.length-1];
   if(!e){ $("gkLessonDate").textContent=""; box.innerHTML='<p class="note">No lessons in the log yet.</p>'; return; }
-  $("gkLessonDate").textContent=`${e.date_approx?"about ":""}${e.date}`;
+  $("gkLessonDate").textContent=`${e.date_approx?"about ":""}${e.date}${e.source==="app"?" · logged in the app":""}`;
   const ls=(e.lessons||[]).map(Number);
   const head=ls.map(n=>`<b>L${n}</b> ${esc(gkTitle(n))}`).join(" · ");
   const cov=(e.covered||[]).map(c=>`<li>${esc(c)}</li>`).join("");
@@ -8444,6 +8583,132 @@ $("gkHwPageBtn").onclick=()=>{
   $("gkPageDlg").showModal();
 };
 
+/* tutor lessons: log one from Kenya's notes (genki/log/<date>.json, over
+   lessons.json), and a prep sheet for the next */
+const gkVocabPages=n=>{ const l=GK&&GK.index.lessons.find(x=>+x.lesson===n),r=l&&l.textbook&&l.textbook.kaiwa_bunpo&&l.textbook.kaiwa_bunpo.vocabulary;
+  if(!Array.isArray(r)) return []; const out=[]; for(let p=+r[0];p<=+r[r.length-1];p++) out.push(p); return out; };
+function gkLogParsed(){
+  const p=gkParseNotes($("gkLogText").value,gkVocabPages);
+  const ov=gkLessonsIn("L"+$("gkLogLessons").value.split(/[,\s]+/).filter(Boolean).join(" L"));
+  if(ov.length) p.lessons=ov;
+  return p;
+}
+function gkLogPreview(){
+  const p=gkLogParsed();
+  if(p.date&&!$("gkLogDate").dataset.touched) $("gkLogDate").value=p.date;
+  const hw=p.homework.map(h=>`<li>${esc(h.text)}${h.pages&&h.pages.length?` <span class="note">→ ${h.book==="wb"?"workbook":"textbook"} p.${esc(gkPageSpan(h.pages))}${h.book_guessed?" (no book named: workbook assumed)":""}</span>`:""}</li>`).join("");
+  $("gkLogPrev").innerHTML=!$("gkLogText").value.trim()?"":
+    `<div><b>Lessons:</b> ${p.lessons.length?p.lessons.map(n=>`L${n}`).join(", "):`<span class="note">none found; type them above</span>`}</div>`+
+    (p.covered.length?`<div><b>Covered</b><ul>${p.covered.map(c=>`<li>${esc(c)}</li>`).join("")}</ul></div>`:"")+
+    (hw?`<div><b>Homework</b><ul>${hw}</ul></div>`:`<div class="note">No homework found: put it under a "Homework" line.</div>`)+
+    (p.notes?`<div><b>Notes:</b> ${esc(p.notes)}</div>`:"");
+}
+const gkPageSpan=ps=>ps.length>1&&ps[ps.length-1]-ps[0]===ps.length-1?`${ps[0]}–${ps[ps.length-1]}`:ps.join(", ");
+function gkLogOpen(open){
+  $("gkLogForm").classList.toggle("hidden",!open);
+  $("btnGkLogOpen").setAttribute("aria-expanded",String(open));
+  if(!open) return;
+  $("gkLogDate").max=dayKey();
+  if(!$("gkLogDate").value){ $("gkLogDate").value=dayKey(); gkLogLoadDate(); }
+  $("gkLogText").focus();
+}
+// a date already logged in the app opens its notes again, to fix them
+function gkLogLoadDate(){
+  const e=GK&&GK.entries.find(x=>x.date===$("gkLogDate").value&&x.source==="app");
+  $("gkLogMsg").textContent=e?`Editing the lesson saved for ${e.date}.`:"";
+  if(e){ $("gkLogText").value=e.raw||""; $("gkLogLessons").value=(e.lessons||[]).join(", "); $("gkLogMin").value=e.minutes||""; }
+  gkLogPreview();
+}
+async function gkLogSave(){
+  const p=gkLogParsed(),date=$("gkLogDate").value,min=Math.round(+$("gkLogMin").value||0);
+  const msg=t=>{ $("gkLogMsg").textContent=t; };
+  if(!/^\d{4}-\d\d-\d\d$/.test(date)||date>dayKey()){ msg("Pick the lesson's date."); return; }
+  if(!p.covered.length&&!p.homework.length){ msg("Paste the notes first."); return; }
+  if(!p.lessons.length){ msg("Which lessons? Type them in Lessons (e.g. 6, 7)."); $("gkLogLessons").focus(); return; }
+  if(!(min>=0&&min<=300)){ msg("Minutes: 0 to 300."); return; }
+  const entry={v:1,date,lessons:p.lessons,covered:p.covered,homework:p.homework,notes:p.notes,raw:$("gkLogText").value.trim().slice(0,8000),
+    minutes:min||null,at:new Date().toISOString(),by:DEVICE};
+  $("btnGkLogSave").disabled=true; msg("Saving…");
+  try{
+    const r=await fetch(`genki/log/${date}.json`,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(entry)});
+    if(!r.ok) throw new Error(`the server answered ${r.status}`);
+    // the lesson's time as tutor time on Stats: one entry per lesson date, so saving again updates it
+    let timeNote="";
+    if(min>0){
+      try{ await timeManualChange({op:"edit",entry:{id:"gk"+date.replace(/-/g,""),day:date,kind:"tutor",sec:min*60,note:`Lesson with Kenya (L${p.lessons.join(", L")})`,at:entry.at,by:DEVICE}}); timeNote=` and ${min} min of tutor time`; }
+      catch(x){ timeNote=`, but the tutor time couldn't be added (${x.message||x})`; }
+    }
+    $("btnGkLogSave").disabled=false;
+    gkLogOpen(false);
+    $("gkLogText").value=""; $("gkLogLessons").value=""; $("gkLogMin").value=""; $("gkLogDate").value=""; delete $("gkLogDate").dataset.touched; $("gkLogPrev").innerHTML="";
+    await gkLoad();
+    gkRender();
+    $("gkLessonDate").textContent+=` · saved${timeNote}`;
+  }catch(x){ $("btnGkLogSave").disabled=false; msg(`Couldn't save: ${x.message||x}. Your notes are still here.`); }
+}
+$("btnGkLogOpen").onclick=()=>gkLogOpen($("gkLogForm").classList.contains("hidden"));
+$("btnGkLogCancel").onclick=()=>gkLogOpen(false);
+$("btnGkLogSave").onclick=gkLogSave;
+$("gkLogText").addEventListener("input",gkLogPreview);
+$("gkLogLessons").addEventListener("input",gkLogPreview);
+$("gkLogDate").addEventListener("change",()=>{ $("gkLogDate").dataset.touched="1"; gkLogLoadDate(); });
+
+let GK_PREP=load("wkl_genki_prep",null);         // the last prep sheet: {lesson, at, out, fixes, model}
+async function gkPrep(){
+  if(!GK) return;
+  const box=$("gkPrep"),btn=$("btnGkPrep");
+  box.classList.remove("hidden"); btn.disabled=true;
+  box.innerHTML=`<p class="note">Collecting your recent ✏️…</p>`;
+  const recent=GK.entries.slice(-3);
+  // the graded sheets of the recent lessons' workbook pages
+  if(!GK_HWLIST) await gkHwListLoad();
+  const keys=recent.flatMap(e=>(e.homework||[]).filter(h=>h.book==="wb").flatMap(h=>(Array.isArray(h.pages)?h.pages:[]).map(Number).filter(p=>p>0).map(p=>gkHwKey(e.date,p))))
+    .filter(k=>GK_HWLIST&&GK_HWLIST.has(k+".json"));
+  await Promise.all(keys.filter(k=>GK_SHEETS[k]===undefined).map(k=>gkGet(`genki/hw/${k}.json`).then(j=>{ GK_SHEETS[k]=j&&j.v===1?j:null; })));
+  const fixes=gkRecentFixes(keys.map(k=>GK_SHEETS[k]).filter(Boolean),8);
+  const ch=(GENKI||[]).find(c=>+c.lesson===GK.cur),me=COURSE?crAll().me:null;
+  const {system,user}=gkPrepPrompt({lesson:GK.cur,title:gkTitle(GK.cur),grammar:ch?ch.grammar:[],covered:recent.flatMap(e=>e.covered||[]),
+    me:me&&(me.name||me.from||me.about)?[me.name&&`name ${me.name}`,me.from&&`from ${me.from}`,me.about].filter(Boolean).join("; "):"",fixes});
+  box.innerHTML=`<p class="note" id="gkPrepSt">Writing your prep sheet (Claude Sonnet)…</p>`;
+  try{
+    const r=await claudeChat(GK_HW_MODEL,system,[{role:"user",content:user}],GK_PREP_SCHEMA,"medium",
+      t=>{ const st=$("gkPrepSt"); if(st) st.textContent=`Writing your prep sheet (Claude Sonnet)… ${(t.match(/"(ja|q)"/g)||[]).length} of 8`; },6000);
+    GK_PREP={lesson:GK.cur,at:new Date().toISOString(),out:r.out,fixes,model:r.model};
+    store("wkl_genki_prep",GK_PREP);
+    gkPrepRender();
+  }catch(x){
+    box.innerHTML=`<p class="err">${esc(x instanceof TypeError?"Couldn't reach the wkjp server.":`Couldn't write the prep sheet: ${x.message||x}.`)}</p>`+(fixes.length?gkPrepFixes(fixes):"");
+  }
+  btn.disabled=false;
+}
+const gkPrepFixes=fx=>`<h3>Your recent ✏️ (workbook)</h3>`+(fx.length?`<ul>${fx.map(f=>`<li lang="ja"><s>${esc(f.said)}</s> → <b>${esc(f.fix)}</b>${wrSay(f.fix)} <span class="k">p.${esc(f.page)} ${esc(f.id)}${f.why?` · ${esc(f.why)}`:""}</span></li>`).join("")}</ul>`:`<p class="note">None in the recent graded sheets.</p>`);
+function gkPrepRender(){
+  const P=GK_PREP,box=$("gkPrep");
+  if(!P||!P.out){ box.classList.add("hidden"); return; }
+  const o=P.out;
+  box.classList.remove("hidden");
+  box.innerHTML=`<div class="gkHead"><b>Prep for L${esc(P.lesson)}</b><span class="note">${esc(gkHwWhen(P.at))}${P.model?` · ${esc(P.model)}`:""}</span><span class="grow"></span><button class="btn small" id="btnGkPrepCopy">Copy as text</button></div>`+
+    `<h3>Grammar recap</h3><ol>${(o.recap||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`+
+    `<h3>Things to say about your week</h3><ol>${(o.sentences||[]).map(x=>`<li><span lang="ja">${esc(x.ja)}</span>${wrSay(x.kana||x.ja)}<div class="k"><span lang="ja">${esc(x.kana)}</span> · ${esc(x.en)}</div></li>`).join("")}</ol>`+
+    `<h3>Kenya might ask</h3><ol>${(o.questions||[]).map(x=>`<li><span lang="ja">${esc(x.q)}</span>${wrSay(x.q)} <span class="k">${esc(x.q_en)}</span><div>→ <span lang="ja">${esc(x.a)}</span>${wrSay(x.a)} <span class="k">${esc(x.a_en)}</span></div></li>`).join("")}</ol>`+
+    gkPrepFixes(P.fixes||[]);
+}
+function gkPrepText(){
+  const P=GK_PREP,o=P.out;
+  return [`Prep for GENKI L${P.lesson}`,"","Grammar recap:",...(o.recap||[]).map((x,i)=>`${i+1}. ${x}`),"",
+    "Things to say about my week:",...(o.sentences||[]).map((x,i)=>`${i+1}. ${x.ja} (${x.en})`),"",
+    "Kenya might ask:",...(o.questions||[]).map((x,i)=>`${i+1}. ${x.q} (${x.q_en})\n   → ${x.a} (${x.a_en})`),"",
+    "My recent mistakes:",...(P.fixes||[]).map(f=>`- ${f.said} → ${f.fix}`)].join("\n");
+}
+$("btnGkPrep").onclick=gkPrep;
+$("gkPrep").addEventListener("click",e=>{
+  const b=e.target.closest("[data-say]");
+  if(b){ unlockAudio(); speakText(b.dataset.say,false); return; }
+  if(e.target.closest("#btnGkPrepCopy")){
+    const t=gkPrepText(),b2=$("btnGkPrepCopy");
+    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{ b2.textContent="Copied ✓"; },()=>{ b2.textContent="Couldn't copy"; });
+  }
+});
 /* conjugation drill: the lessons' verbs and adjectives, plus a few る-verbs
    that are u-verbs (帰る and 入る are in the lessons already) */
 const GK_TRAPS=[["はしる","走る","to run"],["しる","知る","to know"],["きる","切る","to cut"],["いる","要る","to need"]]
@@ -8571,6 +8836,7 @@ $("gkCjUpTo").onchange=e=>{ S.gkUpTo=+e.target.value; saveS(); GKC=null; gkCjNex
 function gkRender(){
   if(!GK) return;
   gkRenderLesson();
+  if(GK_PREP&&+GK_PREP.lesson===GK.cur&&$("gkPrep").classList.contains("hidden")) gkPrepRender();
   gkHwListLoad();
   const ls=gkLessons();
   const up=ls.includes(+S.gkUpTo)?+S.gkUpTo:(ls.includes(GK.cur)?GK.cur:ls[ls.length-1]);
