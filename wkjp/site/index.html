@@ -197,7 +197,41 @@
   .trow.a span:first-child{padding-left:1em; color:var(--muted);}
   .tmLog{display:flex; gap:6px; flex-wrap:wrap; align-items:center;}
   .tmLog select{width:auto; max-width:100%; padding:6px 8px; font-size:.84rem;}
-  .tmLog input{width:5.5em; padding:6px 8px;}
+  .tmLog input{width:7em; padding:6px 8px;}
+  .tmLog input[type=date]{width:auto;}
+  .tmLog #tmLogNote{flex:1 1 14em; width:auto; min-width:0;}
+  .tmChips{display:inline-flex; gap:4px;}
+  .tmChips .btn.on{border-color:var(--accent); color:var(--accent);}
+  .tmCalNav{display:flex; align-items:center; gap:8px; margin-bottom:6px;}
+  .tmCalNav b{min-width:9em; text-align:center;}
+  .tmCal{display:flex; flex-direction:column; gap:3px;}
+  .tmCal [role=row]{display:grid; grid-template-columns:repeat(7,1fr); gap:3px;}
+  .tmCal .h div{font-size:.7rem; color:var(--muted); text-align:center;}
+  .tmCal .d{position:relative; height:34px; border-radius:6px; background:var(--card2); cursor:pointer; outline:none; border:1px solid transparent;}
+  .tmCal .d .n{position:absolute; top:3px; left:5px; font-size:.72rem; color:var(--muted);}
+  .tmCal .d .o{position:absolute; right:5px; bottom:5px; width:6px; height:6px; border-radius:50%; background:var(--c-out);}
+  .tmCal .l1,.tmCalLeg .l1{background:rgba(214,222,245,.18);} .tmCal .l2,.tmCalLeg .l2{background:rgba(214,222,245,.32);}
+  .tmCal .l3,.tmCalLeg .l3{background:rgba(214,222,245,.48);} .tmCal .l4,.tmCalLeg .l4{background:rgba(214,222,245,.66);}
+  .tmCal .l5,.tmCalLeg .l5{background:rgba(214,222,245,.85);}
+  .tmCal .l3 .n,.tmCal .l4 .n,.tmCal .l5 .n{color:var(--text);}
+  .tmCal .today{border-color:var(--muted);}
+  .tmCal .sel{border-color:var(--accent); box-shadow:0 0 0 1px var(--accent);}
+  .tmCal .d:focus-visible{outline:2px solid var(--accent); outline-offset:1px;}
+  .tmCal .fut{opacity:.35; cursor:default;}
+  .tmCalLeg{align-items:center; gap:4px; margin-top:6px;}
+  .tmCalLeg i{width:12px; height:12px; margin:0; border-radius:3px;}
+  .tmCalLeg i.o{width:7px; height:7px; border-radius:50%; background:var(--c-out); margin:0 4px 0 12px;}
+  .tmDay{margin-top:10px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--card2); font-size:.88rem;}
+  .tmDayH{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+  .tmDayH > span{color:var(--muted);}
+  .tmDayK{display:flex; flex-wrap:wrap; gap:4px 14px; margin:8px 0 4px;}
+  .tmSrc{margin-top:6px;}
+  .tmSrc .l{display:inline-block; min-width:8.5em; color:var(--muted); font-weight:700; font-size:.8rem;}
+  .tmEnt{list-style:none; margin:4px 0 0; padding:0;}
+  .tmEnt li{display:flex; align-items:center; gap:6px; padding:3px 0; border-top:1px solid var(--line);}
+  .tmEnt .nt{color:var(--muted);}
+  .tmEnt .x{background:none; border:none; color:var(--muted); cursor:pointer; padding:0 6px; font-size:1rem;}
+  .tmEnt .x:hover{color:var(--red);}
   #tmLogged .x{background:none; border:none; color:var(--muted); cursor:pointer; padding:0 4px;}
   #tmLogged .x:hover{color:var(--red);}
   .tchart .col:hover .bar,.tchart .col:focus-visible .bar{filter:brightness(1.18);}
@@ -1399,6 +1433,11 @@
         <div class="statBox"><div class="v" id="tmAll">–</div><div class="l">all time</div></div>
         <div class="statBox"><div class="v" id="tmStreak">–</div><div class="l">day streak</div></div>
       </div>
+      <h3 class="tH" id="tmCalH">Calendar</h3>
+      <div class="tmCalNav"><button class="btn small" id="btnTmCalPrev" aria-label="previous month">◂</button><b id="tmCalTitle" aria-live="polite"></b><button class="btn small" id="btnTmCalNext" aria-label="next month">▸</button><span class="grow"></span><span class="note" id="tmCalSum"></span></div>
+      <div class="tmCal" id="tmCal" role="grid" aria-labelledby="tmCalTitle"></div>
+      <div class="tleg tmCalLeg" aria-hidden="true"><span>less</span><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><i class="l5"></i><span>more</span><span><i class="o"></i>output</span></div>
+      <div class="tmDay hidden" id="tmDay" aria-live="polite"></div>
       <h3 class="tH">Minutes a day, last 14 days</h3>
       <div class="tleg"><span><i class="c-out"></i>Output</span><span><i class="c-in"></i>Input</span><span><i class="c-study"></i>Study</span></div>
       <div class="tchart" id="tmChart" role="list" aria-label="Practice minutes per day, last 14 days"></div>
@@ -1411,10 +1450,13 @@
       <div class="tmLog">
         <label for="tmLogType" class="sr">kind</label>
         <select id="tmLogType"><option value="tutor">Tutor or conversation: speaking (output)</option><option value="writeout">Writing: homework, diary (output)</option><option value="input">Videos, podcasts, reading (input)</option><option value="srs">Anki or Bunpro (study)</option></select>
-        <label for="tmLogMin" class="sr">minutes</label><input type="number" id="tmLogMin" min="1" max="600" inputmode="numeric" placeholder="min">
-        <label for="tmLogDay" class="sr">day</label><select id="tmLogDay"></select>
-        <button class="btn small" id="btnTmLog">Add</button>
+        <label for="tmLogMin" class="sr">how long (minutes, or like 1h30)</label><input type="text" id="tmLogMin" autocomplete="off" placeholder="min or 1h30">
+        <label for="tmLogDate" class="sr">day</label><input type="date" id="tmLogDate">
+        <span class="tmChips" id="tmLogChips"><button type="button" class="btn small" data-tm-day="0">Today</button><button type="button" class="btn small" data-tm-day="1">Yesterday</button></span>
+        <label for="tmLogNote" class="sr">note</label><input type="text" id="tmLogNote" maxlength="200" autocomplete="off" placeholder="note (optional), e.g. iTalki w/ Kenya">
+        <button class="btn small primary" id="btnTmLog">Add</button><button class="btn small hidden" id="btnTmLogCancel">Cancel</button>
       </div>
+      <p class="note" id="tmLogMsg" aria-live="polite"></p>
       <p class="note" id="tmLogged"></p>
       <p class="note" id="tmNote"></p>
       <div id="tmTip" class="hidden"></div>
@@ -2260,6 +2302,60 @@ function timeMergeDays(docs,known){
     for(const [a,sec] of Object.entries(o)) d[a]=Math.max(d[a]||0,sec);
   }
   return days;
+}
+// Time logged by hand (Stats → Time outside wkjp) lives in one shared file,
+// stats/time-<TIME_MANUAL_ID>.json, that every device reads, changes and writes
+// back: entries [{id, day, kind, sec, note, at, by}], plus the days they add up
+// to, so timeMergeDays (and older copies of the app) count them like any device.
+const TIME_MANUAL_ID="590fec60277d35d4";          // sha256("wkjp:manual")[:16]
+const TIME_MANUAL_KINDS=["tutor","writeout","input","srs"];
+function timeManualClean(entries){
+  const seen=new Set();
+  return (Array.isArray(entries)?entries:[]).filter(e=>e&&typeof e==="object"&&/^[a-z0-9]{4,24}$/.test(e.id||"")&&!seen.has(e.id)&&(seen.add(e.id),true)&&
+    /^\d{4}-\d\d-\d\d$/.test(e.day||"")&&TIME_MANUAL_KINDS.includes(e.kind)&&+e.sec>0&&+e.sec<=86400)
+    .map(e=>({id:e.id,day:e.day,kind:e.kind,sec:Math.round(+e.sec),note:String(e.note||"").slice(0,200),at:String(e.at||""),by:String(e.by||"")}));
+}
+function timeManualDays(entries){
+  const days={};
+  for(const e of timeManualClean(entries)){ const d=days[e.day]=days[e.day]||{}; d[e.kind]=(d[e.kind]||0)+e.sec; }
+  return days;
+}
+// one change to the list: {op:"add"|"edit", entry} or {op:"del", id}
+function timeManualApply(entries,ch){
+  let list=timeManualClean(entries);
+  if(ch.op==="del") list=list.filter(e=>e.id!==ch.id);
+  else if(ch.op==="edit"&&list.some(e=>e.id===ch.entry.id)) list=list.map(e=>e.id===ch.entry.id?{...e,...ch.entry}:e);
+  else if(ch.op==="add"||ch.op==="edit") list.push(ch.entry);
+  return timeManualClean(list).sort((a,b)=>a.day<b.day?-1:a.day>b.day?1:a.at<b.at?-1:1);
+}
+// "90", "90m", "1h30", "1h 30m", "1:30", "1.5h", "2h" → minutes; NaN if it isn't a duration
+function parseDur(t){
+  const s=String(t||"").trim().toLowerCase().replace(/\s+/g,"").replace(/mins?$|minutes?$/,"m").replace(/hours?|hrs?/g,"h");
+  let m;
+  if((m=s.match(/^(\d+(?:\.\d+)?)m?$/))) return Math.round(+m[1]);
+  if((m=s.match(/^(\d+(?:\.\d+)?)h$/))) return Math.round(+m[1]*60);
+  if((m=s.match(/^(\d+)h(\d{1,2})m?$/))) return +m[1]*60+(+m[2]);
+  if((m=s.match(/^(\d+):(\d{2})$/))) return +m[1]*60+(+m[2]);
+  return NaN;
+}
+// a day's time by where it came from: "app" (tracked in a browser), "synced"
+// (wkjp-time-sync's auto: files), "manual" (the shared file, older per-browser
+// entries of the manual kinds and hand-written backfill files). Raw seconds,
+// before timeMergeDays' larger-of rule for synced Anki and input time.
+function timeDaySources(docs,day,known){
+  const out=[];
+  for(const doc of docs||[]){
+    const o=doc&&doc.days&&doc.days[day];
+    if(!o||typeof o!=="object") continue;
+    const ua=typeof doc.ua==="string"?doc.ua:"",auto=ua.startsWith("auto:"),shared=doc.device===TIME_MANUAL_ID;
+    if(shared) continue;                           // the shared file is listed entry by entry instead
+    for(const [kind,sec] of Object.entries(o)){
+      if(!(+sec>0)||(known&&!Object.hasOwn(known,kind))) continue;
+      const src=auto?"synced":TIME_MANUAL_KINDS.includes(kind)?"manual":"app";
+      out.push({src,kind,sec:+sec,device:doc.device||"",ua});
+    }
+  }
+  return out;
 }
 /* __PURE_END__ */
 
@@ -5824,21 +5920,34 @@ function outLog(k,v){
   timeDirty=true;
   store("wkl_timelog",TIMELOG);
 }
-// time spent outside wkjp, added by hand (minutes, back: days ago, 0 today, up to a week)
-const TIME_BACK=7;
-function backLabel(n,cap){
-  if(n<2) return [cap?"Today":"today",cap?"Yesterday":"yesterday"][n];
-  const d=new Date(); d.setDate(d.getDate()-n);
-  return d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
+// time spent outside wkjp, added by hand: entries in the shared file
+// (stats/time-<TIME_MANUAL_ID>.json); see timeManualApply
+let TM_MAN=null,TM_DOCS=null,TM_EDIT=null;
+const TM_CAL={y:0,m:0,sel:""};
+function dayLabel(k,cap){
+  const t=dayKey(),d=new Date(),y=(d.setDate(d.getDate()-1),dayKey(d));
+  if(k===t) return cap?"Today":"today";
+  if(k===y) return cap?"Yesterday":"yesterday";
+  const [Y,M,D]=k.split("-").map(Number);
+  return new Date(Y,M-1,D).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",year:Y===new Date().getFullYear()?undefined:"numeric"});
 }
-function timeAdd(kind,min,back){
-  const d=new Date(); d.setDate(d.getDate()-back);
-  const day=TIMELOG.days[dayKey(d)]=TIMELOG.days[dayKey(d)]||{};
-  day[kind]=(day[kind]||0)+Math.round(min*60);
-  timeDirty=true;
-  store("wkl_timelog",TIMELOG);
-  timeSave();
+async function timeManualRead(){
+  const r=await fetch(`stats/time-${TIME_MANUAL_ID}.json`,{cache:"no-store"});
+  if(r.status===404) return {entries:[]};
+  if(!r.ok) throw new Error(`the server answered ${r.status}`);
+  const j=await r.json();
+  return {entries:timeManualClean(j&&j.entries)};
 }
+// read, change one entry, write back; nothing is written if the read fails
+async function timeManualChange(ch){
+  const cur=await timeManualRead(),entries=timeManualApply(cur.entries,ch);
+  const body={v:1,device:TIME_MANUAL_ID,ua:"manual: time logged by hand on Stats, shared by every device",at:new Date().toISOString(),entries,days:timeManualDays(entries)};
+  const r=await fetch(`stats/time-${TIME_MANUAL_ID}.json`,{method:"PUT",body:JSON.stringify(body),headers:{"Content-Type":"application/json"}});
+  if(!r.ok) throw new Error(`the server answered ${r.status}`);
+  TM_MAN=body;
+  return body;
+}
+// older entries, typed into this browser's own file before the shared one existed
 function timeUnadd(key,kind){
   const day=TIMELOG.days[key];
   if(!day) return;
@@ -5863,9 +5972,13 @@ async function timeAll(){
     if(r.ok){
       const files=(await r.json()).map(f=>f.name).filter(n=>/^time-[a-f0-9]{16}\.json$/.test(n)&&n!==`time-${DEVICE}.json`);
       docs=(await Promise.all(files.map(n=>fetch("stats/"+n,{cache:"no-store"}).then(x=>x.ok?x.json():null,()=>null)))).filter(Boolean);
+      // the shared manual file: its entries are the truth, its days are derived from them
+      const man=docs.find(d=>d&&d.device===TIME_MANUAL_ID);
+      if(man){ man.entries=timeManualClean(man.entries); man.days=timeManualDays(man.entries); TM_MAN=man; }
     }
   }catch(e){}
-  docs.push({device:DEVICE,days:TIMELOG.days,counts:TIMELOG.counts,lv:TIMELOG.lv,vc:TIMELOG.vc});
+  docs.push({device:DEVICE,ua:navigator.userAgent.slice(0,160),days:TIMELOG.days,counts:TIMELOG.counts,lv:TIMELOG.lv,vc:TIMELOG.vc});
+  TM_DOCS=docs;
   const days=timeMergeDays(docs,TIME_NAME),counts={},lv={},vc={};
   for(const doc of docs){
     for(const [k,v] of Object.entries(doc.counts||{})){
@@ -5882,7 +5995,7 @@ async function timeAll(){
       if(!vc[k]||+v.est>vc[k].est) vc[k]={est:+v.est,pool:+v.pool||0};
     }
   }
-  return {days,counts,lv,vc,devices:docs.length};
+  return {days,counts,lv,vc,devices:docs.filter(d=>d.device!==TIME_MANUAL_ID).length};
 }
 const sumDay=o=>Object.values(o||{}).reduce((a,b)=>a+b,0);
 // days in a row with at least 5 minutes, counting today only once it qualifies
@@ -5969,12 +6082,117 @@ async function renderTime(){
     bar("g "+g,GROUP_NAME[g],gTot(g),GROUP_WHAT[g])+
     Object.keys(TIME_NAME).filter(a=>TIME_GROUP[a]===g&&tot[a]).sort((a,b)=>tot[b]-tot[a]).map(a=>bar("a "+g,TIME_NAME[a],tot[a])).join("")).join("")
     :`<p class="note">Nothing yet this week. Time counts while you use Lessons, Reviews, a course step, Talk, Speak, Write, the Genki tab, the dictionary or Practice, plus time you add below.</p>`;
-  // what this browser added by hand over the last week
-  const logged=Array.from({length:TIME_BACK},(_,n)=>n).flatMap(n=>{ const d=back(n),k=dayKey(d),o=TIMELOG.days[k]||{};
-    return ["tutor","writeout","input","srs"].filter(a=>o[a]).map(a=>`<span>${backLabel(n,true)}: ${TIME_NAME[a]} ${fmtDur(o[a])}<button class="x" data-k="${k}" data-a="${a}" title="remove" aria-label="remove">×</button></span>`); });
-  $("tmLogged").innerHTML=logged.length?logged.join(" · "):"Tutor sessions, conversation and writing in Japanese count as output; outside videos and podcasts as input. They add to your daily total and streak too.";
+  chart.querySelectorAll(".col").forEach(el=>{ el.onclick=()=>tmCalPick(dayKey(fort[+el.dataset.i])); });
+  TM_DAYS=days;
+  tmCalRender();
+  const n=(TM_MAN&&TM_MAN.entries||[]).length;
+  $("tmLogged").textContent=`Tutor sessions, conversation and writing in Japanese count as output; outside videos and podcasts as input. They add to your daily total and streak.`+
+    (n?` ${plural(n,"entry")} logged by hand, shared by every device: pick a day on the calendar to see, edit or remove them.`:"");
   $("tmNote").textContent=`Counted while a practice tab is in front and you've used it in the last 2 minutes (or the mic or audio is on), in 15-second steps.`+
     (devices>1?` Added up across ${devices} browsers.`:"");
+}
+/* the month calendar: each day shaded by its total, a dot for output; a
+   picked day shows where its time came from and its hand-logged entries */
+let TM_DAYS={};
+const TM_SHADE=[1,15,30,60,120];                  // minutes for each step of shading
+function tmCalRender(){
+  const now=new Date();
+  if(!TM_CAL.y){ TM_CAL.y=now.getFullYear(); TM_CAL.m=now.getMonth(); }
+  const y=TM_CAL.y,m=TM_CAL.m,first=new Date(y,m,1),n=new Date(y,m+1,0).getDate(),today=dayKey();
+  $("tmCalTitle").textContent=first.toLocaleDateString(undefined,{month:"long",year:"numeric"});
+  $("btnTmCalNext").disabled=y>now.getFullYear()||y===now.getFullYear()&&m>=now.getMonth();
+  // weeks start on Monday
+  const lead=(first.getDay()+6)%7,cells=[];
+  for(let i=0;i<lead;i++) cells.push(`<div role="gridcell" class="pad" aria-hidden="true"></div>`);
+  const sel=TM_CAL.sel&&TM_CAL.sel.startsWith(`${y}-${String(m+1).padStart(2,"0")}`)?TM_CAL.sel:"";
+  const focusDay=sel||(today.startsWith(`${y}-${String(m+1).padStart(2,"0")}`)?today:dayKey(first));
+  let total=0,active=0;
+  for(let d=1;d<=n;d++){
+    const k=dayKey(new Date(y,m,d)),o=TM_DAYS[k]||{},min=Math.round(sumDay(o)/60),out=Math.round(groupSec(o,"output")/60);
+    total+=min; if(min>=5) active++;
+    const lv=TM_SHADE.filter(x=>min>=x).length,future=k>today;
+    cells.push(`<div role="gridcell" tabindex="${k===focusDay?0:-1}" data-day="${k}" class="d l${lv}${k===today?" today":""}${k===sel?" sel":""}${future?" fut":""}"`+
+      ` aria-selected="${k===sel}"${future?` aria-disabled="true"`:""} aria-label="${esc(dayLabel(k,true))}: ${min} minutes${out?`, ${out} output`:""}">`+
+      `<span class="n">${d}</span>${out?`<i class="o" aria-hidden="true"></i>`:""}</div>`);
+  }
+  while(cells.length%7) cells.push(`<div role="gridcell" class="pad" aria-hidden="true"></div>`);
+  const wd=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+  let rows=`<div role="row" class="h">${wd.map(w=>`<div role="columnheader" aria-label="${w}">${w.slice(0,2)}</div>`).join("")}</div>`;
+  for(let i=0;i<cells.length;i+=7) rows+=`<div role="row">${cells.slice(i,i+7).join("")}</div>`;
+  $("tmCal").innerHTML=rows;
+  $("tmCalSum").textContent=`${fmtDur(total*60)} this month · ${active} day${active===1?"":"s"} with 5+ minutes`;
+  tmDayRender();
+}
+function tmCalPick(k,focus){
+  const [Y,M]=k.split("-").map(Number);
+  TM_CAL.y=Y; TM_CAL.m=M-1; TM_CAL.sel=k;
+  tmCalRender();
+  if(focus){ const el=$("tmCal").querySelector(`[data-day="${k}"]`); if(el) el.focus(); }
+}
+function tmCalMove(k,by){
+  const [Y,M,D]=k.split("-").map(Number),d=new Date(Y,M-1,D+by),nk=dayKey(d);
+  if(nk>dayKey()) return;
+  const [y,m]=nk.split("-").map(Number);
+  TM_CAL.y=y; TM_CAL.m=m-1;
+  tmCalRender();
+  const el=$("tmCal").querySelector(`[data-day="${nk}"]`);
+  if(el){ $("tmCal").querySelectorAll("[tabindex='0']").forEach(x=>x.tabIndex=-1); el.tabIndex=0; el.focus(); }
+}
+// a day: totals by kind, then where they came from, with the hand-logged entries to edit or remove
+function tmDayRender(){
+  const box=$("tmDay"),k=TM_CAL.sel;
+  if(!k){ box.classList.add("hidden"); return; }
+  box.classList.remove("hidden");
+  const o=TM_DAYS[k]||{},docs=TM_DOCS||[];
+  const byType=Object.keys(GROUP_NAME).filter(g=>groupSec(o,g)).map(g=>`${GROUP_NAME[g]} ${fmtDur(groupSec(o,g))}`);
+  const kinds=Object.keys(TIME_NAME).filter(a=>o[a]).map(a=>`<span class="k"><i class="dot ${{output:"c-out",input:"c-in",study:"c-study"}[TIME_GROUP[a]]}"></i>${esc(TIME_NAME[a])} ${esc(fmtDur(o[a]))}</span>`);
+  const src=timeDaySources(docs,k,TIME_NAME);
+  const sum=(xs)=>{ const t={}; xs.forEach(x=>{ t[x.kind]=(t[x.kind]||0)+x.sec; }); return Object.entries(t).map(([a,v])=>`${TIME_NAME[a]} ${fmtDur(v)}`).join(", "); };
+  const app=src.filter(x=>x.src==="app"),syn=src.filter(x=>x.src==="synced"),old=src.filter(x=>x.src==="manual");
+  const synLabel=x=>/nijapanese/i.test(x.ua)?"nijapanese":/anki/i.test(x.ua)?"Anki":"synced";
+  const ents=(TM_MAN&&TM_MAN.entries||[]).filter(e=>e.day===k);
+  const entRow=e=>`<li><span class="grow"><b>${esc(TIME_NAME[e.kind])}</b> ${esc(fmtDur(e.sec))}${e.note?` · <span class="nt">${esc(e.note)}</span>`:""}</span>`+
+    `<button class="btn small" data-tm-edit="${esc(e.id)}">Edit</button><button class="x" data-tm-del="${esc(e.id)}" title="remove" aria-label="remove ${esc(TIME_NAME[e.kind])} ${esc(fmtDur(e.sec))}">×</button></li>`;
+  const oldRow=x=>{
+    const mine=x.device===DEVICE;
+    return `<li><span class="grow">${esc(TIME_NAME[x.kind])} ${esc(fmtDur(x.sec))} <span class="note">${mine?"(this browser, before entries were shared)":`(${esc(/^Mozilla/.test(x.ua)?"another browser":x.ua.split(/[,(]/)[0].trim().slice(0,40)||"another file")})`}</span></span>`+
+      (mine?`<button class="x" data-tm-old="${esc(k)}|${esc(x.kind)}" title="remove" aria-label="remove">×</button>`:"")+`</li>`;
+  };
+  box.innerHTML=`<div class="tmDayH"><b>${esc(dayLabel(k,true))}</b><span>${esc(fmtDur(sumDay(o)))}${byType.length?` · ${esc(byType.join(" · "))}`:""}</span>`+
+    `<span class="grow"></span><button class="btn small" id="btnTmDayAdd">+ Add time to this day</button></div>`+
+    (kinds.length?`<div class="tmDayK">${kinds.join("")}</div>`:`<p class="note">Nothing logged on this day.</p>`)+
+    (app.length?`<div class="tmSrc"><span class="l">In wkjp</span>${esc(sum(app))}</div>`:"")+
+    (syn.length?`<div class="tmSrc"><span class="l">Synced</span>${esc(syn.map(x=>`${TIME_NAME[x.kind]} ${fmtDur(x.sec)} (${synLabel(x)})`).join(", "))}`+
+      `<div class="note">Synced Anki and nijapanese time counts as the larger of it and anything typed by hand for the same kind, never both.</div></div>`:"")+
+    (ents.length||old.length?`<div class="tmSrc"><span class="l">Logged by hand</span><ul class="tmEnt">${ents.map(entRow).join("")}${old.map(oldRow).join("")}</ul></div>`:"");
+}
+async function tmLogSubmit(){
+  const min=parseDur($("tmLogMin").value),day=$("tmLogDate").value,kind=$("tmLogType").value,note=$("tmLogNote").value.trim().slice(0,200);
+  const msg=$("tmLogMsg");
+  if(!(min>0&&min<=1440)){ msg.textContent="How long? e.g. 45, 1h30 or 1:30."; $("tmLogMin").focus(); return; }
+  if(!/^\d{4}-\d\d-\d\d$/.test(day)||day>dayKey()){ msg.textContent="Pick a day up to today."; $("tmLogDate").focus(); return; }
+  const btn=$("btnTmLog"); btn.disabled=true;
+  const editing=TM_EDIT;
+  const entry=editing?{...editing,day,kind,sec:min*60,note,at:new Date().toISOString(),by:DEVICE}:
+    {id:Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>x.toString(16).padStart(2,"0")).join(""),day,kind,sec:min*60,note,at:new Date().toISOString(),by:DEVICE};
+  try{
+    await timeManualChange({op:editing?"edit":"add",entry});
+    msg.textContent=`${editing?"Saved":"Added"} ${fmtDur(min*60)} ${TIME_NAME[kind].toLowerCase()} ${day===dayKey()||day===dayKey(new Date(Date.now()-864e5))?"":"to "}${dayLabel(day)}.`;
+    tmLogReset();
+    TM_CAL.sel=day; { const [Y,M]=day.split("-").map(Number); TM_CAL.y=Y; TM_CAL.m=M-1; }
+    renderTime();
+  }catch(e){ msg.textContent=`Couldn't save: ${e.message||e}. Nothing was changed.`; }
+  btn.disabled=false;
+}
+function tmLogReset(){
+  TM_EDIT=null;
+  $("tmLogMin").value=""; $("tmLogNote").value="";
+  $("btnTmLog").textContent="Add"; $("btnTmLogCancel").classList.add("hidden");
+}
+function tmLogDay(k){
+  $("tmLogDate").max=dayKey(); $("tmLogDate").value=k;
+  const y=new Date(); y.setDate(y.getDate()-1);
+  document.querySelectorAll("#tmLogChips [data-tm-day]").forEach(b=>b.classList.toggle("on",(b.dataset.tmDay==="0"?dayKey():dayKey(y))===k));
 }
 setInterval(timeTick,TIME_TICK*1000);
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden") timeSave(true); });
@@ -8435,16 +8653,46 @@ document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closes
 /* today */
 $("tdGoalSel").onchange=e=>{ S.dailyGoal=+e.target.value; saveS(); renderToday(); };
 $("tmOutGoal").onchange=e=>{ S.outputGoal=+e.target.value; saveS(); renderTime(); };
-$("btnTmLog").onclick=()=>{
-  const m=Math.round(+$("tmLogMin").value);
-  if(!(m>0&&m<=600)){ $("tmLogMin").focus(); return; }
-  timeAdd($("tmLogType").value,m,+$("tmLogDay").value);
-  $("tmLogMin").value="";
-  renderTime();
+$("btnTmLog").onclick=tmLogSubmit;
+$("btnTmLogCancel").onclick=()=>{ tmLogReset(); $("tmLogMsg").textContent=""; };
+["tmLogMin","tmLogNote"].forEach(id=>$(id).addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.isComposing){ e.preventDefault(); tmLogSubmit(); } }));
+$("tmLogMin").addEventListener("input",()=>{ const m=parseDur($("tmLogMin").value); $("tmLogMsg").textContent=m>0&&!/^\d+$/.test($("tmLogMin").value.trim())?`= ${fmtDur(m*60)}`:""; });
+tmLogDay(dayKey());
+$("tmLogDate").onchange=()=>tmLogDay($("tmLogDate").value);
+$("tmLogChips").onclick=e=>{ const b=e.target.closest("[data-tm-day]"); if(!b) return; const d=new Date(); d.setDate(d.getDate()-(+b.dataset.tmDay)); tmLogDay(dayKey(d)); };
+$("btnTmCalPrev").onclick=()=>{ if(--TM_CAL.m<0){ TM_CAL.m=11; TM_CAL.y--; } tmCalRender(); };
+$("btnTmCalNext").onclick=()=>{ if(++TM_CAL.m>11){ TM_CAL.m=0; TM_CAL.y++; } tmCalRender(); };
+$("tmCal").onclick=e=>{ const c=e.target.closest("[data-day]"); if(c&&!c.classList.contains("fut")) tmCalPick(c.dataset.day===TM_CAL.sel?"":c.dataset.day,true); };
+$("tmCal").addEventListener("keydown",e=>{
+  const c=e.target.closest("[data-day]");
+  if(!c) return;
+  const mv={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];
+  if(mv){ e.preventDefault(); tmCalMove(c.dataset.day,mv); }
+  else if((e.key==="Enter"||e.key===" ")&&!c.classList.contains("fut")){ e.preventDefault(); tmCalPick(c.dataset.day,true); }
+});
+$("tmDay").onclick=async e=>{
+  if(e.target.closest("#btnTmDayAdd")){ tmLogReset(); tmLogDay(TM_CAL.sel); $("tmLogMsg").textContent=""; $("tmLogMin").focus(); $("tmLogMin").scrollIntoView({block:"center"}); return; }
+  const ed=e.target.closest("[data-tm-edit]");
+  if(ed){
+    const en=(TM_MAN&&TM_MAN.entries||[]).find(x=>x.id===ed.dataset.tmEdit);
+    if(!en) return;
+    TM_EDIT=en;
+    $("tmLogType").value=en.kind; $("tmLogMin").value=String(Math.round(en.sec/60)); $("tmLogNote").value=en.note||""; tmLogDay(en.day);
+    $("btnTmLog").textContent="Save"; $("btnTmLogCancel").classList.remove("hidden");
+    $("tmLogMsg").textContent=`Editing ${TIME_NAME[en.kind].toLowerCase()} on ${dayLabel(en.day)}.`;
+    $("tmLogMin").focus(); $("tmLogMin").scrollIntoView({block:"center"});
+    return;
+  }
+  const del=e.target.closest("[data-tm-del]");
+  if(del){
+    del.disabled=true;
+    try{ await timeManualChange({op:"del",id:del.dataset.tmDel}); if(TM_EDIT&&TM_EDIT.id===del.dataset.tmDel) tmLogReset(); $("tmLogMsg").textContent="Removed."; renderTime(); }
+    catch(x){ del.disabled=false; $("tmLogMsg").textContent=`Couldn't remove it: ${x.message||x}.`; }
+    return;
+  }
+  const old=e.target.closest("[data-tm-old]");
+  if(old){ const [k,a]=old.dataset.tmOld.split("|"); timeUnadd(k,a); renderTime(); }
 };
-$("tmLogMin").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); $("btnTmLog").click(); } });
-$("tmLogDay").innerHTML=Array.from({length:TIME_BACK},(_,n)=>`<option value="${n}">${esc(backLabel(n))}</option>`).join("");
-$("tmLogged").onclick=e=>{ const b=e.target.closest("[data-k]"); if(b){ timeUnadd(b.dataset.k,b.dataset.a); renderTime(); } };
 $("btnTdNext").onclick=()=>tdGo($("btnTdNext").dataset.go);
 $("tdRows").onclick=e=>{ const b=e.target.closest("[data-go]"); if(b) tdGo(b.dataset.go); };
 
