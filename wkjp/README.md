@@ -241,6 +241,8 @@ recordings (`rec`). The Anthropic key
   - **Finish & debrief** sends the transcript to the Talk model (medium
     effort): a summary, what went well, up to 4 "say it better" fixes (which
     go into the mistake notebook as Talk corrections) and useful phrases.
+  - On a phone (≤520px) the message box takes its own row with the buttons
+    under it, and the scene menu is capped to the screen width.
   - The scene is remembered (`S.talkScene`). New chat restarts it, and a
     reload shows the opening line without playing it. Live mode works in
     scenes too.
@@ -401,6 +403,12 @@ recordings (`rec`). The Anthropic key
   scene menu), with the chapter's grammar as the focus. Progress is kept
   like a course unit's (ids `g4` to `g6`), outside the course's order.
   Add a chapter to `genki.json` when the tutor gets there.
+  - **Which chapter:** the lesson log's current lesson (`GK.cur`, from
+    `genki/lessons.json`) when `genki.json` has that chapter, else the
+    highest chapter. A chapter picked in the menu wins until the log moves
+    to a new lesson; the card says "following your lesson log (L6)" or
+    offers to follow it again. Write's GENKI source and Recall's chapter use
+    the same choice.
 - **教科書 Genki tab**: the textbook lessons from the book data on base-station.
   - **Data:** fetched at runtime from `genki/` (`index.json`, `lessons.json`,
     `vocab/L01.json`…, `pages/tb-NNN.png` and `pages/wb-NNN.png`, printed page
@@ -408,8 +416,19 @@ recordings (`rec`). The Anthropic key
     books, so it never goes in Git. The tab stays hidden unless
     `genki/index.json` loads, so the site works the same without it.
   - **Current lesson:** the latest `lessons.json` entry, its homework with page
-    thumbnails (tap for the full page), and "Mark done", kept in this browser
-    (`wkl_genki_done`, by entry date and item).
+    thumbnails (tap for the full page), and "Mark done".
+  - **Done, on every device:** an item is done when it's ticked on the card
+    or when every typed workbook page of it is done; whichever changed last
+    wins, so unticking after the pages were done holds until a page changes
+    again. Ticks go to `genki/hw/<entry date>-wb-000.json` (`{v, kind:
+    "done", date, items: {"date|n|text": {done, at}}}`; page 000 is never
+    homework, so nginx's existing `hw/` pattern takes it), read, merged per
+    item by time and written back. A page is done by its graded sheet's
+    `done_at`: set by **Mark page done** in the sheet, or by a grade with
+    every item answered and ✅ (`done_by: "auto"`, cleared again by a
+    re-grade with a ✏️). Sheets saved before `done_at` existed count as done
+    if they were graded all ✅. Ticks made in a browser before this
+    (`wkl_genki_done`) are sent up once.
   - **Workbook answers:** each workbook page of the homework gets **Answer**
     when `genki/wb/NNN.json` (the page's exercises as text) loads with
     `gradable: true`; otherwise the card says why (e.g. listening: answer on
@@ -429,7 +448,7 @@ recordings (`rec`). The Anthropic key
       lesson, worksheet, answers, grading, graded_at, model}`), so opening
       the sheet on another device brings back the answers and marks. Local
       edits newer than the saved sheet win until the next grade.
-    - After grading, the sheet offers **Mark homework done** and **Add ✏️ to
+    - After grading, the sheet offers **Mark page done** (or undo) and **Add ✏️ to
       notebook**: each fix goes into the mistake notebook as a correction
       tagged Workbook (drilled like Talk's; the notebook's Talk filter is
       now "Fixes").
@@ -630,7 +649,8 @@ recordings (`rec`). The Anthropic key
 - The Stats tab's **Practice time** card leads with **output**, since
   speaking is the learner's main gap:
   - **Types:** every kind of time is output (Talk, Speak, word recall,
-    Writing, course steps, tutor), input (Practice and stories, outside input) or study (reviews,
+    Writing, the Genki tab, course steps, tutor and conversation, writing
+    outside), input (Practice and stories, outside input) or study (reviews,
     lessons, dictionary, Anki and Bunpro) (`TIME_GROUP`), each with its own
     colour: output blue `#3987e5`, input amber `#c98500`, study magenta
     `#d55181` (`--c-out`, `--c-in`, `--c-study`). The three were checked
@@ -649,8 +669,8 @@ recordings (`rec`). The Anthropic key
     said in the course). Kept as `counts` next to `days` in the same
     per-browser file and added up across browsers.
   - **Time outside wkjp:** a small form adds minutes for any of the last
-    seven days: speaking or writing outside wkjp, such as tutor sessions, chats
-    or a diary (output), videos, podcasts and reading
+    seven days: a tutor or conversation (`tutor`, speaking), writing such as
+    homework or a diary (`writeout`) (both output), videos, podcasts and reading
     (input), Anki or Bunpro (study). They count toward the daily total and
     streak; × removes what this browser added.
   - **Synced from base-station:** `wkjp/tools/time-sync.py` (user timer
@@ -671,8 +691,9 @@ recordings (`rec`). The Anthropic key
     wkjp-time-sync.timer`. `wkjp-time-sync --dry-run` shows what it found.
 - The same card is a rough log of active time:
   - **Counting:** a 15 s tick adds to today's total for the open tab's
-    activity (Lessons, Reviews, a course step on Today, Talk, Speak,
-    Dictionary, Practice; not Stats, Settings or the rest of Today). It counts only while the page is visible, and only if the
+    activity (Lessons, Reviews, a course step on Today, Talk, Speak, Write,
+    the Genki tab as "GENKI homework & conjugation", Dictionary, Practice;
+    not Stats, Settings, Levels or the rest of Today). It counts only while the page is visible, and only if the
     learner has pressed, clicked, scrolled or touched in the last 2 minutes,
     or the mic is open or audio is playing (hands-free Reviews, Live mode).
   - **Storage:** each browser has a random id (`wkl_device`) and its own
@@ -705,7 +726,9 @@ recordings (`rec`). The Anthropic key
     from input (`vc[day]` in the time file, merged by the highest). Rerun
     it now and then; the chart steps up at each check.
   - **Use:** Listening, Speaking and Writing are all-time hours from the
-    practice-time log (`LV_ACTS`), and Reading is the average of the three
+    practice-time log (`LV_ACTS`: Speaking is Talk, Speak, word recall,
+    course steps and `tutor`; Writing is Write, the Genki tab and
+    `writeout`; time logged as `tutor` before the split stays speaking), and Reading is the average of the three
     knowledge skills. Each is capped ¾ of a band above the weakest knowledge
     under it, and the card says what's holding it back; the top note names
     the skill to work on.
@@ -816,5 +839,6 @@ base-station and in `/opt/wkjp/genki` on the VM, never in git.
   daemon-reload && systemctl --user enable --now wkjp-genki-sync.timer`.
   `wkjp-genki-sync --dry-run` lists what it would send.
 - **Typed answers:** the app PUTs each graded worksheet to
-  `genki/hw/<homework date>-wb-NNN.json`; `GET /genki/hw/` lists them. They
+  `genki/hw/<homework date>-wb-NNN.json`, and the homework ticks to
+  `genki/hw/<homework date>-wb-000.json`; `GET /genki/hw/` lists them. They
   are the only `/genki/` data made on the VM, so `wkjp-backup` copies them.

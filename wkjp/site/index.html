@@ -282,6 +282,10 @@
   .composer{display:flex; gap:8px; align-items:flex-end; border-top:1px solid var(--line); padding-top:12px;}
   .composer textarea{flex:1; resize:none; min-height:44px; max-height:140px; overflow-y:auto; line-height:1.5;}
   .composer .btn{height:44px;}
+  .linkBtn{background:none; border:none; padding:0; font:inherit; color:var(--accent); text-decoration:underline; cursor:pointer;}
+  /* phone: the message box gets its own row, the buttons go under it */
+  @media (max-width:520px){ .composer{flex-wrap:wrap;} .composer textarea{flex:1 0 100%;} .composer .btn{flex:1 1 auto;} }
+  #btnTalkLive{white-space:nowrap;}
   #talkCard .err{margin:0 0 10px;}
   .msg{max-width:85%; padding:10px 12px; border-radius:12px; font-size:1rem; line-height:1.6;}
   .msg.me{align-self:flex-end; background:var(--card2); border:1px solid var(--line);}
@@ -540,7 +544,7 @@
   /* Talk role-plays */
   .sceneBar{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:-2px 0 8px;}
   .sceneBar label{margin:0; font-size:.8rem;}
-  .sceneBar select{width:auto; padding:6px 10px; font-size:.88rem;}
+  .sceneBar select{width:auto; max-width:100%; min-width:0; padding:6px 10px; font-size:.88rem;}
   #sceneGoals{margin:0 0 10px; padding:8px 12px 8px 30px; background:var(--card2); border-radius:10px; font-size:.86rem;}
   #sceneGoals li{margin:2px 0; color:var(--muted);}
   #sceneGoals li.done{color:var(--green);}
@@ -857,6 +861,7 @@
           <div class="crGHead"><b lang="ja">教科書</b><span>GENKI, with your tutor</span><span class="grow"></span>
             <label for="crGenkiSel" class="sr">chapter</label><select id="crGenkiSel"></select></div>
           <div class="crGram" id="crGenkiGram"></div>
+          <div class="note" id="crGenkiLog"></div>
           <div class="crGRow"><span class="note" id="crGenkiSt"></span><span class="grow"></span>
             <button class="btn small" data-g="dr">Drill</button><button class="btn small" data-g="rp">Role-play</button><button class="btn small hidden" data-g="live" id="crGenkiLive">🗣 Live</button></div>
         </div>
@@ -1405,7 +1410,7 @@
       <h3 class="tH">Time outside wkjp</h3>
       <div class="tmLog">
         <label for="tmLogType" class="sr">kind</label>
-        <select id="tmLogType"><option value="tutor">Speaking or writing: tutor, chats, diary (output)</option><option value="input">Videos, podcasts, reading (input)</option><option value="srs">Anki or Bunpro (study)</option></select>
+        <select id="tmLogType"><option value="tutor">Tutor or conversation: speaking (output)</option><option value="writeout">Writing: homework, diary (output)</option><option value="input">Videos, podcasts, reading (input)</option><option value="srs">Anki or Bunpro (study)</option></select>
         <label for="tmLogMin" class="sr">minutes</label><input type="number" id="tmLogMin" min="1" max="600" inputmode="numeric" placeholder="min">
         <label for="tmLogDay" class="sr">day</label><select id="tmLogDay"></select>
         <button class="btn small" id="btnTmLog">Add</button>
@@ -1504,7 +1509,7 @@
           <li><b>Vocabulary:</b> WaniKani vocabulary and Anki words, each word once. Guru and up (WaniKani) or mature (Anki, a 21-day interval) counts 1, still learning counts ½.</li>
           <li><b>Kanji:</b> WaniKani kanji, weighted the same way.</li>
           <li><b>Grammar:</b> the Bunpro points you've started (on the Grammar card, the same numbers as Practice → Stories → Grammar from Bunpro), or the grammar in course units and GENKI chapters you've drilled, whichever is more.</li>
-          <li><b>Listening, Speaking, Writing:</b> all-time hours from the practice-time log, including time added on Stats. Listening is Practice, stories and outside input; Speaking is Talk, Speak, word recall, course steps and tutor time; Writing is the Write tab.</li>
+          <li><b>Listening, Speaking, Writing:</b> all-time hours from the practice-time log, including time added on Stats. Listening is Practice, stories and outside input; Speaking is Talk, Speak, word recall, course steps and tutor or conversation time; Writing is the Write tab, the Genki tab (workbook answers, conjugation) and writing added as outside time.</li>
           <li><b>Reading:</b> wkjp doesn't time reading on its own, so it's the average of Vocabulary, Kanji and Grammar.</li>
           <li><b>Held back:</b> a skill you use can't run more than ¾ of a band ahead of the weakest knowledge under it (Listening and Speaking: Vocabulary and Grammar; Writing and Reading: those and Kanji).</li>
         </ul>
@@ -2199,6 +2204,37 @@ function gkHwScore(wb,answers,grading,graded){
   }
   return s;
 }
+// Homework done, shared by every device. A workbook page's graded sheet
+// carries done_at (by hand, or set by a grade with every item answered and ✅);
+// ticks on the lesson card go to genki/hw/<date>-wb-000.json, a page number no
+// homework has, so nginx's existing hw pattern takes it.
+const gkDonePath=date=>`genki/hw/${date}-wb-000.json`;
+const gkHwAllRight=(wb,answers,grading,graded)=>{ const s=gkHwScore(wb,answers||{},grading,graded); return s.ok>0&&!s.fix&&!s.skipped&&!s.ungraded; };
+// when a saved sheet's page was done (ms, 0 if not); sheets saved before done_at
+// existed count as done when they were graded all ✅
+function gkSheetDone(sh,wb){
+  if(!sh) return 0;
+  if("done_at" in sh) return Date.parse(sh.done_at||"")||0;
+  return sh.grading&&gkHwAllRight(wb,sh.answers,sh.grading,sh.answers)?Date.parse(sh.graded_at||"")||1:0;
+}
+// an item's done state: its tick ({done, at} in ms, or null) against its
+// workbook pages ([{gradable, done_at}] with done_at in ms or 0): all gradable
+// pages done makes it done; whichever of the two changed last wins
+function gkHwItemDone(tick,pages){
+  const g=(pages||[]).filter(p=>p&&p.gradable);
+  const auto=g.length&&g.every(p=>+p.done_at>0)?{done:true,at:Math.max(...g.map(p=>+p.done_at))}:{done:false,at:0};
+  if(!tick) return auto.done;
+  return (+tick.at||0)>=auto.at?!!tick.done:auto.done;
+}
+// two copies of the tick file: per item, the later change wins
+function gkDoneMerge(a,b){
+  const out={...((a&&a.items)||{})};
+  for(const [k,v] of Object.entries((b&&b.items)||{})){
+    if(!v||typeof v!=="object") continue;
+    if(!out[k]||(Date.parse(v.at)||0)>(Date.parse(out[k].at)||0)) out[k]={done:!!v.done,at:String(v.at||"")};
+  }
+  return out;
+}
 // Adds up every device's practice-time days. Time synced from base-station
 // (wkjp-time-sync files, ua "auto: …") and time typed into the outside-time
 // form share two kinds, srs and input; for those a day counts the larger of
@@ -2631,11 +2667,12 @@ const LV_SKILLS=[
   {k:"speak",ja:"会話",en:"Speaking",unit:"h of speaking",hrs:true,at:[5,25,80,200,450],on:["vocab","grammar"],
     tip:"Talk, Speak, word recall, a course role-play or a tutor session."},
   {k:"write",ja:"作文",en:"Writing",unit:"h of writing",hrs:true,at:[2,10,40,100,250],on:["vocab","kanji","grammar"],
-    tip:"The Write tab: a few answers or a diary entry a day."},
+    tip:"The Write tab, GENKI homework, or writing outside wkjp (add it on Stats): a few answers or a diary entry a day."},
   {k:"read",ja:"読解",en:"Reading",derived:true,on:["vocab","kanji","grammar"],
     tip:"Reading follows Vocabulary, Kanji and Grammar."},
 ];
-const LV_ACTS={listen:["practice","input"],speak:["talk","speak","recall","course","tutor"],write:["write"]};
+// tutor is speaking (conversation); writing done outside wkjp is writeout, and the Genki tab (workbook answers, conjugation) is writing
+const LV_ACTS={listen:["practice","input"],speak:["talk","speak","recall","course","tutor"],write:["write","genki","writeout"]};
 const lvSkill=k=>LV_SKILLS.find(x=>x.k===k);
 const lvAt=sk=>sk.k==="grammar"?lvGrammarAt():sk.at;
 function lvGrammarAt(){
@@ -5737,14 +5774,14 @@ function pcPause(){ if(PC&&PC.phase!=="done") pcFinish(); }
 // 2 minutes, or the mic is open or audio is playing (hands-free Reviews, Live).
 // Each browser keeps its own file on the wkjp server (stats/time-<id>.json),
 // so devices never overwrite each other; the Stats tab adds them up.
-const TIME_ACT={viewPractice:"practice",viewLessons:"lessons",viewReviews:"reviews",viewSpeak:"speak",viewTalk:"talk",viewWrite:"write",viewDict:"dictionary"};
-const TIME_NAME={reviews:"Reviews",lessons:"Lessons",course:"Course",talk:"Talk",speak:"Pronunciation",recall:"Word recall",write:"Writing",dictionary:"Dictionary",practice:"Practice & stories",
-  tutor:"Speaking & writing (outside)",input:"Input (outside)",srs:"Anki & Bunpro"};
+const TIME_ACT={viewPractice:"practice",viewLessons:"lessons",viewReviews:"reviews",viewSpeak:"speak",viewTalk:"talk",viewWrite:"write",viewGenki:"genki",viewDict:"dictionary"};
+const TIME_NAME={reviews:"Reviews",lessons:"Lessons",course:"Course",talk:"Talk",speak:"Pronunciation",recall:"Word recall",write:"Writing",genki:"GENKI homework & conjugation",dictionary:"Dictionary",practice:"Practice & stories",
+  tutor:"Tutor & conversation (outside)",writeout:"Writing outside (homework, diary)",input:"Input (outside)",srs:"Anki & Bunpro"};
 // what each kind of time is for: output is producing Japanese (speaking, or writing in Talk)
-const TIME_GROUP={talk:"output",speak:"output",recall:"output",write:"output",course:"output",tutor:"output",practice:"input",input:"input",
+const TIME_GROUP={talk:"output",speak:"output",recall:"output",write:"output",genki:"output",course:"output",tutor:"output",writeout:"output",practice:"input",input:"input",
   reviews:"study",lessons:"study",dictionary:"study",srs:"study"};
 const GROUP_NAME={output:"Output",input:"Input",study:"Study"};
-const GROUP_WHAT={output:"Talk, pronunciation, word recall, Writing, course steps, tutor, writing outside",input:"Practice, stories, outside input",study:"reviews, lessons, dictionary, Anki, Bunpro"};
+const GROUP_WHAT={output:"Talk, pronunciation, word recall, Writing, GENKI homework, course steps, tutor, writing outside",input:"Practice, stories, outside input",study:"reviews, lessons, dictionary, Anki, Bunpro"};
 const groupSec=(o,g)=>Object.entries(o||{}).reduce((a,[k,v])=>a+(TIME_GROUP[k]===g?+v||0:0),0);
 const TIME_TICK=15,TIME_IDLE=120000;
 // 話す's mode on viewSpeak: "pron" (pronunciation check) or "recall" (単語 Word recall)
@@ -5931,11 +5968,11 @@ async function renderTime(){
   $("tmBreak").innerHTML=Object.keys(tot).length?Object.keys(GROUP_NAME).map(g=>
     bar("g "+g,GROUP_NAME[g],gTot(g),GROUP_WHAT[g])+
     Object.keys(TIME_NAME).filter(a=>TIME_GROUP[a]===g&&tot[a]).sort((a,b)=>tot[b]-tot[a]).map(a=>bar("a "+g,TIME_NAME[a],tot[a])).join("")).join("")
-    :`<p class="note">Nothing yet this week. Time counts while you use Lessons, Reviews, a course step, Talk, Speak, the dictionary or Practice, plus time you add below.</p>`;
+    :`<p class="note">Nothing yet this week. Time counts while you use Lessons, Reviews, a course step, Talk, Speak, Write, the Genki tab, the dictionary or Practice, plus time you add below.</p>`;
   // what this browser added by hand over the last week
   const logged=Array.from({length:TIME_BACK},(_,n)=>n).flatMap(n=>{ const d=back(n),k=dayKey(d),o=TIMELOG.days[k]||{};
-    return ["tutor","input","srs"].filter(a=>o[a]).map(a=>`<span>${backLabel(n,true)}: ${TIME_NAME[a]} ${fmtDur(o[a])}<button class="x" data-k="${k}" data-a="${a}" title="remove" aria-label="remove">×</button></span>`); });
-  $("tmLogged").innerHTML=logged.length?logged.join(" · "):"Tutor sessions and writing in Japanese count as output; outside videos and podcasts as input. They add to your daily total and streak too.";
+    return ["tutor","writeout","input","srs"].filter(a=>o[a]).map(a=>`<span>${backLabel(n,true)}: ${TIME_NAME[a]} ${fmtDur(o[a])}<button class="x" data-k="${k}" data-a="${a}" title="remove" aria-label="remove">×</button></span>`); });
+  $("tmLogged").innerHTML=logged.length?logged.join(" · "):"Tutor sessions, conversation and writing in Japanese count as output; outside videos and podcasts as input. They add to your daily total and streak too.";
   $("tmNote").textContent=`Counted while a practice tab is in front and you've used it in the last 2 minutes (or the mic or audio is on), in 15-second steps.`+
     (devices>1?` Added up across ${devices} browsers.`:"");
 }
@@ -6363,15 +6400,19 @@ function crPlay(u,live){
 function crGenkiRender(a){
   $("crGenki").classList.toggle("hidden",!GENKI);
   if(!GENKI) return;
-  const sel=$("crGenkiSel"),u=crUnit(S.genkiCh)||GENKI[0],p=a.units[u.id]||{},n=crChapterWords(u).length;
+  const sel=$("crGenkiSel"),u=genkiChapter(),p=a.units[u.id]||{},n=crChapterWords(u).length,f=genkiFollow();
   sel.innerHTML=GENKI.map(c=>`<option value="${c.id}"${c===u?" selected":""}>L${c.lesson} ${esc(c.ja)}  ${esc(c.en)}</option>`).join("");
   $("crGenkiGram").innerHTML=`<span>Grammar:</span>`+u.grammar.map(g=>`<span class="g" lang="ja">${esc(g)}</span>`).join("");
   $("crGenkiSt").textContent=[n?`${plural(n,"word")} from this chapter started in Anki`:"No words from this chapter started in Anki yet",
     p.drBest?`drill best ${Math.round(p.drBest*100)}%`:"",p.rp?"role-play ✓":""].filter(Boolean).join(" · ");
+  // which chapter: the lesson log's, or one picked here until the log moves on
+  $("crGenkiLog").innerHTML=f==="log"?`following your lesson log (L${GK.cur})`:
+    f==="picked"?`picked here; your lesson log is on L${GK.cur} <button class="linkBtn" data-g="follow">follow it</button>`:"";
   $("crGenkiLive").classList.toggle("hidden",!canRecord);
 }
 function crGenkiGo(k){
-  const u=crUnit(S.genkiCh)||(GENKI||[])[0];
+  if(k==="follow"){ delete S.genkiCh; delete S.genkiChAt; saveS(); crRender(); return; }
+  const u=genkiChapter();
   if(!u) return;
   if(k==="dr") crDrStart(u);
   else crPlay(u,k==="live");
@@ -7122,7 +7163,7 @@ const WR_CHECK_SCHEMA={type:"object",additionalProperties:false,required:["verdi
 // what the questions are about: the GENKI chapter or course unit picked elsewhere
 function wrTopic(src){
   if(src==="course"){ const a=crAll(),u=crCurrent(a)||crUnits()[0]; return u?{u,label:`${crLabel(u)}: ${u.ja} (${u.en})`}:null; }
-  const u=crUnit(S.genkiCh)||(GENKI||[])[0];
+  const u=genkiChapter();
   return u?{u,label:`${crLabel(u)}: ${u.ja} (${u.en})`}:null;
 }
 function wrAbout(){
@@ -7341,7 +7382,7 @@ function wrInit(){
 // comes back once at the end. Per-word results stay in this browser.
 let RC=null,rcMicSeq=0,rcLastMissed=[];
 const rcAllWords=()=>(ANKI&&ANKI.study?ANKI.study.working:[]).filter(w=>w.c&&w.m);
-const rcChapter=()=>crUnit(S.genkiCh)||(GENKI||[])[0]||null;
+const rcChapter=()=>genkiChapter();
 function rcPool(){
   const all=rcAllWords();
   if(S.rcFrom!=="ch") return all;
@@ -7551,7 +7592,9 @@ function rcInit(){
 // server serves it under genki/ from outside the site tree; it is never in
 // Git (the repo is public). Without genki/index.json the tab stays hidden.
 let GK=null;
-let GK_DONE=load("wkl_genki_done",{});          // homework marked done here: "date|n|text" → time
+let GK_DONE=load("wkl_genki_done",{});          // homework ticked in this browser before ticks were shared: "date|n|text" → time
+let GK_DS=null;                                   // the shared ticks for the current entry: {date, items: key → {done, at}}
+const GK_SHEETS={};                               // "date-wb-NNN" → the saved sheet (for done_at), null if there's none
 let GK_CJ=load("wkl_genki_conj",{});            // conjugation results: "kana|form" → {s,c}
 const gkPad=(n,w)=>String(n).padStart(w,"0");
 const gkGet=u=>fetch(u,{cache:"no-cache"}).then(r=>r.ok?r.json():null).catch(()=>null);
@@ -7592,6 +7635,8 @@ async function gkLoad(){
   const cur=last&&Array.isArray(last.lessons)&&last.lessons.length?Math.max(...last.lessons.map(Number)):(have.length?Math.max(...have):1);
   GK={index,entries,vocab,cur};
   $("tabGenki").classList.remove("hidden");
+  // the GENKI chapter follows the lesson log
+  if(COURSE||GENKI){ try{ crRender(); wrAbout(); rcAbout(); }catch(e){} }
   gkPoolUI();
   if(!$("viewGenki").classList.contains("hidden")) gkRender();
 }
@@ -7599,6 +7644,22 @@ const gkLessons=()=>GK?Object.keys(GK.vocab).map(Number).sort((a,b)=>a-b):[];
 const gkTitle=n=>{ const l=GK&&GK.index.lessons.find(x=>+x.lesson===n); return l&&l.title?String(l.title):""; };
 // how far the learner has got: the lesson log, else the chapters in genki.json
 const gkReached=()=>GK?GK.cur:Math.max(0,...(GENKI||[]).map(c=>+c.lesson||0));
+// the GENKI chapter for the course card, Write and Recall: one picked by hand
+// wins while the lesson log is still on the lesson it was picked at; otherwise
+// the log's current lesson when genki.json has that chapter, else the pick,
+// else the highest chapter
+function genkiChapter(){
+  if(!GENKI||!GENKI.length) return null;
+  const picked=crUnit(S.genkiCh),cur=GK?GK.cur:0,log=cur?GENKI.find(c=>+c.lesson===cur):null;
+  if(picked&&(!log||+S.genkiChAt===cur)) return picked;
+  return log||picked||GENKI.reduce((a,c)=>+c.lesson>+a.lesson?c:a);
+}
+// "log" when following the lesson log, "picked" when a pick overrides it, "" when there's no log chapter
+function genkiFollow(){
+  const cur=GK?GK.cur:0,log=cur&&GENKI?GENKI.find(c=>+c.lesson===cur):null;
+  if(!log) return "";
+  return genkiChapter()===log?"log":"picked";
+}
 // the original lesson sentences (genki.json) up to the lesson reached
 const gkSentences=(lo,hi)=>GENKI_SENT.filter(s=>s.lesson>=lo&&s.lesson<=hi);
 // "g5" = Genki L5, "gall" = Genki L1 to the current lesson; anything else is WaniKani
@@ -7651,6 +7712,68 @@ $("btnGkVocab").onclick=()=>{
 
 /* current lesson card */
 const gkDoneKey=(e,i,h)=>`${e.date}|${i}|${h.text||""}`;
+// this item's tick: the shared file's, else one made in this browser before ticks were shared
+function gkTick(e,i,h){
+  const k=gkDoneKey(e,i,h),t=GK_DS&&GK_DS.date===e.date&&GK_DS.items[k];
+  if(t) return {done:!!t.done,at:Date.parse(t.at)||0};
+  return GK_DONE[k]?{done:true,at:+GK_DONE[k]||1}:null;
+}
+// its workbook pages that can be typed, with their sheets' done time
+function gkItemPages(e,h){
+  if(h.book!=="wb") return [];
+  return (Array.isArray(h.pages)?h.pages:[]).map(Number).filter(p=>p>0).map(p=>{
+    const wb=GK_WB[p],sh=GK_SHEETS[gkHwKey(e.date,p)];
+    return {gradable:!!(wb&&wb.gradable&&gkHwItems(wb).length),done_at:gkSheetDone(sh,wb)};
+  });
+}
+const gkItemDone=(e,i,h)=>!!h.done||gkHwItemDone(gkTick(e,i,h),gkItemPages(e,h));
+// the shared ticks, and the saved sheets of this entry's workbook pages
+async function gkDoneLoad(){
+  const e=GK&&GK.entries[GK.entries.length-1];
+  if(!e) return;
+  let r=null;
+  try{ r=await fetch(gkDonePath(e.date),{cache:"no-store"}); }catch(x){}
+  if(r&&(r.ok||r.status===404)){
+    const j=r.ok?await r.json().catch(()=>null):null;
+    GK_DS={date:e.date,items:gkDoneMerge(null,j)};
+    // ticks made in this browser before they were shared go up once
+    const old=Object.keys(GK_DONE).filter(k=>k.startsWith(e.date+"|")&&!GK_DS.items[k]);
+    if(old.length){
+      old.forEach(k=>{ GK_DS.items[k]={done:true,at:new Date(+GK_DONE[k]||Date.now()).toISOString()}; });
+      gkDonePut(e.date,{});
+    }
+  }
+  const keys=(e.homework||[]).filter(h=>h.book==="wb").flatMap(h=>(Array.isArray(h.pages)?h.pages:[]).map(Number).filter(p=>p>0))
+    .map(p=>gkHwKey(e.date,p)).filter(k=>GK_HWLIST&&GK_HWLIST.has(k+".json"));
+  await Promise.all(keys.map(k=>gkGet(`genki/hw/${k}.json`).then(j=>{ GK_SHEETS[k]=j&&j.v===1?j:null; })));
+  if(GK) gkRenderLesson();
+}
+// read, merge, write: another device's ticks since the last read are kept; nothing is written if the read fails
+async function gkDonePut(date,change){
+  let base=null;
+  try{
+    const r=await fetch(gkDonePath(date),{cache:"no-store"});
+    if(r.ok) base=await r.json(); else if(r.status!==404) return false;
+  }catch(x){ return false; }
+  const items=gkDoneMerge(base,{items:{...(GK_DS&&GK_DS.date===date?GK_DS.items:{}),...change}});
+  try{
+    const r=await fetch(gkDonePath(date),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({v:1,kind:"done",date,items})});
+    if(!r.ok) return false;
+  }catch(x){ return false; }
+  if(GK_DS&&GK_DS.date===date) GK_DS.items=items;
+  return true;
+}
+async function gkDoneSet(k,done){
+  const date=k.slice(0,10),t={done,at:new Date().toISOString()};
+  if(GK_DS&&GK_DS.date===date) GK_DS.items[k]=t;
+  else GK_DS={date,items:{[k]:t}};
+  // this browser's own record too, for when the server can't be reached
+  if(done) GK_DONE[k]=Date.now(); else delete GK_DONE[k];
+  store("wkl_genki_done",GK_DONE);
+  gkRenderLesson();
+  if(GKH) gkHwMarks();
+  if(!await gkDonePut(date,{[k]:t})) $("gkLessonDate").textContent=`${GK.entries[GK.entries.length-1].date} · tick not saved to the server`;
+}
 function gkRenderLesson(){
   const box=$("gkLesson"),e=GK.entries[GK.entries.length-1];
   if(!e){ $("gkLessonDate").textContent=""; box.innerHTML='<p class="note">No lessons in the log yet.</p>'; return; }
@@ -7659,7 +7782,7 @@ function gkRenderLesson(){
   const head=ls.map(n=>`<b>L${n}</b> ${esc(gkTitle(n))}`).join(" · ");
   const cov=(e.covered||[]).map(c=>`<li>${esc(c)}</li>`).join("");
   const hw=(e.homework||[]).map((h,i)=>{
-    const k=gkDoneKey(e,i,h),done=!!(h.done||GK_DONE[k]);
+    const k=gkDoneKey(e,i,h),done=gkItemDone(e,i,h);
     const book=h.book==="wb"?"wb":"tb",pages=(Array.isArray(h.pages)?h.pages:[]).map(Number).filter(p=>p>0);
     const th=pages.map(p=>{
       const src=`genki/pages/${book}-${gkPad(p,3)}.png`;
@@ -7670,7 +7793,7 @@ function gkRenderLesson(){
     const btn=h.done?"":`<button class="btn small" data-gk-done="${esc(k)}">${done?"↺ Not done":"✓ Mark done"}</button>`;
     return `<li class="${done?"done":""}"><div class="gkHwTop"><span class="gkHwText grow">${esc(h.text||"")}</span>${btn}</div>${th?`<div class="gkThumbs">${th}</div>`:""}</li>`;
   }).join("");
-  const open=(e.homework||[]).filter((h,i)=>!(h.done||GK_DONE[gkDoneKey(e,i,h)])).length;
+  const open=(e.homework||[]).filter((h,i)=>!gkItemDone(e,i,h)).length;
   box.innerHTML=`<div>${head}</div>${cov?`<ul class="gkCovered">${cov}</ul>`:""}`+
     `<h3 style="margin:8px 0 4px;">Homework <span class="note">${(e.homework||[]).length?`${open} open`:"none"}</span></h3>`+
     (hw?`<ul class="gkHw">${hw}</ul>`:"")+(e.notes?`<p class="note">${esc(e.notes)}</p>`:"");
@@ -7680,10 +7803,8 @@ $("gkLesson").addEventListener("click",ev=>{
   if(hw){ const [i,p]=hw.dataset.gkHw.split("|").map(Number); gkHwOpen(i,p); return; }
   const d=ev.target.closest("[data-gk-done]");
   if(d){
-    const k=d.dataset.gkDone;
-    if(GK_DONE[k]) delete GK_DONE[k]; else GK_DONE[k]=Date.now();
-    store("wkl_genki_done",GK_DONE);
-    gkRenderLesson();
+    const k=d.dataset.gkDone,[ , i]=k.split("|"),e=GK.entries[GK.entries.length-1];
+    gkDoneSet(k,!gkItemDone(e,+i,(e.homework||[])[+i]||{}));
     return;
   }
   const p=ev.target.closest("[data-gk-page]");
@@ -7719,6 +7840,7 @@ async function gkHwListLoad(){
     GK_HWLIST=new Set(r.ok?(await r.json()).map(f=>f&&f.name).filter(Boolean):[]);
   }catch(e){ GK_HWLIST=GK_HWLIST||new Set(); }
   if(GK) gkRenderLesson();
+  gkDoneLoad();
 }
 const gkHwKey=(date,p)=>`${date}-wb-${gkPad(p,3)}`;
 // under a workbook page's thumbnail: Answer, or why there's nothing to type
@@ -7731,18 +7853,21 @@ function gkHwCtl(e,i,p){
   const key=gkHwKey(e.date,p),d=GK_HWD[key];
   const sc=d&&d.grading?gkHwScore(wb,d.answers||{},d.grading,d.graded):null;
   const saved=GK_HWLIST&&GK_HWLIST.has(key+".json");
+  const pd=gkSheetDone(GK_SHEETS[key],wb);
   return `<button class="btn small" data-gk-hw="${i}|${p}">${saved||sc?"✓ ":"✎ "}Answer</button>`+
-    (sc?`<span class="note">✅ ${sc.ok} / ${sc.ok+sc.fix}</span>`:saved?`<span class="note">graded</span>`:"");
+    (sc?`<span class="note">✅ ${sc.ok} / ${sc.ok+sc.fix}${pd?" · done":""}</span>`:saved?`<span class="note">graded${pd?" · done":""}</span>`:"");
 }
 function gkHwPersist(H=GKH){
   if(!H) return;
   GK_HWD[H.key]={answers:H.answers,grading:H.grading,graded:H.graded,graded_at:H.graded_at,model:H.model,
-    at:Date.now(),dirty:H.dirty,nb:H.nb};
+    at:Date.now(),dirty:H.dirty,nb:H.nb,done_at:H.done_at||null,done_by:H.done_by||null};
   store("wkl_genki_hw",GK_HWD);
 }
 function gkHwAdopt(src,dirty){
   Object.assign(GKH,{answers:{...(src.answers||{})},grading:src.grading||null,graded:src.graded||(src.grading?{...(src.answers||{})}:null),
-    graded_at:src.graded_at||null,model:src.model||null,dirty:!!dirty,nb:src.nb||null});
+    graded_at:src.graded_at||null,model:src.model||null,dirty:!!dirty,nb:src.nb||null,done_at:src.done_at||null,done_by:src.done_by||null});
+  // a sheet saved before done_at existed: done if it was graded all ✅
+  if(!("done_at" in src)&&gkSheetDone(src,GKH.wb)) Object.assign(GKH,{done_at:src.graded_at||null,done_by:"auto"});
 }
 async function gkHwOpen(hi,p){
   const e=GK.entries[GK.entries.length-1],wb=GK_WB[p];
@@ -7764,7 +7889,10 @@ async function gkHwOpen(hi,p){
     if(r.ok) saved=await r.json(); else if(r.status!==404) err=true;
   }catch(x){ err=true; }
   if(GKH.key!==key) return;
+  if(saved&&saved.v===1) GK_SHEETS[key]=saved;
   if(saved&&saved.v===1&&saved.answers){
+    // done is shared: the saved sheet's wins over this browser's copy
+    if(d&&d.dirty){ GKH.done_at=saved.done_at||null; GKH.done_by=saved.done_by||null; }
     const t=Date.parse(saved.graded_at||"")||0;
     if(!d||!d.dirty||t>(d.at||0)){ gkHwAdopt(saved,false); gkHwPersist(); gkHwRender(); gkHwStatus(`Saved answers from ${gkHwWhen(saved.graded_at)}.`); }
     else gkHwStatus(`Your edits here are newer than the saved sheet (${gkHwWhen(saved.graded_at)}); grade to save them.`);
@@ -7806,12 +7934,12 @@ function gkHwMarks(){
   const btn=$("btnGkHwGrade");
   btn.disabled=H.busy;
   btn.textContent=H.busy?"Grading…":H.grading?"Re-grade":"Grade";
-  // offer ticking the homework item once the page is graded
-  const k=gkDoneKey(H.e,H.hi,H.h),done=!!(H.h.done||GK_DONE[k]);
-  $("btnGkHwDone").classList.toggle("hidden",!H.grading||!!H.h.done||!H.h.text);
-  $("btnGkHwDone").textContent=done?"✓ Homework done":"Mark homework done";
-  $("btnGkHwDone").title=`“${H.h.text}” on the lesson card`;
-  $("btnGkHwDone").disabled=done;
+  // this page done or not, saved in the sheet so every device sees it; the
+  // homework item is done once all its typed pages are
+  $("btnGkHwDone").classList.toggle("hidden",!H.grading||!!H.h.done);
+  $("btnGkHwDone").textContent=H.done_at?"✓ Page done · undo":"Mark page done";
+  $("btnGkHwDone").title=H.done_at?`done ${gkHwWhen(H.done_at)}${H.done_by==="auto"?" (every answer ✅)":""}; click to undo`:"mark this page done on every device";
+  $("btnGkHwDone").disabled=H.busy;
   // ✏️ items into the mistake notebook, once per grading
   const fixes=gkHwFixes();
   $("btnGkHwNb").classList.toggle("hidden",!fixes.length);
@@ -7875,6 +8003,11 @@ async function gkHwGrade(){
     const r=await claudeChat(GK_HW_MODEL,system,[{role:"user",content:user}],GK_HW_SCHEMA,"medium",
       t=>{ if(GKH===H) gkHwStatus(`Grading ${plural(n,"answer")}… ${(t.match(/"why"/g)||[]).length} done`); },8000);
     Object.assign(H,{grading:gkHwParse(r.out,H.wb,answers),graded:answers,graded_at:new Date().toISOString(),model:r.model||GK_HW_MODEL,dirty:true});
+    // every item answered and ✅: the page is done; a re-grade with fixes undoes only a done set this way
+    const all=gkHwAllRight(H.wb,answers,H.grading,answers);
+    if(all) Object.assign(H,{done_at:H.graded_at,done_by:"auto"});
+    else if(H.done_by==="auto") Object.assign(H,{done_at:null,done_by:null});
+    H.autoDone=all;
     H.busy=false;
     gkHwPersist(H);
     if(GKH!==H) return;
@@ -7890,10 +8023,11 @@ async function gkHwGrade(){
       `Couldn't grade: ${x.message||x}. Your answers are kept here.`);
   }
 }
-async function gkHwSave(){
+async function gkHwSave(msg){
   const H=GKH;
   if(!H||!H.grading) return;
-  const body={v:1,date:H.e.date,page:H.p,lesson:H.wb.lesson,worksheet:H.wb.worksheet,answers:H.graded,grading:H.grading,graded_at:H.graded_at,model:H.model};
+  const body={v:1,date:H.e.date,page:H.p,lesson:H.wb.lesson,worksheet:H.wb.worksheet,answers:H.graded,grading:H.grading,graded_at:H.graded_at,model:H.model,
+    done_at:H.done_at||null,done_by:H.done_by||null};
   let ok=false;
   try{
     const r=await fetch(gkHwPath(H.e.date,H.p),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
@@ -7904,20 +8038,22 @@ async function gkHwSave(){
     H.dirty=gkHwItems(H.wb).some(x=>String(H.answers[x.id]||"")!==String(H.graded[x.id]||""));
     gkHwPersist(H);
     (GK_HWLIST||(GK_HWLIST=new Set())).add(H.key+".json");
+    GK_SHEETS[H.key]=body;
     gkRenderLesson();
   }
   if(GKH!==H) return;
   $("btnGkHwSave").classList.toggle("hidden",ok);
-  gkHwStatus(ok?`Graded and saved (${gkHwWhen(H.graded_at)}).`:"Graded, but not saved to the server; your answers are kept here.");
+  gkHwStatus(ok&&msg?msg:ok?`Graded and saved (${gkHwWhen(H.graded_at)}).${H.autoDone?" Every answer ✅: page marked done.":""}`:"Graded, but not saved to the server; your answers are kept here.");
+  H.autoDone=false;
 }
 $("btnGkHwGrade").onclick=gkHwGrade;
-$("btnGkHwSave").onclick=gkHwSave;
-$("btnGkHwDone").onclick=()=>{
+$("btnGkHwSave").onclick=()=>gkHwSave();
+$("btnGkHwDone").onclick=async()=>{
   const H=GKH;
-  if(!H) return;
-  GK_DONE[gkDoneKey(H.e,H.hi,H.h)]=Date.now();
-  store("wkl_genki_done",GK_DONE);
-  gkRenderLesson(); gkHwMarks();
+  if(!H||!H.grading) return;
+  if(H.done_at) Object.assign(H,{done_at:null,done_by:null}); else Object.assign(H,{done_at:new Date().toISOString(),done_by:"you"});
+  gkHwPersist(H); gkHwMarks();
+  await gkHwSave(H.done_at?"Page marked done on every device.":"Page no longer marked done.");
 };
 $("btnGkHwNb").onclick=()=>{
   const H=GKH;
@@ -8425,7 +8561,13 @@ $("btnTalkHint").onclick=talkHint;
 document.addEventListener("keydown",crKey);
 $("crSteps").onclick=e=>{ const b=e.target.closest("[data-cr]"); if(b) crGo(b.dataset.cr); };
 $("crGenki").onclick=e=>{ const b=e.target.closest("[data-g]"); if(b) crGenkiGo(b.dataset.g); };
-$("crGenkiSel").onchange=e=>{ S.genkiCh=e.target.value; saveS(); crRender(); };
+$("crGenkiSel").onchange=e=>{
+  // picking the lesson log's own chapter goes back to following the log
+  const c=crUnit(e.target.value),cur=GK?GK.cur:0;
+  if(c&&cur&&+c.lesson===cur&&GENKI.some(x=>+x.lesson===cur)){ delete S.genkiCh; delete S.genkiChAt; }
+  else{ S.genkiCh=e.target.value; S.genkiChAt=cur; }
+  saveS(); crRender(); if(typeof wrAbout==="function") wrAbout(); if(typeof rcAbout==="function") rcAbout();
+};
 $("crSel").onchange=e=>{ CP.cur=e.target.value; CP.curAt=Date.now(); cpStore(); crRender(); };
 $("btnCrStop").onclick=crClose;
 $("btnCrMeSave").onclick=()=>{
