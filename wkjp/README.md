@@ -370,7 +370,22 @@ recordings (`rec`). The Anthropic key
     in turn); and the Anki deck's progress.
   - **Goal:** today's practice minutes (every browser added up) against a
     daily goal (15–90 min, default 30, `S.dailyGoal`), plus the streak.
-  - **Next:** one button for the most useful thing to do: reviews if any
+  - **GENKI first:** with the lesson log loaded, Today leads with two rows.
+    - **教科書:** "L6 homework: 5 of 10 done · next: …". Open goes to the next
+      open item: its first typed workbook page that isn't done (the answer
+      sheet opens), else the lesson card.
+    - **話す Speak L6 (10 min):** today's speaking minutes (Talk, Speak,
+      Recall and course time, which includes GENKI drills and role-plays)
+      against 10, with three steps for the lesson: **活用 aloud** (the Genki
+      tab's conjugation drill with "answer by voice" on), **Drill** (the
+      chapter's speaking drill) and **🗣 Role-play** (the chapter's scene in
+      Live). A step started from Today is ticked for the day, in this
+      browser (`S.tdSpeak`).
+    - **Next** then puts open homework first and the speak block second,
+      ahead of reviews. The course row moves below the notebook, and the
+      course card folds its unit away ("Show course unit ▸", `S.crOpen`).
+      The card's 教科書 row stays. Without the lesson log, Today is as before.
+  - **Next:** without GENKI, one button for the most useful thing to do: reviews if any
     are due, then the course's next step until it has had 5 minutes today,
     then lessons, the notebook, the course, and last today's scene
     ("Connect WaniKani" without a token). The row buttons go to the same places:
@@ -478,6 +493,16 @@ recordings (`rec`). The Anthropic key
     exceptions (行く, ある, する, 来る) and いい / きれい / きらい come up more,
     and so do missed ones (`wkl_genki_conj`). Tests:
     `node wkjp/tools/conjugation-test.mjs`.
+    - **By voice:** 🎤 Say it (or space outside the box) records one answer
+      the way Recall does: the mic detector with a short 0.9 s end, then
+      Whisper and ReazonSpeech side by side (`sayOnce`). The closer hearing
+      is judged against the form's kana and text (`sayBest`, `crMatch`), and
+      ≥ 0.8 is right. A miss says what was heard and can be said again. Show
+      gives up, and only a first-try answer counts as right in the stats.
+      "Answer by voice" (`S.gkCjVoice`) opens the mic for every new word,
+      and leaving the tab closes it. Each spoken answer adds to the day's
+      sentences said and to the mic's voice seconds; the minutes count as
+      Genki tab time.
   - **Lesson vocab:** "Genki L1"… as a pool in Practice's quiz (on the tab, or
     "Words from" on Practice's session card), with all three question styles;
     dictation checks the kana.
@@ -654,6 +679,12 @@ recordings (`rec`). The Anthropic key
   - **Drill:** flashcards, up to 20, most-missed first. Space shows the
     answer (and plays it); 1 is "again", which brings it back at the end,
     and 2 is "got it". × removes one from the list.
+    - **Fixes said aloud:** a correction (Talk, course or workbook ✏️) asks
+      for the corrected sentence spoken: 🎤 or space listens, and the
+      hearing is checked against the fix and its VOICEVOX reading, Recall's
+      way (≥ 0.8). A match shows the answer with "✓ That's it"; a miss says
+      what was heard. S (or Show) still shows it. Each try adds to the
+      sentences said.
   - **Storage:** like the practice-time log, one file per browser,
     `/opt/wkjp/notebook/nb-<id>.json` (nginx `/notebook/`, GET and PUT for
     that name pattern, plus a listing), saved 3 s after a change and when

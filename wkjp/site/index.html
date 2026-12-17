@@ -504,6 +504,9 @@
   .crHead{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:4px;}
   .crHead h2{margin:0; flex:1; font-size:.95rem; color:var(--muted); font-weight:700;}
   .crHead select{width:auto; max-width:100%; padding:5px 10px; font-size:.84rem;}
+  /* while GENKI is the spine the course unit folds away; its 教科書 row stays */
+  #crCard.quiet #crSel,#crCard.quiet .crTitle,#crCard.quiet #crPace,#crCard.quiet #crCan,#crCard.quiet #crGram,#crCard.quiet #crSteps{display:none;}
+  .tdRow .acts .btn.done{opacity:.7;}
   .crTitle{display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin:8px 0 2px;}
   .crTitle .ja{font-family:var(--mincho); font-size:1.7rem; font-weight:700; line-height:1.3;}
   .crTitle .en{color:var(--muted); font-size:.95rem;}
@@ -907,7 +910,7 @@
 
     <section class="card hidden" id="crCard">
       <div id="crView">
-        <div class="crHead"><h2 id="crHeadTxt">講座 Course</h2>
+        <div class="crHead"><h2 id="crHeadTxt">講座 Course</h2><button class="btn small hidden" id="btnCrQuiet" aria-expanded="false"></button>
           <label for="crSel" class="sr">unit</label><select id="crSel"></select></div>
         <div class="crTitle"><span class="ja" lang="ja" id="crJa"></span><span class="en" id="crEn"></span></div>
         <div class="crPace" id="crPace"></div>
@@ -1164,7 +1167,7 @@
     </section>
 
     <section class="card" id="gkCjCard">
-      <div class="gkHead"><h2><span lang="ja">活用</span> Conjugation</h2><span class="note">see the dictionary form, type the form asked for</span></div>
+      <div class="gkHead"><h2><span lang="ja">活用</span> Conjugation</h2><span class="note">see the dictionary form, say or type the form asked for</span></div>
       <div class="gkCjOpts">
         <div><label for="gkCjForm">Form</label><select id="gkCjForm">
           <option value="verbs">Verbs: all four</option><option value="masu">ます</option><option value="te">て</option><option value="ta">た</option><option value="nai">ない</option>
@@ -1179,8 +1182,12 @@
       <div id="gkCjKana" class="note" style="text-align:center;"></div>
       <div class="actionRow">
         <button class="btn small" id="btnGkCjPlay" title="hear the word (after checking: the right form)">🔊</button><button class="btn small" id="btnGkCjSlow" title="the same, slowly">🐢</button>
+        <button class="btn hidden" id="btnGkCjMic" title="say the form (space when the box isn't focused)">🎤 Say it</button>
         <button class="btn" id="btnGkCjSkip">Show (esc)</button><button class="btn primary" id="btnGkCjGo">Check</button>
       </div>
+      <div class="gkCjVoice hidden" id="gkCjVoiceRow"><label><input type="checkbox" id="chkGkCjVoice"> Answer by voice: the mic opens for each word</label></div>
+      <div id="gkCjLevel" class="hidden" style="height:6px;border-radius:3px;background:var(--card2);overflow:hidden;margin-top:6px;"><div id="gkCjLevelFill" style="height:100%;width:0;background:var(--accent);"></div></div>
+      <div id="gkCjMsg" class="note" style="text-align:center;min-height:1.3em;"></div>
       <div id="gkCjRes"></div>
     </section>
 
@@ -5957,7 +5964,7 @@ function dayLabel(k,cap){
 }
 async function timeManualRead(){
   const r=await fetch(`stats/time-${TIME_MANUAL_ID}.json`,{cache:"no-store"});
-  if(r.status===404) return {entries:[]};
+  if(r.status===404){ await r.text().catch(()=>""); return {entries:[]}; }
   if(!r.ok) throw new Error(`the server answered ${r.status}`);
   const j=await r.json();
   return {entries:timeManualClean(j&&j.entries)};
@@ -6327,7 +6334,8 @@ function nbCard(){
   d.shown=false;
   $("nbProg").textContent=`${d.i+1} of ${d.q.length} · ${nbWho(e)}${e.n>1?`, missed ${e.n}×`:""}`;
   if(e.k==="talk"){
-    $("nbFront").innerHTML=`<div class="said" lang="ja">${esc(e.said)}</div><div class="ask">What should it be?</div>`;
+    $("nbFront").innerHTML=`<div class="said" lang="ja">${esc(e.said)}</div><div class="ask">What should it be?${canRecord?" Say the corrected sentence.":""}</div>`+
+      (canRecord?`<div id="nbLevel" class="hidden" style="height:6px;border-radius:3px;background:var(--card2);overflow:hidden;margin-top:8px;"><div id="nbLevelFill" style="height:100%;width:0;background:var(--accent);"></div></div><div class="note" id="nbMsg" style="min-height:1.3em;"></div>`:"");
     $("nbBack").innerHTML=`<div class="ans" lang="ja">${esc(e.fix)}</div>${e.note?`<div class="why">${esc(e.note)}</div>`:""}`;
   }else{
     $("nbFront").innerHTML=`<div id="nbItem"></div><div class="ask">${e.q==="meaning"?"Meaning?":"Reading?"}${e.yours?` <span class="note">(you said ${esc(e.yours)})</span>`:""}</div>`;
@@ -6337,9 +6345,35 @@ function nbCard(){
       (e.q==="meaning"?"":`<div class="why">${esc(e.pm)}</div>`);
   }
   $("nbBack").classList.add("hidden");
-  $("nbActions").innerHTML=`<button class="btn" id="btnNbStop">Stop</button><button class="btn primary" id="btnNbShow">Show ▸</button>`;
+  // a fix (Talk, course, workbook): say the corrected sentence and have it checked, Recall's way
+  const say=e.k==="talk"&&canRecord;
+  $("nbActions").innerHTML=`<button class="btn" id="btnNbStop">Stop</button>`+
+    (say?`<button class="btn" id="btnNbShow">Show (s)</button><button class="btn primary" id="btnNbMic">🎤 Say it (space)</button>`:`<button class="btn primary" id="btnNbShow">Show ▸</button>`);
   $("btnNbStop").onclick=nbDrillEnd;
   $("btnNbShow").onclick=nbShow;
+  if(say) $("btnNbMic").onclick=nbListen;
+}
+let nbMicSeq=0,NB_LISTEN=false,NB_STOP=false;
+function nbMsg(t,cls){ const m=$("nbMsg"); if(m){ m.textContent=t||""; m.className="note"+(cls?" "+cls:""); } }
+function nbMicUI(){ NB_LISTEN=false; const l=$("nbLevel"); if(l) l.classList.add("hidden"); const b=$("btnNbMic"); if(b) b.textContent="🎤 Say it (space)"; }
+function nbMicStop(){ nbMicSeq++; nbMicUI(); }
+async function nbListen(){
+  const d=NBD,e=d&&d.q[d.i];
+  if(!e||e.k!=="talk"||d.shown||!canRecord) return;
+  if(NB_LISTEN){ NB_STOP=true; return; }
+  stopAudio(); unlockAudio();
+  const my=++nbMicSeq,at=d.i,alive=()=>NBD===d&&d.i===at&&!d.shown&&nbMicSeq===my;
+  NB_LISTEN=true; NB_STOP=false; $("nbLevel").classList.remove("hidden"); $("btnNbMic").textContent="⏹ Done";
+  // the fix's reading, so kana from ReazonSpeech matches a fix written in kanji
+  const kana=e.fixKana||(e.fixKana=hasKanji(e.fix)?await vvKana(e.fix):e.fix);
+  const heard=await sayOnce(alive,{fill:$("nbLevelFill"),stopNow:()=>NB_STOP,msg:nbMsg});
+  if(nbMicSeq===my) nbMicUI();
+  if(!heard||!alive()||!heard.length) return;
+  const {best,said}=await sayBest(heard,[{kana:kana||e.fix,ja:e.fix}]);
+  if(!alive()) return;
+  outLog("said",1);
+  if(best>=0.8){ d.spoke=said; nbShow(); return; }
+  nbMsg(`${best>=0.55?"≈ Close":"✗ Not quite"}: heard ${said}. Say it again, or Show (s).`,best>=0.55?"":"bad");
 }
 function nbSay(){
   const e=NBD&&NBD.q[NBD.i];
@@ -6349,7 +6383,10 @@ function nbSay(){
 function nbShow(){
   if(!NBD||NBD.shown) return;
   NBD.shown=true;
+  nbMicStop();
+  const said=NBD.spoke; NBD.spoke="";
   $("nbBack").classList.remove("hidden");
+  if(said) $("nbBack").insertAdjacentHTML("afterbegin",`<div class="good" style="margin-bottom:4px;">✓ That's it: heard <span lang="ja">${esc(said)}</span></div>`);
   $("nbActions").innerHTML=`<button class="btn small" id="btnNbSay" title="hear it (p)">🔊</button><button class="btn" id="btnNbAgain">Again (1)</button><button class="btn primary" id="btnNbGot">Got it (2)</button>`;
   $("btnNbSay").onclick=nbSay;
   $("btnNbAgain").onclick=()=>nbGrade(false);
@@ -6368,6 +6405,7 @@ function nbGrade(ok){
 function nbDrillEnd(){
   if(!NBD) return;
   const d=NBD; NBD=null;
+  nbMicStop(); micClose();
   stopAudio();
   $("nbDrill").classList.add("hidden"); $("btnNbDrill").classList.remove("hidden");
   nbRender().then(()=>{ if(d.got||d.again) $("nbSummary").textContent=`Drill done: ${d.got} got it, ${d.again} again. `+$("nbSummary").textContent; });
@@ -6393,7 +6431,7 @@ async function renderToday(){
   $("tdDate").textContent=new Date().toLocaleDateString([],{weekday:"long",month:"long",day:"numeric"});
   const goal=+S.dailyGoal||30;
   $("tdGoalSel").value=String(goal);
-  const [sum,nb,tm]=await Promise.all([tdSummary(),nbLoadAll().catch(()=>null),timeAll().catch(()=>null),ankiLoad(),crRefresh().catch(()=>null)]);
+  const [sum,nb,tm,gs]=await Promise.all([tdSummary(),nbLoadAll().catch(()=>null),timeAll().catch(()=>null),gkStatus().catch(()=>null),ankiLoad(),crRefresh().catch(()=>null)]);
   if(my!==tdSeq) return;
   const today=tm?Math.round(sumDay(tm.days[dayKey()])/60):0,streak=tm?timeStreak(tm.days):0;
   $("tdStreak").textContent=streak?`${streak}-day streak`:"";
@@ -6409,6 +6447,16 @@ async function renderToday(){
   const rv=sum?((sum.reviews[0]||{}).subject_ids||[]).length:0,ls=sum?((sum.lessons[0]||{}).subject_ids||[]).length:0;
   const nbn=nb?nbOpen(nb).length:0,sc=sceneOfDay();
   const rows=[];
+  // GENKI first: the lesson's open homework, then 10 minutes of speaking it
+  const gch=GENKI&&GK?GENKI.find(c=>+c.lesson===GK.cur):null,spk=tdSpeakMin(tm),spkDone=spk>=TD_SPEAK_MIN;
+  const nextHw=gs&&gs.open[0];
+  if(gs&&gs.items.length) rows.push(["教科書",`<b>L${GK.cur} homework</b>: ${gs.items.length-gs.open.length} of ${gs.items.length} done`+
+    (nextHw?` · next: ${esc(nextHw.h.text||"")}`:" ✓"),nextHw?`<button class="btn small" data-go="hw:${nextHw.i}">Open</button>`:`<button class="btn small" data-go="genki">Genki</button>`]);
+  if(gch){
+    const st=tdSpeakSteps();
+    rows.push(["話す",`<b>Speak L${gch.lesson}</b> (${TD_SPEAK_MIN} min): ${spkDone?`${spk} min today ✓`:`${spk} of ${TD_SPEAK_MIN} min today`}. Say this lesson's grammar aloud`,
+      TD_SPEAK.map(([k,t])=>`<button class="btn small${st[k]?" done":""}" data-go="spk:${k}" title="${esc(TD_SPEAK_WHAT[k])}">${st[k]?"✓ ":""}${t}</button>`).join("")]);
+  }
   if(!TOKEN) rows.push(["復習","<b>Connect WaniKani</b> to see your reviews and lessons.",`<button class="btn small" data-go="setup">Connect</button>`]);
   else{
     rows.push(["復習",rv?`<b>${plural(rv,"review")}</b> due now`:`No reviews due${sum&&sum.next_reviews_at?`; next ${esc(tdWhen(sum.next_reviews_at))}`:""}`,
@@ -6416,10 +6464,13 @@ async function renderToday(){
     rows.push(["学習",ls?`<b>${plural(ls,"new item")}</b> to learn`:"No new lessons waiting",ls?`<button class="btn small" data-go="lessons">Learn</button>`:""]);
   }
   const ca=COURSE?crAll():null,cu=ca&&crCurrent(ca),cs=cu&&crNext(ca,cu);
-  if(cu) rows.push(["講座",`Unit ${crNum(cu)}: <b lang="ja">${esc(cu.ja)}</b> ${esc(cu.en)}. `+(cs?`Next: ${CR_STEP[cs]}`:"All three steps done ✓"),
+  const crRows=[];
+  if(cu) crRows.push(["講座",`Unit ${crNum(cu)}: <b lang="ja">${esc(cu.ja)}</b> ${esc(cu.en)}. `+(cs?`Next: ${CR_STEP[cs]}`:"All three steps done ✓"),
     cs?`<button class="btn small" data-go="course:${cs}">${cs==="rp"?"Play":"Start"}</button>`:""]);
-  else if(ca) rows.push(["講座","<b>Course complete.</b> Replay any unit below, or keep talking in Talk.",""]);
+  else if(ca) crRows.push(["講座","<b>Course complete.</b> Replay any unit below, or keep talking in Talk.",""]);
+  if(!gch) rows.push(...crRows);
   rows.push(["ノート",nbn?`<b>${plural(nbn,"mistake")}</b> in your notebook`:"Mistake notebook is clear",nbn?`<button class="btn small" data-go="drill">Drill</button>`:""]);
+  if(gch) rows.push(...crRows);
   rows.push(["会話",`Scene of the day: <b lang="ja">${esc(sc.ja)}</b> ${esc(sc.en)}`,
     `<button class="btn small" data-go="scene">Play</button>`+(canRecord?`<button class="btn small" data-go="live">🗣 Live</button>`:"")]);
   if(ANKI) rows.push(["Anki",`<b>${esc(ANKI.deck)}</b>: ${ANKI.words.length}${ANKI.total?` of ${ANKI.total}`:""} words started`+
@@ -6429,8 +6480,11 @@ async function renderToday(){
   // the next thing to do
   const nx=$("btnTdNext");
   // the course right after reviews until it's had 5 minutes today, after lessons and the notebook once it has
-  const course=cs?["course:"+cs,`${CR_STEP[cs]}: ${cu.ja} ▸`]:null,courseFirst=course&&(tm?(tm.days[dayKey()]||{}).course||0:0)<300;
-  const [go,label]=!TOKEN?["setup","Connect WaniKani ▸"]:rv?["reviews",`Start ${plural(rv,"review")} ▸`]:courseFirst?course
+  const course=cs?["course:"+cs,`${CR_STEP[cs]}: ${cu.ja} ▸`]:null,courseFirst=!gch&&course&&(tm?(tm.days[dayKey()]||{}).course||0:0)<300;
+  const st=tdSpeakSteps(),spNext=gch&&!spkDone?(TD_SPEAK.find(([k])=>!st[k])||TD_SPEAK[TD_SPEAK.length-1]):null;
+  const [go,label]=nextHw?["hw:"+nextHw.i,`Homework: ${nextHw.h.text||"next item"} ▸`]
+    :spNext?["spk:"+spNext[0],`Speak L${gch.lesson}: ${TD_SPEAK_WHAT[spNext[0]]} ▸`]
+    :!TOKEN?["setup","Connect WaniKani ▸"]:rv?["reviews",`Start ${plural(rv,"review")} ▸`]:courseFirst?course
     :ls?["lessons",`Learn ${plural(ls,"new item")} ▸`]:nbn?["drill",`Drill ${plural(nbn,"mistake")} ▸`]:course||["scene",`Play today's scene: ${sc.ja} ▸`];
   nx.dataset.go=go; nx.textContent=label; nx.disabled=false;
 }
@@ -6442,7 +6496,30 @@ function tdPressWhenReady(id,ms=8000){
     else if(Date.now()-t0>ms) clearInterval(t);
   },150);
 }
+// the speak block: 10 minutes of speaking (Talk, Speak, Recall, course and
+// GENKI drills, role-plays) a day, in three steps for the current lesson
+const TD_SPEAK_MIN=10;
+const TD_SPEAK=[["cj","活用 aloud"],["dr","Drill"],["rp",canRecord?"🗣 Role-play":"Role-play"]];
+const TD_SPEAK_WHAT={cj:"conjugate the lesson's words aloud",dr:"the lesson's speaking drill",rp:"the lesson's role-play"+(canRecord?" in Live":"")};
+const tdSpeakMin=tm=>{ const o=tm&&tm.days[dayKey()]||{}; return Math.round(["talk","speak","recall","course"].reduce((a,k)=>a+(o[k]||0),0)/60); };
+// steps started from Today, today (this browser)
+function tdSpeakSteps(){ const v=S.tdSpeak; return v&&v.day===dayKey()?v.steps||{}:{}; }
+function tdSpeakGo(k){
+  S.tdSpeak={day:dayKey(),steps:{...tdSpeakSteps(),[k]:1}}; saveS();
+  if(k==="cj"){
+    $("tabGenki").click();
+    if(canRecord&&!S.gkCjVoice){ S.gkCjVoice=true; saveS(); $("chkGkCjVoice").checked=true; }
+    $("gkCjCard").scrollIntoView({block:"start"});
+    unlockAudio();
+    if(!GKC||GKC.phase!=="q") gkCjNext(); else if(!GKC_LISTEN) gkCjListen();
+    return;
+  }
+  crGenkiGo(k==="rp"?(canRecord?"live":"rp"):"dr");
+}
 function tdGo(go){
+  if(go.startsWith("hw:")){ gkHwGo(+go.slice(3)); return; }
+  if(go.startsWith("spk:")){ tdSpeakGo(go.slice(4)); return; }
+  if(go==="genki"){ $("tabGenki").click(); return; }
   if(go.startsWith("course:")){ crGo(go.slice(7)); return; }
   if(go==="setup"){ $("tabPractice").click(); show("setupCard"); return; }
   if(go==="reviews"){ $("tabReviews").click(); tdPressWhenReady("btnRvStart"); return; }
@@ -6584,6 +6661,12 @@ function crRender(){
   if(!COURSE){ card.classList.add("hidden"); return; }
   card.classList.remove("hidden");
   if(CRS) return;
+  // GENKI with a lesson log leads; the course unit folds away unless opened
+  const quiet=!!(GK&&GENKI&&GENKI.some(c=>+c.lesson===GK.cur))&&!S.crOpen;
+  card.classList.toggle("quiet",quiet);
+  $("btnCrQuiet").classList.toggle("hidden",!(GK&&GENKI&&GENKI.some(c=>+c.lesson===GK.cur)));
+  $("btnCrQuiet").textContent=quiet?"Show course unit ▸":"Fold the course ▴";
+  $("btnCrQuiet").setAttribute("aria-expanded",String(!quiet));
   const a=crAll(),units=crUnits(),N=units.length,doneN=units.filter(x=>crDone(a,x)).length;
   const u=crCurrent(a)||units[N-1],n=crNum(u),p=a.units[u.id]||{},nx=crNext(a,u);
   $("crSel").innerHTML=units.map((x,i)=>`<option value="${x.id}"${x===u?" selected":""}>${crDone(a,x)?"✓ ":""}${i+1}. ${esc(x.ja)}  ${esc(x.en)}</option>`).join("");
@@ -7726,6 +7809,31 @@ async function rcListen(){
   rcMsg("");
   rcAnswer(heard);
 }
+// one spoken answer, for the conjugation drill and the notebook's fixes:
+// Recall's path (the mic detector, then Whisper and ReazonSpeech side by side).
+// Resolves to what each heard (maybe nothing), or null once it no longer matters.
+async function sayOnce(alive,{fill,stopNow,msg,turn}){
+  try{ await micOpen(); }catch(e){ msg("Mic blocked: "+(e.message||e.name),"bad"); return null; }
+  msg(`Listening… (${turn?"space when you're done":micTurnHint()})`);
+  const blob=await micUtterance(alive,{fill,stopNow,...(turn||micTurn())});
+  if(!alive()) return null;
+  if(!blob){ msg("Didn't hear anything. Press 🎤 (or space) and say it."); return []; }
+  msg("…");
+  let err=null;
+  const [wh,rz]=await Promise.all([
+    sttTranscribe(blob,"ja",STT_PROMPT,{retry:true,alive,onWait:n=>{ if(alive()) msg(`${STT_BUSY} Trying again (${n})…`); }}).then(sttClean,e=>{ err=e; return ""; }),
+    asrTranscribe(blob)]);
+  if(!alive()) return null;
+  const heard=[wh,rz].filter(Boolean);
+  msg(heard.length?"":err?"⚠ "+(err.message||"speech-to-text failed"):"Didn't catch that. Try again, a little closer to the mic.",heard.length||!err?"":"bad");
+  return heard;
+}
+// the closer of the hearings against any of the targets ({kana, ja}); ≥ 0.8 is right, as in Recall
+async function sayBest(heard,targets){
+  let best=-1,said="";
+  for(const h of heard) for(const t of targets){ const v=await crMatch(h,t); if(v>best){ best=v; said=h; } }
+  return {best,said};
+}
 async function rcScore(heard,w){
   const rs=rcReadings(w);
   let best=0;
@@ -7881,6 +7989,7 @@ async function gkLoad(){
   if(routePending) routeGo(routePending);
   // the GENKI chapter follows the lesson log
   if(COURSE||GENKI){ try{ crRender(); wrAbout(); rcAbout(); }catch(e){} }
+  if(!$("viewToday").classList.contains("hidden")) renderToday();
   gkPoolUI();
   if(!$("viewGenki").classList.contains("hidden")) gkRender();
 }
@@ -7978,7 +8087,7 @@ async function gkDoneLoad(){
   let r=null;
   try{ r=await fetch(gkDonePath(e.date),{cache:"no-store"}); }catch(x){}
   if(r&&(r.ok||r.status===404)){
-    const j=r.ok?await r.json().catch(()=>null):null;
+    const j=r.ok?await r.json().catch(()=>null):(await r.text().catch(()=>""),null);
     GK_DS={date:e.date,items:gkDoneMerge(null,j)};
     // ticks made in this browser before they were shared go up once
     const old=Object.keys(GK_DONE).filter(k=>k.startsWith(e.date+"|")&&!GK_DS.items[k]);
@@ -7992,12 +8101,30 @@ async function gkDoneLoad(){
   await Promise.all(keys.map(k=>gkGet(`genki/hw/${k}.json`).then(j=>{ GK_SHEETS[k]=j&&j.v===1?j:null; })));
   if(GK) gkRenderLesson();
 }
+// for Today: the current lesson's homework, each item done or not (loads what that needs)
+async function gkStatus(){
+  const e=GK&&GK.entries[GK.entries.length-1];
+  if(!e) return null;
+  const hw=e.homework||[],pages=[...new Set(hw.filter(h=>h.book==="wb").flatMap(h=>(Array.isArray(h.pages)?h.pages:[]).map(Number).filter(p=>p>0)))];
+  await Promise.all(pages.filter(p=>GK_WB[p]===undefined).map(p=>gkGet(`genki/wb/${gkPad(p,3)}.json`).then(j=>{ GK_WB[p]=j&&j.v===1&&Array.isArray(j.exercises)?j:null; })));
+  await gkHwListLoad();
+  const items=hw.map((h,i)=>({h,i,done:gkItemDone(e,i,h)}));
+  return {e,items,open:items.filter(x=>!x.done)};
+}
+// open a homework item: its first typed page that isn't done, else the lesson card
+function gkHwGo(i){
+  $("tabGenki").click();
+  const e=GK&&GK.entries[GK.entries.length-1],h=e&&(e.homework||[])[i];
+  if(!h) return;
+  const p=gkItemPages(e,h).map((x,k)=>({...x,p:(h.pages||[]).map(Number).filter(q=>q>0)[k]})).find(x=>x.gradable&&!x.done_at);
+  if(p) gkHwOpen(i,p.p); else $("gkLessonCard").scrollIntoView({block:"start"});
+}
 // read, merge, write: another device's ticks since the last read are kept; nothing is written if the read fails
 async function gkDonePut(date,change){
   let base=null;
   try{
     const r=await fetch(gkDonePath(date),{cache:"no-store"});
-    if(r.ok) base=await r.json(); else if(r.status!==404) return false;
+    if(r.ok) base=await r.json(); else{ await r.text().catch(()=>""); if(r.status!==404) return false; }
   }catch(x){ return false; }
   const items=gkDoneMerge(base,{items:{...(GK_DS&&GK_DS.date===date?GK_DS.items:{}),...change}});
   try{
@@ -8084,7 +8211,7 @@ async function gkHwListLoad(){
     GK_HWLIST=new Set(r.ok?(await r.json()).map(f=>f&&f.name).filter(Boolean):[]);
   }catch(e){ GK_HWLIST=GK_HWLIST||new Set(); }
   if(GK) gkRenderLesson();
-  gkDoneLoad();
+  return gkDoneLoad();
 }
 const gkHwKey=(date,p)=>`${date}-wb-${gkPad(p,3)}`;
 // under a workbook page's thumbnail: Answer, or why there's nothing to type
@@ -8348,13 +8475,40 @@ function gkCjNext(){
     const st=GK_CJ[x.w.kana+"|"+x.f];
     return conjWeight(x.w)*(st&&st.s?1+3*(1-st.c/st.s):1.5);
   })[0];
-  GKC=Object.assign(pick,{phase:"q",right:GKC?GKC.right:0,n:GKC?GKC.n:0});
+  gkCjMicStop();
+  GKC=Object.assign(pick,{phase:"q",right:GKC?GKC.right:0,n:GKC?GKC.n:0,tries:0,heard:""});
   const w=pick.w;
   q.innerHTML=`<div class="w" lang="ja">${esc(w.c)}</div>${w.c!==w.kana?`<div class="r" lang="ja">${esc(w.kana)}</div>`:""}`+
     `<div class="note">${esc(w.pm)}${w.l?` · L${w.l}`:""}</div><div class="to">→ ${esc(CONJ_LABEL[pick.f])}${gkIsAdj(w)?" (polite)":""}</div>`;
-  inp.disabled=false; inp.value=""; inp.focus();
+  inp.disabled=false; inp.value="";
   $("btnGkCjGo").textContent="Check";
   gkCjScore();
+  gkCjMsg("");
+  // by voice: listen right away (the mic stays open between words); otherwise type
+  if(S.gkCjVoice&&canRecord&&!$("viewGenki").classList.contains("hidden")) gkCjListen(); else inp.focus();
+}
+function gkCjMsg(t,cls){ const m=$("gkCjMsg"); m.textContent=t||""; m.className="note"+(cls?" "+cls:""); }
+let gkCjSeq=0,GKC_LISTEN=false,GKC_STOP=false;
+function gkCjMicUI(){ GKC_LISTEN=false; $("gkCjLevel").classList.add("hidden"); $("btnGkCjMic").textContent="🎤 Say it"; }
+function gkCjMicStop(){ gkCjSeq++; gkCjMicUI(); }
+// a spoken answer: a miss can be said again; Show gives up
+async function gkCjListen(){
+  const g=GKC;
+  if(!g||g.phase!=="q"||!canRecord) return;
+  if(GKC_LISTEN){ GKC_STOP=true; return; }
+  stopAudio(); unlockAudio();
+  const my=++gkCjSeq,alive=()=>GKC===g&&g.phase==="q"&&gkCjSeq===my;
+  GKC_LISTEN=true; GKC_STOP=false; $("gkCjLevel").classList.remove("hidden"); $("btnGkCjMic").textContent="⏹ Done";
+  const heard=await sayOnce(alive,{fill:$("gkCjLevelFill"),stopNow:()=>GKC_STOP,msg:gkCjMsg,turn:{quietMs:900,maxMs:8000,waitMs:20000}});
+  if(gkCjSeq===my) gkCjMicUI();
+  if(!heard||!alive()||!heard.length) return;
+  const {best,said}=await sayBest(heard,[{kana:g.c.kana,ja:g.c.text}]);
+  if(!alive()) return;
+  outLog("said",1);
+  g.heard=said;
+  if(best>=0.8){ gkCjCheck(false,{said,ok:true}); return; }
+  g.tries++;
+  gkCjMsg(`${best>=0.55?"≈ Close":"✗ Not that"}: heard ${said}. Say it again (🎤 or space), or Show.`,best>=0.55?"":"bad");
 }
 function gkCjScore(){ $("gkCjScore").textContent=GKC&&GKC.n?`✓ ${GKC.right} / ${GKC.n}`:""; }
 function gkCjGroupNote(w){
@@ -8362,20 +8516,21 @@ function gkCjGroupNote(w){
   const g=conjGroup(w.verb_group);
   return g==="u"&&/る$/.test(w.kana)?"u-verb, though it ends in る":g==="u"?"u-verb":g==="ru"?"ru-verb":"irregular verb";
 }
-function gkCjCheck(gaveUp){
+function gkCjCheck(gaveUp,spoken){
   if(!GKC) return;
   if(GKC.phase!=="q"){ gkCjNext(); return; }
-  const v=$("gkCjInput").value;
+  const v=spoken?spoken.said:$("gkCjInput").value||(gaveUp?GKC.heard:"");
   if(!gaveUp&&!v.trim()) return;
-  const ok=!gaveUp&&judgeConj(v,GKC.c);
-  GKC.phase="a"; GKC.n++; if(ok) GKC.right++;
+  gkCjMicStop();
+  const ok=!gaveUp&&(spoken?spoken.ok:judgeConj(v,GKC.c)),first=ok&&!GKC.tries;
+  GKC.phase="a"; GKC.n++; if(first) GKC.right++;
   const k=GKC.w.kana+"|"+GKC.f,st=GK_CJ[k]||(GK_CJ[k]={s:0,c:0});
-  st.s++; if(ok) st.c++;
+  st.s++; if(first) st.c++;
   store("wkl_genki_conj",GK_CJ);
   const c=GKC.c;
   $("gkCjRes").innerHTML=`<div class="${ok?"good":"bad"}" id="gkCjVerdict">${ok?"Correct!":gaveUp?"The answer:":"Not quite…"}</div>`+
     `<div class="a" lang="ja">${esc(c.text)}</div>${c.text!==c.kana?`<div class="note" lang="ja">${esc(c.kana)}</div>`:""}`+
-    `<div class="note">${esc(gkCjGroupNote(GKC.w))}${!ok&&v.trim()?` · you wrote ${esc(v.trim())}`:""}</div>`;
+    `<div class="note">${esc(gkCjGroupNote(GKC.w))}${!ok&&v.trim()?` · you ${spoken||!$("gkCjInput").value?"said":"wrote"} ${esc(v.trim())}`:""}${ok&&GKC.tries?" · right after a retry":""}</div>`;
   $("gkCjInput").disabled=true;
   $("btnGkCjGo").textContent="Next ▸";
   gkCjScore();
@@ -8399,6 +8554,18 @@ document.addEventListener("keydown",e=>{
   if(e.key==="Enter"){ e.preventDefault(); gkCjNext(); }
   else if(e.key===" "){ e.preventDefault(); speak(GKC.c.kana); }
 });
+// before the answer, space (outside the box) says it
+document.addEventListener("keydown",e=>{
+  if($("viewGenki").classList.contains("hidden")||!GKC||GKC.phase!=="q"||!canRecord||$("gkPageDlg").open||$("gkHwDlg").open) return;
+  if(e.target&&/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName)) return;
+  if(e.key===" "){ e.preventDefault(); gkCjListen(); }
+});
+if(canRecord){
+  $("btnGkCjMic").classList.remove("hidden"); $("gkCjVoiceRow").classList.remove("hidden");
+  $("chkGkCjVoice").checked=!!S.gkCjVoice;
+  $("chkGkCjVoice").onchange=e=>{ S.gkCjVoice=e.target.checked; saveS(); if(!S.gkCjVoice){ gkCjMicStop(); micClose(); } else gkCjListen(); };
+}
+$("btnGkCjMic").onclick=()=>gkCjListen();
 $("gkCjForm").onchange=e=>{ S.gkForm=e.target.value; saveS(); GKC=null; gkCjNext(); };
 $("gkCjUpTo").onchange=e=>{ S.gkUpTo=+e.target.value; saveS(); GKC=null; gkCjNext(); };
 function gkRender(){
@@ -8429,6 +8596,8 @@ Object.keys(views).forEach(t=>{
     if(t!=="tabSpeak") pcPause();
     if(was==="viewSpeak"&&to!=="viewSpeak") rcPause();
     if(was==="viewWrite"&&to!=="viewWrite") wrMicStop();
+    if(was==="viewGenki"&&to!=="viewGenki"){ gkCjMicStop(); micClose(); }
+    if(was==="viewReviews"&&to!=="viewReviews"&&NB_LISTEN){ nbMicStop(); micClose(); }
     if(t==="tabSpeak"&&!PC) pcSrcNote();
     if(to==="viewReviews"&&was!=="viewReviews"){
       // with the card on loan to a lesson quiz, only the start card (which says so)
@@ -8793,7 +8962,10 @@ document.addEventListener("keydown",e=>{
   if(!NBD||$("viewReviews").classList.contains("hidden")) return;
   if(e.target&&/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
   if(e.key==="Enter"&&e.target&&e.target.tagName==="BUTTON") return;
-  if((e.key===" "||e.key==="Enter")&&!NBD.shown){ e.preventDefault(); nbShow(); }
+  const sayIt=canRecord&&NBD.q[NBD.i]&&NBD.q[NBD.i].k==="talk";
+  if(e.key===" "&&sayIt&&!NBD.shown){ e.preventDefault(); nbListen(); }
+  else if(e.key==="s"&&sayIt&&!NBD.shown){ e.preventDefault(); nbShow(); }
+  else if((e.key===" "||e.key==="Enter")&&!NBD.shown){ e.preventDefault(); nbShow(); }
   else if(e.key==="1"&&NBD.shown){ e.preventDefault(); nbGrade(false); }
   else if((e.key==="2"||e.key==="Enter")&&NBD.shown){ e.preventDefault(); nbGrade(true); }
   else if(e.key==="p"){ e.preventDefault(); nbSay(); }
@@ -8899,6 +9071,7 @@ $("crGenkiSel").onchange=e=>{
   else{ S.genkiCh=e.target.value; S.genkiChAt=cur; }
   saveS(); crRender(); if(typeof wrAbout==="function") wrAbout(); if(typeof rcAbout==="function") rcAbout();
 };
+$("btnCrQuiet").onclick=()=>{ S.crOpen=!S.crOpen; saveS(); crRender(); };
 $("crSel").onchange=e=>{ CP.cur=e.target.value; CP.curAt=Date.now(); cpStore(); crRender(); };
 $("btnCrStop").onclick=crClose;
 $("btnCrMeSave").onclick=()=>{
