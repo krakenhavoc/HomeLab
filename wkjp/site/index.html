@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>WaniKani Listening Practice</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
@@ -60,6 +60,27 @@
     nav .tabJa{font-size:.92rem;}
   }
   @media (max-width:360px){ nav button{padding:8px 1px;} nav .tabJa{font-size:.84rem;} }
+  /* phones: a bottom bar with five slots and a "more" sheet for the rest, instead of the top bar */
+  #botNav{display:none;}
+  #moreSheet{margin:auto 0 0; inset:auto 0 0 0; width:100vw; max-width:none; padding:12px 12px calc(16px + env(safe-area-inset-bottom));
+    background:var(--card); color:var(--text); border:0; border-top:1px solid var(--line); border-radius:16px 16px 0 0;}
+  #moreSheet::backdrop{background:rgba(0,0,0,.45);}
+  #moreSheet h2{font-size:.9rem; margin:0 0 10px; color:var(--muted);}
+  .moreGrid{display:grid; grid-template-columns:repeat(3,1fr); gap:8px;}
+  .moreGrid button,#botNav button{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; line-height:1.2;
+    background:none; border:none; color:var(--muted); font:inherit; font-size:.7rem; font-weight:700; cursor:pointer; border-radius:10px;}
+  .moreGrid button{background:var(--card2); padding:12px 4px;}
+  .moreGrid .ja,#botNav .ja{font-family:var(--mincho); font-size:1.1rem; color:var(--text); opacity:.85;}
+  .moreGrid button.active,#botNav button.active{color:var(--text);}
+  .moreGrid button.active .ja,#botNav button.active .ja{color:var(--accent); opacity:1;}
+  @media (max-width:520px){
+    nav#topNav{display:none;}
+    #botNav{display:flex; position:fixed; left:0; right:0; bottom:0; z-index:40; gap:2px; background:var(--card); border-top:1px solid var(--line);
+      padding:4px 4px calc(4px + env(safe-area-inset-bottom));}
+    #botNav button{flex:1; min-width:0; padding:5px 0; min-height:48px;}
+    #botNav button.active{background:var(--card2); box-shadow:inset 0 2px 0 var(--accent);}
+    body{padding-bottom:calc(66px + env(safe-area-inset-bottom));}
+  }
   .card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:20px; margin-bottom:14px;}
   .card h2{font-size:1.02rem; margin-bottom:10px;}
   .card p{font-size:.9rem; color:var(--muted);}
@@ -848,7 +869,7 @@
 
   <div id="voiceWarn" class="warn hidden"></div>
 
-  <nav>
+  <nav id="topNav" aria-label="Main">
     <button id="tabToday" class="active" title="今日 (きょう)"><span class="tabJa" lang="ja">今日</span><span class="tabEn">Today</span></button>
     <button id="tabPractice" title="練習 (れんしゅう)"><span class="tabJa" lang="ja">練習</span><span class="tabEn">Practice</span></button>
     <button id="tabLessons" title="学習 (がくしゅう)"><span class="tabJa" lang="ja">学習</span><span class="tabEn">Lessons</span></button>
@@ -862,6 +883,8 @@
     <button id="tabStats" title="統計 (とうけい)"><span class="tabJa" lang="ja">統計</span><span class="tabEn">Stats</span></button>
     <button id="tabSettings" title="設定 (せってい)"><span class="tabJa" lang="ja">設定</span><span class="tabEn">Settings</span></button>
   </nav>
+  <div id="botNav" role="navigation" aria-label="Main"></div>
+  <dialog id="moreSheet" aria-labelledby="moreSheetH"><h2 id="moreSheetH">その他 More</h2><div class="moreGrid" id="moreGrid"></div></dialog>
 
   <!-- ============ PRACTICE VIEW ============ -->
   <!-- ============ TODAY VIEW ============ -->
@@ -3890,7 +3913,8 @@ function glossHide(){
 function talkFit(){
   const c=$("talkCard");
   if($("viewTalk").classList.contains("hidden")) return;
-  c.style.height=Math.max(360,window.innerHeight-c.getBoundingClientRect().top-16)+"px";
+  const bar=$("botNav").offsetHeight||0;
+  c.style.height=Math.max(360,window.innerHeight-c.getBoundingClientRect().top-16-bar)+"px";
 }
 function talkGrow(){
   const b=$("talkInput");
@@ -7853,6 +7877,8 @@ async function gkLoad(){
   const cur=last&&Array.isArray(last.lessons)&&last.lessons.length?Math.max(...last.lessons.map(Number)):(have.length?Math.max(...have):1);
   GK={index,entries,vocab,cur};
   $("tabGenki").classList.remove("hidden");
+  navSync();
+  if(routePending) routeGo(routePending);
   // the GENKI chapter follows the lesson log
   if(COURSE||GENKI){ try{ crRender(); wrAbout(); rcAbout(); }catch(e){} }
   gkPoolUI();
@@ -8420,8 +8446,65 @@ Object.keys(views).forEach(t=>{
     if(t==="tabToday"){ timeSave(); renderToday(); }
     if(t==="tabGenki") gkRender();
     if(t==="tabTalk"){ talkFit(); talkScroll(); if(!$("llmStatus").textContent) llmConnect(); }
+    navSync(t);
+    routeSet(t);
   };
 });
+/* phone navigation and a URL per tab. Below 520px the top bar gives way to a
+   bottom bar (今日 話す 教科書 統計 その他); その他 opens a sheet with the rest.
+   Each tab has a hash (#/stats), so a reload opens the same tab, back and
+   forward move between tabs, and the app's shortcuts can open one. */
+const ROUTES={tabToday:"today",tabPractice:"practice",tabLessons:"lessons",tabReviews:"reviews",tabTalk:"talk",tabSpeak:"pron",
+  tabWrite:"write",tabGenki:"genki",tabDict:"dict",tabLevels:"levels",tabStats:"stats",tabSettings:"settings"};
+const TAB_JA={tabToday:["今日","Today"],tabPractice:["練習","Practice"],tabLessons:["学習","Lessons"],tabReviews:["復習","Reviews"],tabTalk:["話す","Speak"],
+  tabWrite:["書く","Write"],tabGenki:["教科書","Genki"],tabDict:["辞書","Dictionary"],tabLevels:["実力","Levels"],tabStats:["統計","Stats"],tabSettings:["設定","Settings"]};
+let routeMode="push",routePending=null;
+const tabNow=()=>Object.keys(views).find(t=>!$(views[t]).classList.contains("hidden"))||"tabToday";
+// the bar's third slot is Genki when the book data is there, else Write
+const botTabs=()=>["tabToday","tabTalk",$("tabGenki").classList.contains("hidden")?"tabWrite":"tabGenki","tabStats"];
+const navBtn=(t,cls)=>`<button type="button" data-tab="${t}" class="${cls||""}" title="${esc($(t).title||TAB_JA[t][1])}"><span class="ja" lang="ja">${TAB_JA[t][0]}</span><span>${TAB_JA[t][1]}</span></button>`;
+function navSync(t=tabNow()){
+  const lit=t==="tabSpeak"?"tabTalk":t,bot=botTabs();
+  const more=Object.keys(TAB_JA).filter(x=>!bot.includes(x)&&!$(x).classList.contains("hidden"));
+  $("botNav").innerHTML=bot.map(x=>navBtn(x,x===lit?"active":"")).join("")+
+    `<button type="button" id="botMore" class="${more.includes(lit)?"active":""}" aria-haspopup="dialog" aria-expanded="${$("moreSheet").open}">`+
+    `<span class="ja" lang="ja">${more.includes(lit)?TAB_JA[lit][0]:"その他"}</span><span>${more.includes(lit)?TAB_JA[lit][1]:"More"}</span></button>`;
+  $("moreGrid").innerHTML=more.map(x=>navBtn(x,x===lit?"active":"")).join("");
+  document.querySelectorAll("#topNav button,#botNav [data-tab],#moreGrid [data-tab]").forEach(b=>{
+    const on=(b.dataset.tab||b.id)===lit;
+    if(on) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current");
+  });
+}
+$("botNav").onclick=e=>{
+  const b=e.target.closest("button");
+  if(!b) return;
+  if(b.id==="botMore"){ navSync(); $("moreSheet").showModal(); $("botMore").setAttribute("aria-expanded","true"); return; }
+  $(b.dataset.tab).click();
+};
+$("moreGrid").onclick=e=>{ const b=e.target.closest("[data-tab]"); if(b){ $("moreSheet").close(); $(b.dataset.tab).click(); } };
+$("moreSheet").addEventListener("click",e=>{ if(e.target===$("moreSheet")) $("moreSheet").close(); });
+$("moreSheet").addEventListener("close",()=>{ const m=$("botMore"); if(m) m.setAttribute("aria-expanded","false"); });
+function routeSet(t){
+  const h="#/"+ROUTES[t];
+  if(location.hash===h){ routeMode="push"; return; }
+  if(routeMode==="replace") history.replaceState(null,"",h); else history.pushState(null,"",h);
+  routeMode="push";
+}
+// a hash to its tab: #/stats, #/genki…; #/log is Stats' "time outside wkjp" form
+function routeGo(hash){
+  const m=String(hash||"").match(/^#\/([a-z]+)/);
+  if(!m) return false;
+  const name=m[1]==="log"?"stats":m[1],t=Object.keys(ROUTES).find(k=>ROUTES[k]===name);
+  if(!t) return false;
+  // the Genki tab appears once its data loads; open it then
+  if($(t).classList.contains("hidden")&&t!=="tabSpeak"){ routePending=hash; return true; }
+  routePending=null;
+  routeMode="replace";
+  if(t!==tabNow()) $(t).click(); else routeMode="push";
+  if(m[1]==="log") setTimeout(()=>{ $("tmLogMin").scrollIntoView({block:"center"}); $("tmLogMin").focus(); },300);
+  return true;
+}
+addEventListener("popstate",()=>{ if(!routeGo(location.hash)&&tabNow()!=="tabToday"){ routeMode="replace"; $("tabToday").click(); } });
 function bindSeg(id,key,cb){
   const seg=$(id);
   seg.querySelectorAll("button").forEach(b=>{
@@ -8895,6 +8978,9 @@ ankiLoad();
 // the Genki tab needs genki.json's sentences and genki/ (book data, served only from the wkjp server)
 crLoad().then(gkLoad);
 renderToday();
+navSync();
+// a tab named in the URL (reload, a shortcut, a link)
+if(!routeGo(location.hash)) history.replaceState(null,"",location.pathname+location.search+"#/today");
 // installable as an app, and opens offline from the last copy (site/sw.js)
 if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))
   navigator.serviceWorker.register("sw.js").catch(()=>{});
