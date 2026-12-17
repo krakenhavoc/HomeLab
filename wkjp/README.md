@@ -343,11 +343,26 @@ recordings (`rec`). The Anthropic key
 - Meaning and reading questions look different on purpose: meaning is a
   light paper bar and answer box with an `A` badge, reading is dark ink with
   `あ`, following WaniKani's light/dark convention.
-- Each tab carries its Japanese word (今日, 練習, 学習, 復習, 話す, 会話, 辞書,
-  統計, 設定) above the English, with the reading in the tooltip. Nine tabs
-  don't fit side by side, so the stack is used at every width. Below 520px
-  (where the English labels would overflow) only the Japanese shows, smaller
-  again below 360px; the English stays for screen readers.
+- Each tab carries its Japanese word (今日, 練習, 学習, 復習, 話す, 書く, 教科書,
+  辞書, 実力, 統計, 設定) above the English, with the reading in the tooltip.
+  - **Phones (≤520px):** the top bar gives way to a fixed bottom bar with
+    five slots: 今日 Today, 話す Speak, 教科書 Genki (書く Write when there's
+    no book data), 統計 Stats and その他 More. More opens a bottom sheet with
+    the other tabs, and while one of them is open the More slot shows its
+    name. The bar leaves room for the iPhone home indicator
+    (`viewport-fit=cover`, `env(safe-area-inset-bottom)`), and Talk's card
+    is sized to end above it. Desktop keeps the top bar.
+  - **A URL per tab:** `#/today`, `#/practice`, `#/lessons`, `#/reviews`,
+    `#/talk`, `#/pron`, `#/write`, `#/genki`, `#/dict`, `#/levels`,
+    `#/stats`, `#/settings`, plus `#/log` (Stats with the outside-time form
+    focused). A tab click pushes a history entry, so back and forward
+    (Android's back button included) move between tabs, and a reload
+    reopens the tab. `#/genki` waits for the book data before it opens.
+    The service worker is unaffected, because the hash never reaches the
+    server.
+  - **App shortcuts** (long-press the icon): Today, Speak, GENKI homework
+    and Log time (`shortcuts` in the manifest).
+  - The active tab has `aria-current="page"` in both bars.
 - **今日 Today** is the landing tab:
   - **Waiting:** WaniKani reviews due now (or when the next ones come) and
     new lessons, from `/v2/summary` fetched each time the tab opens; the
