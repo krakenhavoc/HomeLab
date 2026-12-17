@@ -12,6 +12,7 @@ takes a restic snapshot of it on the NFS backups share (/mnt/backups):
     /notebook/nb-*.json     the mistake notebook, one per browser
     /course/cp-*.json       course progress and About-me, one per browser
     /genki/hw/*.json        typed workbook answers and their grading
+    /genki/log/*.json       tutor lessons logged in the app
     /rec/<session>/*        saved review and pronunciation-check recordings
 
 Not backed up: the Anthropic API key (/opt/wkjp/secrets, never served over
@@ -91,6 +92,12 @@ def mirror(base, stage):
             r"\d{4}-\d{2}-\d{2}-wb-\d{3}\.json", f["name"]
         ):
             one("genki/hw/" + f["name"], get(base + "/genki/hw/" + f["name"]))
+    # optional: tutor lessons logged in the app
+    for f in json.loads(get_or_none(base + "/genki/log/") or b"[]"):
+        if f.get("type") == "file" and re.fullmatch(
+            r"\d{4}-\d{2}-\d{2}\.json", f["name"]
+        ):
+            one("genki/log/" + f["name"], get(base + "/genki/log/" + f["name"]))
     # optional too: the course came later still
     for f in json.loads(get_or_none(base + "/course/") or b"[]"):
         if f.get("type") == "file" and re.fullmatch(

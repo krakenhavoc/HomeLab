@@ -25,7 +25,7 @@ is reachable only through the private gateway.
 The VM is rebuilt from Git, but what the app saved on it isn't: picture
 choices (`/opt/wkjp/pics`), practice-time logs (`stats`), mistake notebooks
 (`notebook`), course progress and About me (`course`), the Anki word list (`anki`, also rebuilt by its sync), typed workbook answers and their grading (`genki/hw`; the rest of `genki` is sent again from base-station's `~/Documents/Nihongo/derived` and never in git, because it comes from the books) and
-recordings (`rec`). The Anthropic key
+recordings (`rec`), and tutor lessons logged in the app (`genki/log`). The Anthropic key
 (`secrets`) is left out on purpose; make a new one in the Console.
 
 - **Job:** `wkjp-backup` on base-station, nightly at 03:30 from a user timer
@@ -52,7 +52,7 @@ recordings (`rec`). The Anthropic key
   restic snapshots
   restic restore latest --target /tmp/wkjp-restore
   # the tree is under /tmp/wkjp-restore/home/<user>/.cache/wkjp-backup/data:
-  # copy pics/ stats/ anki/ rec/ (and genki/hw/) into /opt/wkjp/ on the VM, then
+  # copy pics/ stats/ anki/ rec/ (and genki/hw/, genki/log/) into /opt/wkjp/ on the VM, then
   # chown -R 101:101 /opt/wkjp/{pics,stats,anki,rec,genki}
   ```
 
@@ -484,6 +484,33 @@ recordings (`rec`). The Anthropic key
       now "Fixes").
     - Tests: `node wkjp/tools/hw-grade-test.mjs` (the prompt, reading the
       reply, the score, romaji).
+  - **Tutor lessons (授業):** a card under the lesson card.
+    - **Log a lesson:** paste Kenya's "What we did today / Homework"
+      notes. They're read the way base-station's `genki.py lesson add`
+      reads them (`gkParseNotes`): headings, bullets, lessons named as Ch.6,
+      L6, Lesson 6 or 第6課, and page homework (`p.70-71`, `pp. 180 & 182`,
+      `p.50-3`) on the workbook unless the textbook is named. "Study Ch.7
+      vocab" becomes that lesson's vocabulary pages from `index.json`. A
+      preview shows what was read, and Lessons can be typed over.
+    - **Saving** PUTs `genki/log/<date>.json` (`{v, date, lessons, covered,
+      homework, notes, raw, minutes, at, by}`). The app reads every file in
+      `GET /genki/log/` and puts them over `lessons.json`'s entries; for
+      the same date the app's entry wins (`gkMergeLog`), and the lesson card
+      says "logged in the app". Picking a date already logged in the app
+      loads its notes again to fix them. Minutes, if given, go into Stats as
+      tutor time for that day (the shared outside-time file, one entry per
+      lesson date, id `gk<yyyymmdd>`, so saving again updates it).
+    - **Prep for next lesson:** Claude Sonnet (`claude-sonnet-5-5`, streamed,
+      closed schema `GK_PREP_SCHEMA`) writes a 5-line grammar recap of the
+      current lesson, 5 sentences about his week with that grammar (male
+      register, 私/僕, from About me) and 3 questions Kenya is likely to ask
+      with model answers. Under them go the recent ✏️ from the last three
+      lessons' graded workbook sheets (`gkRecentFixes`, straight from the
+      sheets). 🔊 reads each line; **Copy as text** is for pasting into
+      iTalki's chat. The last sheet is kept in this browser
+      (`wkl_genki_prep`) and shows again for the same lesson.
+    - Tests: `node wkjp/tools/genki-log-test.mjs` (invented notes and
+      sheets).
   - **Conjugation:** the dictionary form of a verb or adjective from the
     lessons up to the one picked (plus 走る 知る 切る 要る, る-verbs that are
     u-verbs); type the ます, て, た or ない form, or an adjective's polite
@@ -906,7 +933,19 @@ base-station and in `/opt/wkjp/genki` on the VM, never in git.
   wkjp/tools/systemd/wkjp-genki-sync.*`, then `systemctl --user
   daemon-reload && systemctl --user enable --now wkjp-genki-sync.timer`.
   `wkjp-genki-sync --dry-run` lists what it would send.
+- **Pages:** every workbook 会話・文法編 page (printed 16–118) and every
+  textbook vocabulary page is rendered into `derived/pages/` (`genki.py
+  page wb|tb N`, 150 dpi, about 0.3 MB each), so any homework the tutor sets
+  has its image on the VM; `derived/wb/NNN.json` holds the worksheets' text.
+- **Lessons logged in the app:** `genki/log/<date>.json`, written by the
+  app and listed by `GET /genki/log/`. nginx makes `log/` inside
+  `/opt/wkjp/genki` on the first PUT, so wkjp-sync needs no new directory,
+  and `wkjp-backup` copies them. `lessons.json` stays base-station's (the
+  sync overwrites it). `genki.py homework` reads the app's lessons and its
+  done state too (ticks and typed pages, the app's rule), unless
+  `--offline`.
 - **Typed answers:** the app PUTs each graded worksheet to
   `genki/hw/<homework date>-wb-NNN.json`, and the homework ticks to
   `genki/hw/<homework date>-wb-000.json`; `GET /genki/hw/` lists them. They
-  are the only `/genki/` data made on the VM, so `wkjp-backup` copies them.
+  and the lesson log are the only `/genki/` data made on the VM, so
+  `wkjp-backup` copies them.
