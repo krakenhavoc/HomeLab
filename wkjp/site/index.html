@@ -6579,9 +6579,11 @@ async function renderToday(){
   const rows=[];
   // GENKI first: the lesson's open homework, then 10 minutes of speaking it
   const gch=GENKI&&GK?GENKI.find(c=>+c.lesson===GK.cur):null,spk=tdSpeakMin(tm),spkDone=spk>=TD_SPEAK_MIN;
-  const nextHw=gs&&gs.open[0];
-  if(gs&&gs.items.length) rows.push(["教科書",`<b>L${GK.cur} homework</b>: ${gs.items.length-gs.open.length} of ${gs.items.length} done`+
-    (nextHw?` · next: ${esc(nextHw.h.text||"")}`:" ✓"),nextHw?`<button class="btn small" data-go="hw:${nextHw.i}">Open</button>`:`<button class="btn small" data-go="genki">Genki</button>`]);
+  // the tutor's homework first; once that's done, the next extra item
+  const nextHw=gs&&(gs.open[0]||gs.extraOpen[0]);
+  if(gs&&(gs.items.length||gs.extra.length)) rows.push(["教科書",(gs.items.length?`<b>L${GK.cur} homework</b>: ${gs.items.length-gs.open.length} of ${gs.items.length} done`+(gs.open.length?"":" ✓"):`<b>L${GK.cur}</b>: no homework set`)+
+    (gs.extra.length?` · extra: ${gs.extra.length-gs.extraOpen.length} of ${gs.extra.length}`:"")+
+    (nextHw?` · next${nextHw.h.extra?" (extra)":""}: ${esc(nextHw.h.text||"")}`:""),nextHw?`<button class="btn small" data-go="hw:${nextHw.i}">Open</button>`:`<button class="btn small" data-go="genki">Genki</button>`]);
   if(gch){
     const st=tdSpeakSteps();
     rows.push(["話す",`<b>Speak L${gch.lesson}</b> (${TD_SPEAK_MIN} min): ${spkDone?`${spk} min today ✓`:`${spk} of ${TD_SPEAK_MIN} min today`}. Say this lesson's grammar aloud`,
@@ -8247,8 +8249,9 @@ async function gkStatus(){
   const hw=e.homework||[],pages=[...new Set(hw.filter(h=>h.book==="wb").flatMap(h=>(Array.isArray(h.pages)?h.pages:[]).map(Number).filter(p=>p>0)))];
   await Promise.all(pages.filter(p=>GK_WB[p]===undefined).map(p=>gkGet(`genki/wb/${gkPad(p,3)}.json`).then(j=>{ GK_WB[p]=j&&j.v===1&&Array.isArray(j.exercises)?j:null; })));
   await gkHwListLoad();
-  const items=hw.map((h,i)=>({h,i,done:gkItemDone(e,i,h)}));
-  return {e,items,open:items.filter(x=>!x.done)};
+  const all=hw.map((h,i)=>({h,i,done:gkItemDone(e,i,h)}));
+  const items=all.filter(x=>!x.h.extra),extra=all.filter(x=>x.h.extra);
+  return {e,items,open:items.filter(x=>!x.done),extra,extraOpen:extra.filter(x=>!x.done)};
 }
 // open a homework item: its first typed page that isn't done, else the lesson card
 function gkHwGo(i){
@@ -8291,7 +8294,7 @@ function gkRenderLesson(){
   const ls=(e.lessons||[]).map(Number);
   const head=ls.map(n=>`<b>L${n}</b> ${esc(gkTitle(n))}`).join(" · ");
   const cov=(e.covered||[]).map(c=>`<li>${esc(c)}</li>`).join("");
-  const hw=(e.homework||[]).map((h,i)=>{
+  const li=(h,i)=>{
     const k=gkDoneKey(e,i,h),done=gkItemDone(e,i,h);
     const book=h.book==="wb"?"wb":"tb",pages=(Array.isArray(h.pages)?h.pages:[]).map(Number).filter(p=>p>0);
     const th=pages.map(p=>{
@@ -8302,11 +8305,15 @@ function gkRenderLesson(){
     if(book==="wb") gkWbLoad(pages);
     const btn=h.done?"":`<button class="btn small" data-gk-done="${esc(k)}">${done?"↺ Not done":"✓ Mark done"}</button>`;
     return `<li class="${done?"done":""}"><div class="gkHwTop"><span class="gkHwText grow">${esc(h.text||"")}</span>${btn}</div>${th?`<div class="gkThumbs">${th}</div>`:""}</li>`;
-  }).join("");
-  const open=(e.homework||[]).filter((h,i)=>!gkItemDone(e,i,h)).length;
+  };
+  // the tutor's homework first, then practice the learner added (extra: true)
+  const all=(e.homework||[]).map((h,i)=>({h,i})),asg=all.filter(x=>!x.h.extra),ext=all.filter(x=>x.h.extra);
+  const nOpen=xs=>xs.filter(x=>!gkItemDone(e,x.i,x.h)).length;
+  const list=xs=>xs.length?`<ul class="gkHw">${xs.map(x=>li(x.h,x.i)).join("")}</ul>`:"";
   box.innerHTML=`<div>${head}</div>${cov?`<ul class="gkCovered">${cov}</ul>`:""}`+
-    `<h3 style="margin:8px 0 4px;">Homework <span class="note">${(e.homework||[]).length?`${open} open`:"none"}</span></h3>`+
-    (hw?`<ul class="gkHw">${hw}</ul>`:"")+(e.notes?`<p class="note">${esc(e.notes)}</p>`:"");
+    `<h3 style="margin:8px 0 4px;">Homework <span class="note">${asg.length?`${nOpen(asg)} open`:"none"}</span></h3>`+list(asg)+
+    (ext.length?`<h3 style="margin:14px 0 4px;">Extra practice <span class="note">${nOpen(ext)} open · not assigned</span></h3>`+list(ext):"")+
+    (e.notes?`<p class="note">${esc(e.notes)}</p>`:"");
 }
 $("gkLesson").addEventListener("click",ev=>{
   const hw=ev.target.closest("[data-gk-hw]");
