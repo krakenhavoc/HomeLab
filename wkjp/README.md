@@ -373,7 +373,9 @@ recordings (`rec`), and tutor lessons logged in the app (`genki/log`). The Anthr
   - **GENKI first:** with the lesson log loaded, Today leads with two rows.
     - **教科書:** "L6 homework: 5 of 10 done · next: …". Open goes to the next
       open item: its first typed workbook page that isn't done (the answer
-      sheet opens), else the lesson card.
+      sheet opens), else the lesson card. Items marked `extra` are counted
+      apart ("extra: 2 of 9") and come up as next only once the tutor's
+      homework is done.
     - **話す Speak L6 (10 min):** today's speaking minutes (Talk, Speak,
       Recall and course time, which includes GENKI drills and role-plays)
       against 10, with three steps for the lesson: **活用 aloud** (the Genki
@@ -446,7 +448,11 @@ recordings (`rec`), and tutor lessons logged in the app (`genki/log`). The Anthr
     books, so it never goes in Git. The tab stays hidden unless
     `genki/index.json` loads, so the site works the same without it.
   - **Current lesson:** the latest `lessons.json` entry, its homework with page
-    thumbnails (tap for the full page), and "Mark done".
+    thumbnails (tap for the full page), and "Mark done". Homework items
+    with `"extra": true` are practice the learner added, not the tutor's
+    assignment; they list under **Extra practice** below the homework.
+    Items keep their place in the array either way, since ticks are keyed
+    by index and text.
   - **Done, on every device:** an item is done when it's ticked on the card
     or when every typed workbook page of it is done; whichever changed last
     wins, so unticking after the pages were done holds until a page changes
