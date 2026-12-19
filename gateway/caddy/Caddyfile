@@ -132,6 +132,22 @@ plex.labxp.io {
 	}
 }
 
+# Jellyfin, trialled as a free alternative to Plex for sharing the library
+# (terraform/deployments/jellyfin). It reads the same media share, read-only.
+# Plain HTTP upstream: Jellyfin builds no absolute redirects from its own
+# address, so neither the Host nor Location needs rewriting, and its
+# websocket passes through Caddy untouched. For real client addresses in its
+# logs, list this gateway (192.168.201.14) under Dashboard -> Networking ->
+# Known proxies.
+#
+# The upstream is the firewall's static DHCP lease for the VM's pinned MAC
+# (BC:24:11:00:0A:20); change both together. Router rule pfe ->
+# 192.168.10.13:8096. LAN/VPN only, like Plex here.
+jellyfin.labxp.io {
+	import tls_krakenkey
+	reverse_proxy 192.168.10.13:8096
+}
+
 # --- Infrastructure ---------------------------------------------------------
 # Deliberately NOT pve.labxp.io. That name is the Proxmox API endpoint the
 # bpg/proxmox provider talks to from CI; repointing it would put every
@@ -201,24 +217,19 @@ hom01.labxp.io {
 }
 
 # --- OpenClaw ---------------------------------------------------------------
-# Two Gateway instances on one host, separated by port: 18789 is the default
-# profile, 19789 the `work` profile.
+# The default profile on 18789. The `work` profile (19789, workai.labxp.io)
+# was dropped from the gateway on 2026-12-19.
 #
 # THE ADDRESS IS A DHCP LEASE, NOT A RESERVATION. openclaw-2's static
 # addressing is staged in terraform/deployments/lab but still commented out,
 # waiting on four VLAN 200 facts. This is the exact failure that work exists
 # to prevent: a rebuild once moved this host from .36 to .37, and everything
-# naming the old address quietly pointed at nothing. Two portal links and two
-# firewall rules now name .37, so a rebuild breaks all four at once and none
+# naming the old address quietly pointed at nothing. A portal link and two
+# firewall rules now name .37, so a rebuild breaks all three at once and none
 # of them will say why. Pin the address when those facts are available.
 orca.labxp.io {
 	import tls_krakenkey
 	import openclaw_upstream 18789
-}
-
-workai.labxp.io {
-	import tls_krakenkey
-	import openclaw_upstream 19789
 }
 
 # --- Downloads --------------------------------------------------------------
