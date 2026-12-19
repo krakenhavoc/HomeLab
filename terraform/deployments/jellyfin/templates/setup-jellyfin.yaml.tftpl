@@ -1,0 +1,60 @@
+#cloud-config
+# First-boot bootstrap for the Jellyfin host: Docker, the media share
+# (read-only) and the Jellyfin container.
+preserve_hostname: false
+hostname: ${hostname}
+
+apt:
+  sources:
+    docker.list:
+      source: deb [arch=amd64] https://download.docker.com/linux/ubuntu $RELEASE stable
+      keyid: 9DC858229FC7DD38854AE2D88D81803C0EBFCD88
+package_update: true
+package_upgrade: true
+packages:
+  - qemu-guest-agent
+  - docker-ce
+  - docker-ce-cli
+  - docker-compose-plugin
+  - nfs-common
+
+users:
+  - name: ${admin_username}
+    gecos: "Jellyfin Admin"
+    groups: sudo
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    ssh_authorized_keys:
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILZzMMk21CqtHkvN3b0euByxFNR042KCcot981yCwUlu
+
+mounts:
+  - [ "${nfs_server}:${nfs_path}", "/mnt/media", "nfs4", "ro,_netdev,nofail,hard,timeo=600", "0", "0" ]
+
+write_files:
+  - path: /opt/jellyfin/docker-compose.yaml
+    owner: root:root
+    permissions: '0644'
+    content: |
+      services:
+        jellyfin:
+          image: jellyfin/jellyfin:${release_tag}
+          container_name: jellyfin
+          network_mode: host
+          user: "1000:1000"
+          volumes:
+            - /opt/jellyfin/config:/config
+            - /opt/jellyfin/cache:/cache
+            - /mnt/media:/media:ro
+          restart: unless-stopped
+
+runcmd:
+  - systemctl enable --now qemu-guest-agent
+  - systemctl enable --now docker
+  - usermod -aG docker ${admin_username}
+  - mkdir -p /mnt/media /opt/jellyfin/config /opt/jellyfin/cache
+  - chown -R 1000:1000 /opt/jellyfin/config /opt/jellyfin/cache
+  - mount /mnt/media || true
+  - docker compose -f /opt/jellyfin/docker-compose.yaml up -d
+
+final_message: |
+  ${hostname} is up. Jellyfin: http://<this host>:8096
