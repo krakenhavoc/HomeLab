@@ -452,7 +452,11 @@ recordings (`rec`), and tutor lessons logged in the app (`genki/log`). The Anthr
     with `"extra": true` are practice the learner added, not the tutor's
     assignment; they list under **Extra practice** below the homework.
     Items keep their place in the array either way, since ticks are keyed
-    by index and text.
+    by index and text. An extra item may carry `"predict": "likely"` or
+    `"maybe"`, a guess at the tutor's next assignment (the entry's
+    `predict_note` says how it was made): those list first in Extra
+    practice with a "likely next" / "maybe next" tag, and Today suggests
+    them first once the assigned homework is done.
   - **Done, on every device:** an item is done when it's ticked on the card
     or when every typed workbook page of it is done; whichever changed last
     wins, so unticking after the pages were done holds until a page changes
