@@ -746,6 +746,8 @@
   .gkHw{list-style:none; margin:0; padding:0;}
   .gkHw li{border-top:1px solid var(--line); padding:10px 0;}
   .gkHw li.done .gkHwText{text-decoration:line-through; opacity:.6;}
+  .gkPred{display:inline-block; margin-left:6px; padding:0 6px; border-radius:8px; font-size:.75em; border:1px solid var(--line); opacity:.85; white-space:nowrap;}
+  .gkPred.likely{border-color:currentColor; opacity:1;}
   .gkHwTop{display:flex; align-items:center; gap:10px;}
   .gkThumbs{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;}
   .gkThumbs button{padding:0; border:1px solid var(--line); border-radius:6px; background:var(--card2); cursor:zoom-in; display:flex; flex-direction:column; align-items:center; color:var(--muted); font-size:.75rem;}
@@ -8220,6 +8222,10 @@ function gkItemPages(e,h){
     return {gradable:!!(wb&&wb.gradable&&gkHwItems(wb).length),done_at:gkSheetDone(sh,wb)};
   });
 }
+// extra items guessed to be the tutor's next homework: shown first, with a tag
+const GK_PRED={likely:"likely next",maybe:"maybe next"};
+const gkPredRank=h=>h.predict==="likely"?0:h.predict==="maybe"?1:2;
+const gkPredSort=xs=>xs.slice().sort((a,b)=>gkPredRank(a.h)-gkPredRank(b.h)||a.i-b.i);
 const gkItemDone=(e,i,h)=>!!h.done||gkHwItemDone(gkTick(e,i,h),gkItemPages(e,h));
 // the shared ticks, and the saved sheets of this entry's workbook pages
 async function gkDoneLoad(){
@@ -8250,7 +8256,7 @@ async function gkStatus(){
   await Promise.all(pages.filter(p=>GK_WB[p]===undefined).map(p=>gkGet(`genki/wb/${gkPad(p,3)}.json`).then(j=>{ GK_WB[p]=j&&j.v===1&&Array.isArray(j.exercises)?j:null; })));
   await gkHwListLoad();
   const all=hw.map((h,i)=>({h,i,done:gkItemDone(e,i,h)}));
-  const items=all.filter(x=>!x.h.extra),extra=all.filter(x=>x.h.extra);
+  const items=all.filter(x=>!x.h.extra),extra=gkPredSort(all.filter(x=>x.h.extra));
   return {e,items,open:items.filter(x=>!x.done),extra,extraOpen:extra.filter(x=>!x.done)};
 }
 // open a homework item: its first typed page that isn't done, else the lesson card
@@ -8304,15 +8310,18 @@ function gkRenderLesson(){
     }).join("");
     if(book==="wb") gkWbLoad(pages);
     const btn=h.done?"":`<button class="btn small" data-gk-done="${esc(k)}">${done?"↺ Not done":"✓ Mark done"}</button>`;
-    return `<li class="${done?"done":""}"><div class="gkHwTop"><span class="gkHwText grow">${esc(h.text||"")}</span>${btn}</div>${th?`<div class="gkThumbs">${th}</div>`:""}</li>`;
+    const pred=GK_PRED[h.predict]?`<span class="gkPred ${h.predict}" title="a guess at the tutor's next assignment">${GK_PRED[h.predict]}</span>`:"";
+    return `<li class="${done?"done":""}"><div class="gkHwTop"><span class="gkHwText grow">${esc(h.text||"")}${pred}</span>${btn}</div>${th?`<div class="gkThumbs">${th}</div>`:""}</li>`;
   };
   // the tutor's homework first, then practice the learner added (extra: true)
-  const all=(e.homework||[]).map((h,i)=>({h,i})),asg=all.filter(x=>!x.h.extra),ext=all.filter(x=>x.h.extra);
+  // extras the tutor will likely set next come first (predict: likely, then maybe)
+  const all=(e.homework||[]).map((h,i)=>({h,i})),asg=all.filter(x=>!x.h.extra),ext=gkPredSort(all.filter(x=>x.h.extra));
   const nOpen=xs=>xs.filter(x=>!gkItemDone(e,x.i,x.h)).length;
   const list=xs=>xs.length?`<ul class="gkHw">${xs.map(x=>li(x.h,x.i)).join("")}</ul>`:"";
   box.innerHTML=`<div>${head}</div>${cov?`<ul class="gkCovered">${cov}</ul>`:""}`+
     `<h3 style="margin:8px 0 4px;">Homework <span class="note">${asg.length?`${nOpen(asg)} open`:"none"}</span></h3>`+list(asg)+
-    (ext.length?`<h3 style="margin:14px 0 4px;">Extra practice <span class="note">${nOpen(ext)} open · not assigned</span></h3>`+list(ext):"")+
+    (ext.length?`<h3 style="margin:14px 0 4px;">Extra practice <span class="note">${nOpen(ext)} open · not assigned</span></h3>`+
+      (e.predict_note&&ext.some(x=>GK_PRED[x.h.predict])?`<p class="note" style="margin:0 0 4px;">${esc(e.predict_note)}</p>`:"")+list(ext):"")+
     (e.notes?`<p class="note">${esc(e.notes)}</p>`:"");
 }
 $("gkLesson").addEventListener("click",ev=>{
