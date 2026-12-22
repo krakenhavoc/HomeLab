@@ -837,8 +837,11 @@ recordings (`rec`), and tutor lessons logged in the app (`genki/log`). The Anthr
     knowledge skills. Each is capped ¾ of a band above the weakest knowledge
     under it, and the card says what's holding it back; the top note names
     the skill to work on.
-  - **WaniKani level card:** the study time left to the next WaniKani level,
-    also a 昇級 row on Today. `wkLevelPlan` (pure, tested by
+  - **WaniKani card:** the time put into WaniKani since the start, and the
+    study time left to the next level; both also on Today's 昇級 row.
+    WaniKani records no times, so time so far (`wkSpent`) is its lifetime
+    count of reviews (right meaning answers in `/review_statistics`, one per
+    finished review) and started lessons, times the seconds below. `wkLevelPlan` (pure, tested by
     `wkjp/tools/wk-level-test.mjs`) takes the level's items and counts the
     lessons and expected reviews until 90% of its kanji pass, with the
     radicals they wait for, times seconds per review and per lesson. Those

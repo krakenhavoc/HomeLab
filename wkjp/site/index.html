@@ -1566,13 +1566,17 @@
       <p class="note" id="lvStatus"></p>
     </section>
     <section class="card hidden" id="wkLvCard">
-      <div class="lvKick" id="wkLvHead">WaniKani level</div>
-      <div class="wkLvBig"><b id="wkLvBig">–</b><span id="wkLvBigSub">Working it out…</span></div>
+      <div class="lvKick">WaniKani so far</div>
+      <div class="wkLvBig"><b id="wkSpBig">–</b><span id="wkSpSub">Working it out…</span></div>
+      <p class="lvSub" id="wkSpNote" style="margin-bottom:18px;"></p>
+      <div class="lvKick" id="wkLvHead">Still to go</div>
+      <div class="wkLvBig"><b id="wkLvBig">–</b><span id="wkLvBigSub"></span></div>
       <div class="lvBar" role="progressbar" aria-label="study done toward the next WaniKani level" aria-valuemin="0" aria-valuemax="100" id="wkLvBar"><span id="wkLvFill"></span></div>
       <div class="lvSub" id="wkLvPct" style="margin-top:6px;"></div>
       <div id="wkLvRows"></div>
       <details style="margin-top:10px;">
         <summary>How this is estimated</summary>
+        <p class="note">WaniKani doesn't record time. Time so far is its count of every review and lesson you've done, on any app, times how long each takes you. The counts are exact; the seconds below are what to check.</p>
         <p class="note">You level up when 90% of the level's kanji reach Guru. Each one needs a lesson and at least four reviews, more when you miss some, and some kanji wait for this level's radicals. The study time is those lessons and reviews times how long each takes you. The date uses your accuracy and how long your recent levels took.</p>
         <div class="lvBpRow"><label for="wkSecR">Seconds per review <input type="number" id="wkSecR" min="0" max="600" inputmode="numeric"></label>
           <label for="wkSecL">per lesson <input type="number" id="wkSecL" min="0" max="600" inputmode="numeric"></label></div>
@@ -2625,6 +2629,15 @@ function wkLevelPlan({level,items,others,now,acc,lag,secR,secL}){
     best:upAt(best),up,days:hours/24,reviews:Math.round(reviews),lessons,
     perDay:(reviews*secR+lessons*secL)/Math.max(1,hours/24)};
 }
+// Time already put in. WaniKani keeps no times, but its review statistics count
+// every answer: a finished review has exactly one right meaning answer, so
+// those add up to the reviews done. stats: [{type,mc,mi,rc,ri}]
+function wkSpent({stats,lessons,secR,secL,startedAt,now}){
+  let reviews=0,answers=0;
+  (stats||[]).forEach(s=>{ reviews+=+s.mc||0; answers+=(+s.mc||0)+(+s.mi||0)+(+s.rc||0)+(+s.ri||0); });
+  const sec=reviews*secR+(+lessons||0)*secL,days=startedAt?Math.max(1,(now-startedAt)/864e5):0;
+  return {reviews,answers,lessons:+lessons||0,sec,days,perDay:days?sec/days:0};
+}
 const wkMedian=a=>{ const s=a.slice().sort((x,y)=>x-y),m=s.length>>1; return s.length?(s.length%2?s[m]:(s[m-1]+s[m])/2):0; };
 // seconds per item from in-app time: days {date:{kind:sec}}, counts {date:{rv,ls}}; 0 until there are enough
 function wkPace(docs,kind,key,min){
@@ -3093,17 +3106,17 @@ let WKLV=load("wkl_wk_level",null),wkLvBusy=null;
 const wkLvStale=()=>{ if(WKLV) WKLV.ts=0; };
 async function wkLvLoad(force){
   if(!TOKEN) return null;
-  if(!force&&WKLV&&WKLV.v===1&&Date.now()-WKLV.ts<3600e3) return WKLV;
+  if(!force&&WKLV&&WKLV.v===2&&Date.now()-WKLV.ts<3600e3) return WKLV;
   if(!wkLvBusy) wkLvBusy=wkLvFetch().finally(()=>{ wkLvBusy=null; });
   return wkLvBusy;
 }
 async function wkLvFetch(){
-  const level=(await wkFetch(WK+"/user")).data.level,ms=x=>x?Date.parse(x):0;
-  const since=new Date(Date.now()-120*864e5).toISOString();
+  const user=(await wkFetch(WK+"/user")).data,level=user.level,ms=x=>x?Date.parse(x):0;
+  const since=Date.now()-120*864e5;
   const [subs,asg,all,prog,stats]=await Promise.all([
     wkFetchAll(WK+"/subjects?levels="+level),wkFetchAll(WK+"/assignments?levels="+level),
-    wkFetchAll(WK+"/assignments?started=true&burned=false"),wkFetchAll(WK+"/level_progressions"),
-    wkFetchAll(WK+"/review_statistics?updated_after="+encodeURIComponent(since))]);
+    wkFetchAll(WK+"/assignments?started=true"),wkFetchAll(WK+"/level_progressions"),
+    wkFetchAll(WK+"/review_statistics")]);
   const by=new Map(asg.map(a=>[a.data.subject_id,a.data]));
   const items=subs.filter(s=>!s.data.hidden_at).map(s=>{
     const a=by.get(s.id)||{};
@@ -3111,14 +3124,16 @@ async function wkLvFetch(){
       passed:!!a.passed_at,avail:ms(a.available_at),comps:s.data.component_subject_ids||[]};
   });
   const mine=new Set(subs.map(s=>s.id));
-  // accuracy of an item's review: both answers right (radicals have a meaning only)
+  const total=wkSpent({stats:stats.map(({data:d})=>({mc:d.meaning_correct,mi:d.meaning_incorrect,rc:d.reading_correct,ri:d.reading_incorrect})),
+    lessons:all.length});
+  // accuracy of an item's review, from items reviewed in the last 120 days: both answers right (radicals have a meaning only)
   let mc=0,mi=0,rc=0,ri=0;
-  stats.forEach(({data:d})=>{ mc+=d.meaning_correct; mi+=d.meaning_incorrect; if(d.subject_type!=="radical"){ rc+=d.reading_correct; ri+=d.reading_incorrect; } });
+  stats.filter(s=>ms(s.data_updated_at)>since).forEach(({data:d})=>{ mc+=d.meaning_correct; mi+=d.meaning_incorrect; if(d.subject_type!=="radical"){ rc+=d.reading_correct; ri+=d.reading_incorrect; } });
   const acc=mc+mi>=50?mc/(mc+mi)*(rc+ri?rc/(rc+ri):1):0;
   const past=prog.map(x=>x.data).filter(d=>d.passed_at&&d.unlocked_at&&!d.abandoned_at&&d.level>2)
     .sort((a,b)=>ms(a.passed_at)-ms(b.passed_at)).slice(-5).map(d=>(ms(d.passed_at)-ms(d.unlocked_at))/864e5);
   const cur=prog.map(x=>x.data).filter(d=>d.level===level&&!d.abandoned_at).pop();
-  WKLV={v:1,ts:Date.now(),level,items,acc,past,since:cur?ms(cur.unlocked_at):0,
+  WKLV={v:2,ts:Date.now(),level,items,acc,past,reviews:total.reviews,answers:total.answers,lessons:all.length,startedAt:ms(user.started_at),since:cur?ms(cur.unlocked_at):0,
     others:all.filter(a=>!mine.has(a.data.subject_id)&&!a.data.hidden&&a.data.available_at).map(a=>[a.data.srs_stage,ms(a.data.available_at)])};
   store("wkl_wk_level",WKLV);
   return WKLV;
@@ -3131,12 +3146,15 @@ async function wkLvPlan(force,docs){
   const mR=wkPace(docs,"reviews","rv",50),mL=wkPace(docs,"lessons","ls",20);
   const secR=+S.wkSecR||mR||WK_SEC_R,secL=+S.wkSecL||mL||WK_SEC_L,acc=d.acc||.85,usual=wkMedian(d.past);
   return {...wkLevelPlan({level:d.level,items:d.items,others:d.others,now:Date.now(),acc,lag:wkLagFor(usual,acc),secR,secL}),
+    spent:wkSpent({stats:[{mc:d.reviews}],lessons:d.lessons,secR,secL,startedAt:d.startedAt,now:Date.now()}),answers:d.answers,startedAt:d.startedAt,
     level:d.level,acc,accKnown:!!d.acc,usual,nPast:d.past.length,since:d.since,secR,secL,
     fromR:+S.wkSecR?"set":mR?"timed":"guess",fromL:+S.wkSecL?"set":mL?"timed":"guess"};
 }
 const wkDay=t=>new Date(t).toLocaleDateString([],{weekday:"short",month:"short",day:"numeric"});
 // "about 2 h 10 min": to 5 minutes past an hour, as it's an estimate
 const wkDur=sec=>fmtDur(sec>3600?Math.round(sec/300)*300:Math.max(60,sec));
+// a total this size is only good to the hour
+const wkSpentDur=sec=>sec>=36000?`${Math.round(sec/3600).toLocaleString()} h`:wkDur(sec);
 let wkLvSeq=0;
 async function wkLvRender(force){
   const box=$("wkLvCard"),my=++wkLvSeq;
@@ -3147,7 +3165,12 @@ async function wkLvRender(force){
   catch(e){ if(my===wkLvSeq) $("wkLvNote").textContent="Couldn't read your level from WaniKani: "+(e.message||e); return; }
   if(my!==wkLvSeq) return;
   if(!P){ box.classList.add("hidden"); return; }
-  $("wkLvHead").textContent=`WaniKani level ${P.level}`;
+  const sp=P.spent,num=n=>Math.round(n).toLocaleString();
+  $("wkSpBig").textContent=wkSpentDur(sp.sec);
+  $("wkSpSub").textContent=`put into WaniKani${P.startedAt?` since ${new Date(P.startedAt).toLocaleDateString([],{month:"short",year:"numeric"})}`:""}`;
+  $("wkSpNote").innerHTML=`<b>${num(sp.reviews)}</b> reviews (${num(P.answers)} answers) and <b>${num(sp.lessons)}</b> lessons to reach level ${P.level}`+
+    (sp.days?`: about <b>${wkDur(sp.perDay)} a day</b>${P.level>1?` and <b>${wkSpentDur(sp.sec/P.level)} a level</b>`:""}`:"")+".";
+  $("wkLvHead").textContent=`Level ${P.level}: still to go`;
   $("wkLvBig").textContent=P.left>0?wkDur(P.left):"Done";
   $("wkLvBigSub").textContent=P.left>0?"of study left to level up":"enough kanji have passed to level up";
   $("wkLvFill").style.width=P.pct+"%"; $("wkLvBar").setAttribute("aria-valuenow",String(P.pct));
@@ -6814,6 +6837,7 @@ async function renderToday(){
     if(my!==tdSeq||!P||!at) return;
     at.closest(".tdRow").insertAdjacentHTML("afterend",`<div class="tdRow"><span class="k" lang="ja">昇級</span><span class="t"><b>WaniKani level ${P.level}</b>: `+
       (P.left>0?`about <b>${wkDur(P.left)}</b> of study left to level up, around ${esc(wkDay(P.up))} at your pace`:"ready to level up")+
+      ` · about <b>${wkSpentDur(P.spent.sec)}</b> put in so far`+
       ` · ${P.passed} of ${P.need} kanji</span><span class="acts"><button class="btn small" data-go="levels">Details</button></span></div>`);
   }).catch(()=>{});
   // the next thing to do
