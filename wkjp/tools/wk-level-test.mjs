@@ -9,8 +9,8 @@ const site = join(dirname(fileURLToPath(import.meta.url)), "..", "site");
 const html = readFileSync(join(site, "index.html"), "utf8");
 const start = html.indexOf("<script>"), end = html.indexOf("/* __PURE_END__ */");
 if (start < 0 || end < start) throw new Error("pure section not found in index.html");
-const { wkSrs, wkLagFor, wkCounter, wkLevelPlan, wkMedian, wkPace } =
-  new Function(html.slice(start + 8, end) + "\nreturn {wkSrs,wkLagFor,wkCounter,wkLevelPlan,wkMedian,wkPace};")();
+const { wkSrs, wkLagFor, wkCounter, wkLevelPlan, wkMedian, wkPace, wkSpent } =
+  new Function(html.slice(start + 8, end) + "\nreturn {wkSrs,wkLagFor,wkCounter,wkLevelPlan,wkMedian,wkPace,wkSpent};")();
 
 let fails = 0, n = 0;
 const ok = (c, what) => { n++; if (!c) { fails++; console.log("FAIL " + what); } };
@@ -57,6 +57,11 @@ ok(Number.isFinite(loop.up), "a loop in the data ends");
 ok(wkMedian([9, 30, 10]) === 10 && wkMedian([8, 10]) === 9 && wkMedian([]) === 0, "median");
 const docs = [{ days: { d1: { reviews: 600 }, d2: { reviews: 900 } }, counts: { d1: { rv: 60 } } }];
 near(wkPace(docs, "reviews", "rv", 50), 10, "only days with a count"); ok(wkPace(docs, "reviews", "rv", 100) === 0, "too few");
+
+const sp = wkSpent({ stats: [{ mc: 100, mi: 10, rc: 100, ri: 20 }, { mc: 50, mi: 0, rc: 0, ri: 0 }], lessons: 30, secR: 12, secL: 60, startedAt: now - 10 * 24 * H, now });
+ok(sp.reviews === 150 && sp.answers === 280, "one right meaning per finished review");
+near(sp.sec, 150 * 12 + 30 * 60, "time so far"); near(sp.perDay, 360, "a day");
+ok(wkSpent({ stats: [], lessons: 0, secR: 12, secL: 60 }).perDay === 0, "nothing yet");
 
 console.log(fails ? `${fails} of ${n} checks failed` : `all ${n} checks passed`);
 process.exit(fails ? 1 : 0);
