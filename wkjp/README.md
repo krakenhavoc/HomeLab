@@ -837,6 +837,20 @@ recordings (`rec`), and tutor lessons logged in the app (`genki/log`). The Anthr
     knowledge skills. Each is capped ¾ of a band above the weakest knowledge
     under it, and the card says what's holding it back; the top note names
     the skill to work on.
+  - **WaniKani level card:** the study time left to the next WaniKani level,
+    also a 昇級 row on Today. `wkLevelPlan` (pure, tested by
+    `wkjp/tools/wk-level-test.mjs`) takes the level's items and counts the
+    lessons and expected reviews until 90% of its kanji pass, with the
+    radicals they wait for, times seconds per review and per lesson. Those
+    come from the time log once 50 reviews or 20 lessons were done here
+    (`counts` `rv`/`ls`), else 12 s and 60 s, or what's typed on the card
+    (`S.wkSecR`, `S.wkSecL`). Accuracy is WaniKani's review statistics for
+    items reviewed in the last 120 days. The "usual pace" date assumes
+    reviews wait as long as makes a whole level take the median of the last
+    five; the soonest date assumes none wait or miss. Also shown: the daily
+    load of every review due until then, and the whole level with its
+    vocabulary. Fetched hourly (`wkl_wk_level`), and again after reviews or
+    lessons are sent.
   - **Thresholds** (`LV_SKILLS`) are learner-community figures, since JLPT
     publishes none: words 800/1,500/3,750/6,000/10,000, kanji
     100/300/650/1,000/2,000, input hours 25/120/350/800/1,500, speaking
