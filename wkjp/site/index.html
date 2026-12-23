@@ -359,9 +359,9 @@
   .fix{align-self:flex-end; max-width:85%; background:#3a2d17; border:1px solid #6b5220; color:#ffd78a; font-size:.85rem; padding:8px 10px; border-radius:10px;}
   .fix .why{color:var(--muted); font-size:.78rem; margin-top:2px;}
   #talkInput{font-size:1rem;}
-  :is(.msg,#talkLog .hint,#talkLog .fix,#crCard,#stCard,#wrCard,#gkHwEx) .w{border-radius:3px; cursor:help;}
-  :is(.msg,#talkLog .hint,#talkLog .fix,#crCard,#stCard,#wrCard,#gkHwEx) .w:hover,:is(.msg,#talkLog .hint,#talkLog .fix,#crCard,#stCard,#wrCard,#gkHwEx) .w.on{background:#33407a;}
-  :is(.msg,#talkLog .hint,#talkLog .fix,#crCard,#stCard,#wrCard,#gkHwEx) .w.new{border-bottom:1px dotted var(--soft);}
+  :is(.msg,#talkLog .hint,#talkLog .fix,#crCard,#stCard,#wrCard,#gkHwEx,#askLog) .w{border-radius:3px; cursor:help;}
+  :is(.msg,#talkLog .hint,#talkLog .fix,#crCard,#stCard,#wrCard,#gkHwEx,#askLog) .w:hover,:is(.msg,#talkLog .hint,#talkLog .fix,#crCard,#stCard,#wrCard,#gkHwEx,#askLog) .w.on{background:#33407a;}
+  :is(.msg,#talkLog .hint,#talkLog .fix,#crCard,#stCard,#wrCard,#gkHwEx,#askLog) .w.new{border-bottom:1px dotted var(--soft);}
   #glossTip{position:fixed; z-index:50; max-width:260px; background:var(--card); border:1px solid var(--line);
     border-radius:8px; padding:6px 10px; font-size:.85rem; line-height:1.4; pointer-events:none; box-shadow:0 4px 14px #0008;}
   #glossTip .r{color:var(--muted); font-size:.78rem;}
@@ -804,6 +804,21 @@
     .gkHwPage img{max-height:45vh; width:auto; max-width:100%; margin:0 auto;}
     .gkHwEx{overflow:visible;}
   }
+  /* Ask Claude: a tutor chat, on its own or about one graded answer */
+  .gkHwRes .ask{margin-left:6px; padding:2px 9px; font-size:.78rem;}
+  #askDlg{margin:auto; width:min(680px,96vw); height:min(86vh,820px); max-height:none; max-width:none; padding:0; background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:var(--radius);}
+  #askDlg[open]{display:flex; flex-direction:column;}
+  #askDlg::backdrop{background:rgba(8,10,20,.7);}
+  #askCtx{margin:10px 12px 8px; padding:8px 10px; background:var(--card2); border-radius:8px; font-size:.88rem; line-height:1.6; max-height:26vh; overflow:auto;}
+  #askCtx .k{color:var(--muted); font-size:.78rem; margin-right:6px;}
+  #askLog{flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; gap:10px; padding:12px;}
+  #askLog .msg{white-space:pre-wrap; overflow-wrap:anywhere; font-size:.96rem;}
+  #askLog .msg .btn{display:block; margin-top:8px;}
+  #askChips{display:flex; flex-wrap:wrap; gap:6px; padding:0 12px 8px;}
+  #askErr{margin:0 12px 8px;}
+  .askFoot{display:flex; gap:8px; align-items:flex-end; padding:10px 12px; border-top:1px solid var(--line);}
+  .askFoot textarea{flex:1; font-size:1rem; resize:none; max-height:140px;}
+  @media (max-width:760px){ #askDlg{inset:0 auto auto 0; margin:0; width:100vw; height:100dvh; border-radius:0; border:0;} }
   .gkCjOpts{display:flex; gap:12px; flex-wrap:wrap; align-items:end;}
   .gkCjOpts select{min-width:9em;}
   .gkCjQ{text-align:center; margin:14px 0 6px;}
@@ -888,6 +903,7 @@
     <h1><img src="favicon.svg" alt="">WaniKani Listening Practice</h1>
     <span style="display:flex; gap:8px; align-items:center;">
       <select id="vvQuickSpeaker" class="hidden" title="VOICEVOX voice"></select>
+      <button class="btn small" id="btnAsk" title="ask Claude about Japanese" aria-label="Ask Claude">💬 Ask</button>
       <span id="dataChip">no data yet</span>
     </span>
   </header>
@@ -1776,6 +1792,15 @@
     </span>
   </div>
 </dialog>
+<!-- Ask Claude: a tutor chat, on its own or about one graded workbook answer -->
+<dialog id="askDlg" aria-labelledby="askTitle">
+  <div class="gkHwBar"><div class="gkHwHd"><b id="askTitle"></b><div class="note" id="askSub"></div></div><button class="btn small" id="btnAskNew">New chat</button><button class="btn small" id="btnAskClose">Close ✕</button></div>
+  <div id="askCtx" class="hidden"></div>
+  <div id="askLog" aria-live="polite"></div>
+  <div id="askChips"></div>
+  <div id="askErr" class="warn hidden" role="alert"></div>
+  <div class="askFoot"><textarea id="askInput" rows="1" aria-label="your question" placeholder="Ask in English or Japanese…"></textarea><button class="btn primary" id="btnAskSend">Ask</button></div>
+</dialog>
 <!-- choosing an item's picture: Wikipedia/Commons photos, emoji, or none -->
 <dialog id="gkPageDlg" aria-label="textbook page">
   <div class="row" style="justify-content:space-between;"><b id="gkPageTitle"></b><button class="btn small" id="btnGkPageClose">Close ✕</button></div>
@@ -2311,6 +2336,73 @@ function gkHwPrompt(wb,answers){
     }
   }
   return {system,user:L.join("\n")};
+}
+// Where glossed words sit in a text that mixes English and Japanese (an
+// explanation): there the word list often drops repeats, so every place a kanji
+// word appears is found, not just the next one. Longest first, and never part
+// of a longer run of kanji (一 in 一冊). A word listed twice (何: なに, なん)
+// keeps its order. → [{i, w}] by position
+function glossSpots(text,words){
+  const K="[一-鿿々]",by=new Map(),out=[],used=new Array(text.length).fill(false);
+  for(const w of words||[]){
+    const ja=String(w&&w.ja||"").trim();
+    if(new RegExp(K).test(ja)) by.set(ja,(by.get(ja)||[]).concat(w));
+  }
+  const isK=c=>!!c&&new RegExp(K).test(c);
+  for(const ja of [...by.keys()].sort((a,b)=>b.length-a.length)){
+    let n=0;
+    for(let i=text.indexOf(ja);i>=0;i=text.indexOf(ja,i+ja.length)){
+      const e=i+ja.length;
+      if(used.slice(i,e).some(Boolean)||isK(ja[0])&&isK(text[i-1])||isK(ja[ja.length-1])&&isK(text[e])) continue;
+      for(let k=i;k<e;k++) used[k]=true;
+      const ws=by.get(ja);
+      out.push({i,w:ws[Math.min(n++,ws.length-1)]});
+    }
+  }
+  return out.sort((a,b)=>a.i-b.i);
+}
+/* Ask Claude: a tutor to go back and forth with. ctx is the graded workbook
+   answer it's about ({wb, ex, it, id, answer, g}), or null for any question. */
+const ASK_SCHEMA={type:"object",additionalProperties:false,required:["reply","grading_wrong"],
+  properties:{reply:{type:"string"},grading_wrong:{type:"boolean"}}};
+function askSystem(ctx,lesson){
+  const L=[
+    "You are a patient Japanese tutor talking with an adult learner, an English speaker studying GENKI I. Answer their question and carry on the conversation as a good teacher would.",
+    lesson?`They are around Lesson ${lesson} of GENKI I. Explain with grammar and words from about that level; if something later is needed, say so and keep it simple.`:"",
+    "Explain in English, with short Japanese examples. Answer the question first, in a few sentences; go longer only if they ask. If they write Japanese, point out any mistake in it.",
+    "Be accurate before agreeable: if they're right, say so plainly, and if they push back but are mistaken, kindly hold your ground and show why. If usage really varies or you aren't sure, say that.",
+    "When it helps, end with one small thing for them to try, and check it when they answer.",
+    "reply: plain text only, no markdown, no romaji, no readings in parentheses (the app shows readings on hover). Line breaks are fine."
+  ];
+  if(!ctx) L.push("grading_wrong: always false here.");
+  else{
+    const {wb,ex,it,id,answer,g}=ctx;
+    L.push("They're asking about this answer of theirs in the GENKI workbook, which another model graded:",
+      `Workbook p.${wb.page}${wb.title?`: ${wb.title}`:""}, item ${id}`,
+      `Instructions: ${ex.instructions||""}`);
+    if(ex.context) L.push(`Context: ${ex.context}`);
+    if(ex.example&&(ex.example.prompt||ex.example.answer)) L.push(`Example: ${ex.example.prompt||""} → ${ex.example.answer||""}`);
+    if(it.prompt) L.push(`Item: ${it.prompt}`);
+    if(it.picture) L.push(`Picture: ${it.picture}`);
+    if(Array.isArray(it.choices)&&it.choices.length) L.push(`Choices: ${it.choices.join(" | ")}`);
+    if(it.model) L.push(`One possible answer (others can be right too): ${it.model}`);
+    L.push(`Their answer: ${answer}`,
+      `Graded: ${g.ok?"correct":"needs fixing"}${g.fix?`; corrected to: ${g.fix}`:""}${g.why?`; reason given: ${g.why}`:""}`,
+      "Judge the answer yourself; the grading can be mistaken. If it was, say so clearly.",
+      "grading_wrong: true only if it was graded as needing fixing but their answer as written is correct Japanese that does what the item asks (kana for kanji is fine). Otherwise false. Their insisting isn't a reason.");
+  }
+  return L.filter(Boolean).join("\n");
+}
+// what's sent: the last turns, starting with the learner's
+function askTurns(msgs,max=24){
+  const m=(msgs||[]).slice(-max);
+  while(m.length&&m[0].role!=="user") m.shift();
+  return m.map(x=>({role:x.role,content:x.text}));
+}
+// the threads kept in this browser: the newest ones
+function askPrune(all,max=60){
+  return Object.fromEntries(Object.entries(all||{}).filter(([,v])=>v&&Array.isArray(v.msgs)&&v.msgs.length)
+    .sort((a,b)=>(b[1].at||0)-(a[1].at||0)).slice(0,max));
 }
 // Claude's reply → {id: {ok, fix, why}} for the items that were answered
 function gkHwParse(out,wb,answers){
@@ -4152,13 +4244,13 @@ function jsonFieldPrefix(src,key){
   return {text:out,done:false};
 }
 // Talk's model calls: Claude unless Settings says Ollama, and Ollama whenever
-// Claude can't answer. kind: reply, check or gloss. Returns {out, by}.
+// Claude can't answer. kind: reply, check, ask or gloss. Returns {out, by}.
 // onPartial streams Claude's answer as it's written (Ollama's comes whole).
 async function talkLLM(kind,system,messages,schema,temp,onPartial){
   let why="";
   if(S.talkEngine!=="ollama"&&CLAUDE_BASE){
     try{
-      const r=await claudeChat(kind==="gloss"?CLAUDE_GLOSS:S.claudeModel,system,messages,schema,kind==="check"?"medium":"low",onPartial);
+      const r=await claudeChat(kind==="gloss"?CLAUDE_GLOSS:S.claudeModel,system,messages,schema,kind==="check"||kind==="ask"?"medium":"low",onPartial);
       return {out:r.out,by:CLAUDE_MODELS[r.model]||r.model};
     }catch(e){ why=e.message; }
   }
@@ -4225,12 +4317,13 @@ function glossWrap(el,text,words){
   const known=new Set(knownWords());
   const frag=document.createDocumentFragment();
   let pos=0;
-  for(const w of words){
+  const spots=/[A-Za-z]{3}/.test(text)?glossSpots(text,words):null;
+  for(const {i:at,w} of spots||words.map(w=>({w}))){
     const ja=(w.ja||"").trim();
     if(!ja) continue;
-    const i=text.indexOf(ja,pos);
+    const i=spots?at:text.indexOf(ja,pos);
     // a jump over Japanese is a misplaced word; over English or blanks (workbook prompts) it's fine
-    if(i<0||i-pos>3&&isJa(text.slice(pos,i))) continue;
+    if(i<0||!spots&&i-pos>3&&isJa(text.slice(pos,i))) continue;
     if(i>pos) frag.append(text.slice(pos,i));
     // conjugated words carry their dictionary form: "went (行く)"
     const base=((w.en||"").match(/[(（]([぀-ヿ一-鿿々]+)[)）]/)||[])[1];
@@ -8697,7 +8790,8 @@ function gkHwMarks(){
     const a=String(H.answers[id]||"").trim(),r=g[id],stale=r&&H.graded&&String(H.graded[id]||"").trim()!==a;
     el.classList.toggle("stale",!!stale);
     const html=!H.grading?"":!a?(r?"":`<span class="why">— skipped</span>`):!r?`<span class="why">not graded yet</span>`:
-      (r.ok?"✅ ":"✏️ ")+(r.fix?`<span class="fix gl" lang="ja">${esc(r.fix)}</span> `:"")+`<span class="why gl">${esc(r.why||"")}</span>`+(stale?` <span class="why">(edited: re-grade)</span>`:"");
+      (r.ok?"✅ ":"✏️ ")+(r.fix?`<span class="fix gl" lang="ja">${esc(r.fix)}</span> `:"")+`<span class="why gl">${esc(r.why||"")}</span>`+(stale?` <span class="why">(edited: re-grade)</span>`:"")+
+        `<button type="button" class="btn small ask" data-hw-ask="${esc(id)}" title="ask Claude about this answer">💬 Ask${askCount(`${H.key}:${id}`)}</button>`;
     // this runs on every keystroke: leave a mark that hasn't changed, with its glosses
     if(el.dataset.h!==html){ el.dataset.h=html; el.innerHTML=html; gkHwGloss(el); }
   }
@@ -8843,6 +8937,7 @@ $("btnGkHwNb").onclick=()=>{
   if(ev==="pointerover") glossShow(sp); else glossHide();
 }));
 $("gkHwEx").addEventListener("scroll",glossHide);
+$("gkHwEx").addEventListener("click",ev=>{ const b=ev.target.closest("[data-hw-ask]"); if(b) askHw(b.dataset.hwAsk); });
 $("gkHwDlg").addEventListener("close",glossHide);
 $("btnGkHwClose").onclick=()=>$("gkHwDlg").close();
 $("gkHwPageBtn").onclick=()=>{
@@ -8851,6 +8946,116 @@ $("gkHwPageBtn").onclick=()=>{
   $("gkPageImg").src=$("gkHwImg").src; $("gkPageImg").alt=$("gkHwImg").alt;
   $("gkPageDlg").showModal();
 };
+
+/* Ask Claude: one chat per graded workbook answer and one general one, kept in
+   this browser (wkl_ask). Opens over the sheet, so nothing typed there is lost. */
+let ASKS=askPrune(load("wkl_ask",{})),ASK=null;       // ASK: the open thread {key, ctx, msgs, busy}
+function askCount(key){ const n=((ASKS[key]||{}).msgs||[]).filter(m=>m.role==="user").length; return n?` · ${n}`:""; }
+function askLesson(ctx){
+  if(ctx) return +ctx.wb.lesson||0;
+  const e=GK&&GK.entries&&GK.entries[GK.entries.length-1];
+  return e?Math.max(0,...(e.lessons||[]).map(Number).filter(Boolean)):0;
+}
+function askHw(id){
+  const H=GKH,x=H&&gkHwItems(H.wb).find(y=>y.id===id),g=H&&H.grading&&H.grading[id];
+  if(!x||!g) return;
+  askOpen(`${H.key}:${id}`,{wb:H.wb,ex:x.ex,it:x.it,id,answer:String((H.graded||H.answers)[id]||"").trim(),g},H);
+}
+function askOpen(key,ctx,H){
+  // a question still being answered keeps its thread
+  if(!ASK||ASK.key!==key||!ASK.busy) ASK={key,ctx,H:H||null,msgs:((ASKS[key]||{}).msgs||[]).slice(),busy:false};
+  $("askTitle").textContent=ctx?`Ask about ${ctx.id}`:"Ask Claude";
+  $("askSub").textContent=ctx?`Workbook p.${ctx.wb.page}${ctx.wb.title?` · ${ctx.wb.title}`:""}`:"Grammar, words, usage, anything about Japanese";
+  $("askCtx").classList.toggle("hidden",!ctx);
+  if(ctx) $("askCtx").innerHTML=(ctx.it.prompt?`<div><span class="k">question</span><span lang="ja">${esc(ctx.it.prompt)}</span></div>`:"")+
+    `<div><span class="k">you wrote</span><span lang="ja">${esc(ctx.answer)}</span></div>`+
+    `<div><span class="k">graded</span>${ctx.g.ok?"✅":"✏️"} ${ctx.g.fix?`<b lang="ja">${esc(ctx.g.fix)}</b> `:""}${esc(ctx.g.why||"")}</div>`;
+  $("askErr").classList.add("hidden");
+  $("askInput").value=""; askGrow();
+  if(!$("askDlg").open) $("askDlg").showModal();
+  askRender();
+  $("askInput").focus();
+}
+const askClean=t=>String(t||"").replace(/\*\*/g,"").trim();
+function askRender(){
+  const A=ASK,log=$("askLog");
+  log.innerHTML=A.msgs.map((m,i)=>`<div class="msg ${m.role==="user"?"me":"ai"}"><div class="txt">${esc(m.text)}</div>`+
+    (m.wrong&&askCanFix(A)?`<button type="button" class="btn small" data-ask-fix>Mark ${esc(A.ctx.id)} ✅</button>`:"")+`</div>`).join("")+
+    (A.busy?`<div class="msg ai" id="askWait"><div class="txt">…</div></div>`:"");
+  log.querySelectorAll(".msg.ai:not(#askWait) .txt").forEach(e=>{ if(hasKanji(e.textContent)) glossLater(e,e.textContent); });
+  const chips=A.msgs.length||A.busy?[]:A.ctx?(A.ctx.g.ok?["Is there a more natural way to say this?","Give me a similar one to try"]:["Why is this wrong?","Explain the rule with two more examples","Give me a similar one to try"]):
+    ["When do I use は and が?","Quiz me on て-form","How do I sound polite to shop staff?"];
+  $("askChips").innerHTML=chips.map(c=>`<button type="button" class="btn small">${esc(c)}</button>`).join("");
+  $("btnAskSend").disabled=A.busy;
+  $("btnAskNew").classList.toggle("hidden",!A.msgs.length||A.busy);
+  log.scrollTop=log.scrollHeight;
+}
+// a mark Claude agrees was wrong can be put right, while the answer is still the one graded
+function askCanFix(A){
+  const g=A.H&&A.H===GKH&&A.H.grading&&A.H.grading[A.ctx.id];
+  return !!g&&!g.ok&&String((A.H.graded||{})[A.ctx.id]||"").trim()===A.ctx.answer;
+}
+async function askFix(){
+  const A=ASK;
+  if(!A||!A.ctx||!askCanFix(A)) return;
+  const H=A.H;
+  A.ctx.g=H.grading[A.ctx.id]={ok:true,fix:"",why:"Marked right after asking Claude."};
+  H.dirty=true;
+  if(!H.done_at&&gkHwAllRight(H.wb,H.answers,H.grading,H.graded)) Object.assign(H,{done_at:new Date().toISOString(),done_by:"auto"});
+  gkHwPersist(H); gkHwMarks();
+  askOpen(A.key,A.ctx,H);
+  await gkHwSave(`${A.ctx.id} marked right and saved.`);
+}
+function askGrow(){ const b=$("askInput"); b.style.height="auto"; b.style.height=Math.min(b.scrollHeight,140)+"px"; }
+async function askSend(q){
+  const A=ASK,text=String(q||$("askInput").value).trim();
+  if(!A||A.busy||!text) return;
+  $("askErr").classList.add("hidden");
+  $("askInput").value=""; askGrow();
+  A.msgs.push({role:"user",text}); A.busy=true;
+  askRender();
+  const open=()=>ASK===A&&$("askDlg").open;
+  try{
+    const {out}=await talkLLM("ask",askSystem(A.ctx,askLesson(A.ctx)),askTurns(A.msgs),ASK_SCHEMA,0.4,src=>{
+      const f=jsonFieldPrefix(src,"reply"),w=$("askWait");
+      if(!f||!f.text||!w||ASK!==A) return;
+      const log=$("askLog"),end=log.scrollHeight-log.scrollTop-log.clientHeight<60;
+      w.firstChild.textContent=askClean(f.text);
+      if(end) log.scrollTop=log.scrollHeight;
+    });
+    const reply=askClean(out.reply);
+    if(!reply) throw new Error("no answer");
+    A.msgs.push({role:"assistant",text:reply,...(A.ctx&&!A.ctx.g.ok&&out.grading_wrong===true?{wrong:true}:{})});
+    A.busy=false;
+    ASKS[A.key]={at:Date.now(),msgs:A.msgs};
+    ASKS=askPrune(ASKS); store("wkl_ask",ASKS);
+    if(ASK===A) askRender();
+    if(GKH&&!open()) gkHwMarks();
+  }catch(e){
+    A.busy=false; A.msgs.pop();
+    if(ASK!==A) return;
+    askRender();
+    if(!$("askInput").value) $("askInput").value=text;
+    askGrow();
+    $("askErr").textContent="⚠ "+(e.message||"no answer")+". Your question is still in the box.";
+    $("askErr").classList.remove("hidden");
+  }
+}
+$("btnAsk").onclick=()=>askOpen("general",null);
+$("btnAskClose").onclick=()=>$("askDlg").close();
+$("btnAskSend").onclick=()=>askSend();
+$("btnAskNew").onclick=()=>{ if(!ASK||ASK.busy) return; delete ASKS[ASK.key]; store("wkl_ask",ASKS); ASK.msgs=[]; $("askErr").classList.add("hidden"); askRender(); $("askInput").focus(); };
+$("askChips").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b) askSend(b.textContent); });
+$("askInput").addEventListener("input",askGrow);
+$("askInput").addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); askSend(); } });
+$("askLog").addEventListener("click",e=>{ if(e.target.closest("[data-ask-fix]")) askFix(); });
+["pointerover","pointerout"].forEach(ev=>$("askLog").addEventListener(ev,e=>{
+  const sp=e.target.closest(".w");
+  if(!sp||e.pointerType!=="mouse") return;
+  if(ev==="pointerover") glossShow(sp); else glossHide();
+}));
+$("askLog").addEventListener("scroll",glossHide);
+$("askDlg").addEventListener("close",()=>{ glossHide(); if(GKH&&$("gkHwDlg").open) gkHwMarks(); });
 
 /* tutor lessons: log one from Kenya's notes (genki/log/<date>.json, over
    lessons.json), and a prep sheet for the next */
@@ -9639,7 +9844,7 @@ document.body.appendChild($("glossTip"));
 });
 stInit();
 document.addEventListener("click",e=>{
-  const sp=e.target.closest("#talkLog .w, #crCard .w, #stCard .w, #wrCard .w, #gkHwEx .w");
+  const sp=e.target.closest("#talkLog .w, #crCard .w, #stCard .w, #wrCard .w, #gkHwEx .w, #askLog .w");
   if(sp){ glossShow(sp); glossSay(sp); } else glossHide();
 });
 $("talkLog").addEventListener("scroll",glossHide);
