@@ -359,9 +359,9 @@
   .fix{align-self:flex-end; max-width:85%; background:#3a2d17; border:1px solid #6b5220; color:#ffd78a; font-size:.85rem; padding:8px 10px; border-radius:10px;}
   .fix .why{color:var(--muted); font-size:.78rem; margin-top:2px;}
   #talkInput{font-size:1rem;}
-  :is(.msg,#talkLog .hint,#talkLog .fix,#crCard,#stCard,#wrCard) .w{border-radius:3px; cursor:help;}
-  :is(.msg,#talkLog .hint,#talkLog .fix,#crCard,#stCard,#wrCard) .w:hover,:is(.msg,#talkLog .hint,#talkLog .fix,#crCard,#stCard,#wrCard) .w.on{background:#33407a;}
-  :is(.msg,#talkLog .hint,#talkLog .fix,#crCard,#stCard,#wrCard) .w.new{border-bottom:1px dotted var(--soft);}
+  :is(.msg,#talkLog .hint,#talkLog .fix,#crCard,#stCard,#wrCard,#gkHwEx) .w{border-radius:3px; cursor:help;}
+  :is(.msg,#talkLog .hint,#talkLog .fix,#crCard,#stCard,#wrCard,#gkHwEx) .w:hover,:is(.msg,#talkLog .hint,#talkLog .fix,#crCard,#stCard,#wrCard,#gkHwEx) .w.on{background:#33407a;}
+  :is(.msg,#talkLog .hint,#talkLog .fix,#crCard,#stCard,#wrCard,#gkHwEx) .w.new{border-bottom:1px dotted var(--soft);}
   #glossTip{position:fixed; z-index:50; max-width:260px; background:var(--card); border:1px solid var(--line);
     border-radius:8px; padding:6px 10px; font-size:.85rem; line-height:1.4; pointer-events:none; box-shadow:0 4px 14px #0008;}
   #glossTip .r{color:var(--muted); font-size:.78rem;}
@@ -4223,7 +4223,8 @@ function glossWrap(el,text,words){
     const ja=(w.ja||"").trim();
     if(!ja) continue;
     const i=text.indexOf(ja,pos);
-    if(i<0||i-pos>3) continue;
+    // a jump over Japanese is a misplaced word; over English or blanks (workbook prompts) it's fine
+    if(i<0||i-pos>3&&isJa(text.slice(pos,i))) continue;
     if(i>pos) frag.append(text.slice(pos,i));
     // conjugated words carry their dictionary form: "went (行く)"
     const base=((w.en||"").match(/[(（]([぀-ヿ一-鿿々]+)[)）]/)||[])[1];
@@ -4244,7 +4245,8 @@ function glossWrap(el,text,words){
 }
 let glossOn=null;
 function glossShow(sp){
-  const tip=$("glossTip");
+  const tip=$("glossTip"),host=sp.closest("dialog[open]")||document.body;
+  if(tip.parentNode!==host) host.appendChild(tip);          // an open dialog covers the page, so the tip goes in it
   if(glossOn) glossOn.classList.remove("on");
   glossOn=sp; sp.classList.add("on");
   tip.innerHTML=`${sp.dataset.r?`<div class="r">${esc(sp.dataset.r)}</div>`:""}<div>${esc(sp.dataset.e||"—")}</div>`
@@ -8660,19 +8662,25 @@ function gkHwStatus(t){ $("gkHwStatus").textContent=t||""; }
 function gkHwRender(){
   const H=GKH,wb=H.wb;
   $("gkHwEx").innerHTML=`<p class="note" style="margin:0 0 10px;">Kana, romaji or IME. Romaji turns into hiragana when you leave a box, so type the particles は and を as <i>ha</i> and <i>wo</i>. Several blanks go in one box with " / " between them. Answers are kept in this browser as you type; Grade has Claude check them and saves the sheet.</p>`+(wb.exercises||[]).map(ex=>{
-    const ex1=ex.example&&(ex.example.prompt||ex.example.answer)?`<div class="note" lang="ja">e.g. ${esc(ex.example.prompt||"")} → <b>${esc(ex.example.answer||"")}</b></div>`:"";
+    const ex1=ex.example&&(ex.example.prompt||ex.example.answer)?`<div class="note" lang="ja">e.g. <span class="gl">${esc(ex.example.prompt||"")}</span> → <b class="gl">${esc(ex.example.answer||"")}</b></div>`:"";
     const items=(ex.items||[]).map(it=>{
       const id=`${ex.id}-${it.n}`,v=H.answers[id]||"";
       const multi=/ \/ /.test(it.model||"")||(String(it.prompt||"").match(/___/g)||[]).length>1;
       const inp=Array.isArray(it.choices)&&it.choices.length
         ?`<div class="gkHwCh" role="group" aria-label="choices for ${esc(id)}">${it.choices.map(c=>`<button type="button" class="btn small${v===c?" on":""}" data-hw-ch="${esc(id)}" data-v="${esc(c)}" lang="ja">${esc(c)}</button>`).join("")}</div>`
         :`<input type="text" lang="ja" data-hw-in="${esc(id)}" value="${esc(v)}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="answer ${esc(id)}" placeholder="${multi?"blank 1 / blank 2 …":"kana, romaji or IME…"}"><div class="note kana" data-hw-kana="${esc(id)}"></div>`;
-      return `<div class="gkHwItem" data-id="${esc(id)}"><div class="gkHwQ"><span class="n">${esc(id)}</span><span lang="ja" style="flex:1;">${esc(it.prompt||"")}</span>${it.personal?`<span class="tag">about you</span>`:""}</div>`+
+      return `<div class="gkHwItem" data-id="${esc(id)}"><div class="gkHwQ"><span class="n">${esc(id)}</span><span class="gl" lang="ja" style="flex:1;">${esc(it.prompt||"")}</span>${it.personal?`<span class="tag">about you</span>`:""}</div>`+
         (it.picture?`<div class="note pic">🖼 ${esc(it.picture)}</div>`:"")+inp+`<div class="gkHwRes" data-hw-res="${esc(id)}"></div></div>`;
     }).join("");
-    return `<section class="gkHwX"><h3>${esc(ex.id)}. ${esc(ex.instructions||"")}</h3>${ex.context?`<div class="gkHwCtx" lang="ja">${esc(ex.context)}</div>`:""}${ex1}${items}</section>`;
+    return `<section class="gkHwX"><h3>${esc(ex.id)}. <span class="gl">${esc(ex.instructions||"")}</span></h3>${ex.context?`<div class="gkHwCtx gl" lang="ja">${esc(ex.context)}</div>`:""}${ex1}${items}</section>`;
   }).join("");
+  gkHwGloss($("gkHwEx"));
   gkHwMarks();
+}
+// readings on hover for the page's kanji: only texts with some, so a page of
+// English or kana asks Claude for nothing
+function gkHwGloss(root){
+  root.querySelectorAll(".gl").forEach(e=>{ if(!e.children.length&&hasKanji(e.textContent)) glossLater(e,e.textContent); });
 }
 // the marks under each item, the score and the buttons; cheap, so after every edit
 function gkHwMarks(){
@@ -8682,8 +8690,10 @@ function gkHwMarks(){
     if(!el) continue;
     const a=String(H.answers[id]||"").trim(),r=g[id],stale=r&&H.graded&&String(H.graded[id]||"").trim()!==a;
     el.classList.toggle("stale",!!stale);
-    el.innerHTML=!H.grading?"":!a?(r?"":`<span class="why">— skipped</span>`):!r?`<span class="why">not graded yet</span>`:
-      (r.ok?"✅ ":"✏️ ")+(r.fix?`<span class="fix" lang="ja">${esc(r.fix)}</span> `:"")+`<span class="why">${esc(r.why||"")}</span>`+(stale?` <span class="why">(edited: re-grade)</span>`:"");
+    const html=!H.grading?"":!a?(r?"":`<span class="why">— skipped</span>`):!r?`<span class="why">not graded yet</span>`:
+      (r.ok?"✅ ":"✏️ ")+(r.fix?`<span class="fix gl" lang="ja">${esc(r.fix)}</span> `:"")+`<span class="why gl">${esc(r.why||"")}</span>`+(stale?` <span class="why">(edited: re-grade)</span>`:"");
+    // this runs on every keystroke: leave a mark that hasn't changed, with its glosses
+    if(el.dataset.h!==html){ el.dataset.h=html; el.innerHTML=html; gkHwGloss(el); }
   }
   const sc=H.grading?gkHwScore(wb,H.answers,H.grading,H.graded):null;
   $("gkHwScore").textContent=sc?`✅ ${sc.ok} / ${sc.ok+sc.fix}`+(sc.fix?` · ✏️ ${sc.fix}`:"")+(sc.skipped?` · ${sc.skipped} skipped`:""):"";
@@ -8821,6 +8831,13 @@ $("btnGkHwNb").onclick=()=>{
   }
   H.nb=H.graded_at; gkHwPersist(); gkHwMarks();
 };
+["pointerover","pointerout"].forEach(ev=>$("gkHwEx").addEventListener(ev,e=>{
+  const sp=e.target.closest(".w");
+  if(!sp||e.pointerType!=="mouse") return;
+  if(ev==="pointerover") glossShow(sp); else glossHide();
+}));
+$("gkHwEx").addEventListener("scroll",glossHide);
+$("gkHwDlg").addEventListener("close",glossHide);
 $("btnGkHwClose").onclick=()=>$("gkHwDlg").close();
 $("gkHwPageBtn").onclick=()=>{
   if(!GKH) return;
@@ -9616,7 +9633,7 @@ document.body.appendChild($("glossTip"));
 });
 stInit();
 document.addEventListener("click",e=>{
-  const sp=e.target.closest("#talkLog .w, #crCard .w, #stCard .w, #wrCard .w");
+  const sp=e.target.closest("#talkLog .w, #crCard .w, #stCard .w, #wrCard .w, #gkHwEx .w");
   if(sp){ glossShow(sp); glossSay(sp); } else glossHide();
 });
 $("talkLog").addEventListener("scroll",glossHide);

@@ -138,7 +138,8 @@ recordings (`rec`), and tutor lessons logged in the app (`genki/log`). The Anthr
 - Each Talk reply gets a follow-up call that splits it into words with
   reading and meaning, for the hover/tap glosses. Kanji words not in the
   learned set get a dotted underline. Talk's hints and corrections, and the
-  course's phrases, drill lines, hints and fixes, get the same glosses
+  course's phrases, drill lines, hints and fixes, and the kanji in a
+  workbook page's typed exercises and its grading, get the same glosses
   (`glossLater`, one Haiku call per text, cached for the page's life).
   Katakana words show their hiragana (worked out locally, `kataToHira`),
   for a learner still learning katakana. Clicking or tapping a word reads
