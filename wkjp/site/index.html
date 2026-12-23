@@ -3888,7 +3888,8 @@ const GLOSS_SCHEMA={type:"object",additionalProperties:false,required:["words"],
 const GLOSS_SYSTEM=[
   "List the words of the Japanese text, in order, for a learner's hover dictionary.",
   "ja: the word exactly as written. Keep a verb or adjective together with its endings (しました, 楽しかった, 行きたい). Particles are their own items. Skip punctuation.",
-  "reading: hiragana, only if the word has kanji; otherwise empty.",
+  "The text may mix in English, blanks (___) or symbols: skip those and list every Japanese word, also inside an English sentence.",
+  "reading: hiragana, only if the word has kanji; otherwise empty. Read it as the sentence means it: 〜に行って is いって (行く), 〜を行って is おこなって (行う).",
   'en: a few English words for its meaning here. Conjugated: add the dictionary form, e.g. "went (行く)". Particles: their role, e.g. "topic".'
 ].join("\n");
 const hasKanji=t=>/[一-鿿々]/.test(t);
@@ -4213,6 +4214,11 @@ function glossLater(el,text,done){
 function glossAll(root){
   if(root) root.querySelectorAll('[lang="ja"]').forEach(e=>{ if(!e.children.length&&e.tagName!=="INPUT") glossLater(e,e.textContent); });
 }
+// 行って and 行った are 行く (いって) unless something is carried out (〜を行って,
+// おこなって); the model sometimes picks the wrong one
+function glossReading(ja,r,before){
+  return /^行っ/.test(ja)&&/^おこなっ/.test(r)&&!/を\s*$/.test(before)?r.replace(/^おこなっ/,"いっ"):r;
+}
 // Wrap each glossed word in a span. The model's split doesn't always match
 // the text exactly, so anything it can't place stays plain.
 function glossWrap(el,text,words){
@@ -4234,7 +4240,7 @@ function glossWrap(el,text,words){
     sp.textContent=ja;
     // kanji words get the model's reading; katakana words their hiragana,
     // worked out here, for a learner still learning katakana
-    sp.dataset.r=hasKanji(ja)?(w.reading||"").replace(/\s+/g,""):/[ァ-ヶ]/.test(ja)?kataToHira(ja):"";
+    sp.dataset.r=hasKanji(ja)?glossReading(ja,(w.reading||"").replace(/\s+/g,""),text.slice(0,i)):/[ァ-ヶ]/.test(ja)?kataToHira(ja):"";
     sp.dataset.e=w.en||"";
     sp.dataset.k=k?"1":"";
     frag.append(sp);
