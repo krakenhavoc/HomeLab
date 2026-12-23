@@ -485,6 +485,12 @@ recordings (`rec`), and tutor lessons logged in the app (`genki/log`). The Anthr
       fit only, grammar up to the page's lesson, kana for kanji is fine,
       blanks are skipped. Each item shows its mark, the fix and one line on
       why, plus a score; **Re-grade** after edits.
+    - **💬 Ask** on a graded item opens a chat with Claude as a tutor
+      (`askSystem`), which knows the question, the answer and its grading.
+      If Claude agrees a ✏️ was a mistake, a button marks it ✅ and saves
+      the sheet. The 💬 Ask button in the header is the same chat for any
+      question. It uses Talk's model, and chats stay in this browser
+      (`wkl_ask`, the newest 60).
     - **Saved** to `genki/hw/<lesson date>-wb-NNN.json` (`{v, date, page,
       lesson, worksheet, answers, grading, graded_at, model}`), so opening
       the sheet on another device brings back the answers and marks. Local

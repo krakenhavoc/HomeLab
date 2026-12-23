@@ -12,7 +12,7 @@ const site = join(dirname(fileURLToPath(import.meta.url)), "..", "site");
 const html = readFileSync(join(site, "index.html"), "utf8");
 const start = html.indexOf("<script>"), end = html.indexOf("/* __PURE_END__ */");
 if (start < 0 || end < start) throw new Error("pure section not found in index.html");
-const names = ["gkHwItems", "gkHwPath", "gkHwKana", "gkHwPrompt", "gkHwParse", "gkHwScore", "GK_HW_SCHEMA", "gkHwAllRight", "gkHwItemDone", "gkDoneMerge", "gkDonePath", "gkSheetDone"];
+const names = ["gkHwItems", "gkHwPath", "gkHwKana", "gkHwPrompt", "gkHwParse", "gkHwScore", "GK_HW_SCHEMA", "gkHwAllRight", "gkHwItemDone", "gkDoneMerge", "gkDonePath", "gkSheetDone", "askSystem", "askTurns", "askPrune", "glossSpots"];
 const P = new Function(html.slice(start + 8, end) + `\nreturn {${names.join(",")}};`)();
 
 let fails = 0, n = 0;
@@ -139,6 +139,21 @@ eq(P.gkSheetDone({ done_at: "2026-12-17T10:00:00Z", answers: {}, grading: null }
 eq(P.gkSheetDone({ done_at: null, answers: all, grading: allOk, graded_at: "2026-12-17T10:00:00Z" }, WB), 0, "done_at null wins over all ✅");
 eq(P.gkSheetDone({ answers: all, grading: allOk, graded_at: "2026-12-17T10:00:00Z" }, WB), Date.parse("2026-12-17T10:00:00Z"), "older sheet, all ✅");
 eq(P.gkSheetDone({ answers: answers, grading: g, graded_at: "2026-12-17T10:00:00Z" }, WB), 0, "older sheet with ✏️");
+
+// Ask Claude
+{
+  const ex = WB.exercises[0], it = ex.items[0];
+  const s = P.askSystem({ wb: WB, ex, it, id: "I-1", answer: "さむいでした", g: { ok: false, fix: "さむかったです", why: "past" } }, 5);
+  ok(["さむいでした", "さむかったです", "Lesson 5", "needs fixing", "item I-1"].every((x) => s.includes(x)), "ask: the answer and its grading are in the prompt");
+  ok(!P.askSystem(null, 0).includes("Their answer"), "ask: general chat has no answer in it");
+  const m = Array.from({ length: 7 }, (_, i) => ({ role: i % 2 ? "assistant" : "user", text: String(i) }));
+  eq(P.askTurns(m, 4).map((x) => x.content), ["4", "5", "6"], "ask: turns start with the learner's");
+  const mixed = "The verb 行く becomes 行って. 一冊 is one book, 一 is one, and 行って again. 何 and 何.";
+  const W = (ja, reading) => ({ ja, reading });
+  eq(P.glossSpots(mixed, [W("行く", "いく"), W("行って", "いって"), W("一", "いち"), W("何", "なに"), W("何", "なん")]).map((s) => [s.i, s.w.reading]),
+    [[9, "いく"], [20, "いって"], [mixed.indexOf("一 is"), "いち"], [mixed.lastIndexOf("行って"), "いって"], [mixed.indexOf("何"), "なに"], [mixed.lastIndexOf("何"), "なん"]], "glossSpots: repeats found, no part of a longer kanji run");
+  eq(Object.keys(P.askPrune({ a: { at: 1, msgs: m }, b: { at: 3, msgs: m }, c: { at: 2, msgs: m }, d: { at: 9, msgs: [] } }, 2)), ["b", "c"], "ask: newest threads kept");
+}
 
 console.log(fails ? `${fails} of ${n} checks failed` : `all ${n} checks passed`);
 process.exit(fails ? 1 : 0);
