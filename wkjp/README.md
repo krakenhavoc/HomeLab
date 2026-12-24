@@ -528,6 +528,16 @@ recordings (`rec`), and tutor lessons logged in the app (`genki/log`). The Anthr
       (`wkl_genki_prep`) and shows again for the same lesson.
     - Tests: `node wkjp/tools/genki-log-test.mjs` (invented notes and
       sheets).
+  - **Ichidan & godan (動詞):** multiple choice for telling the verb groups
+    apart and picking the て-form (きて / きって / きいて). Three question
+    types, mixed or one at a time: ichidan or godan (only verbs in る, the
+    rest are always godan), pick the て-form (wrong choices are look-alikes'
+    real forms, then the other rules put on the same verb), and which verb a
+    て-form comes from. Every answer shows the rule and how to check it with
+    ます (`verbWhy`). Results are kept per rule, not per word (`tePattern`,
+    `wkl_verb`), and weak rules come up more; a miss comes back three
+    questions later. Verbs are a built-in list plus the lessons' own. Keys
+    1–4, Enter and space work after a click in the card.
   - **Conjugation:** the dictionary form of a verb or adjective from the
     lessons up to the one picked (plus 走る 知る 切る 要る, る-verbs that are
     u-verbs); type the ます, て, た or ない form, or an adjective's polite
