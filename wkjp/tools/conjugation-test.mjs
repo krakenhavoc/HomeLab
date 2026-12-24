@@ -11,7 +11,8 @@ const site = join(dirname(fileURLToPath(import.meta.url)), "..", "site");
 const html = readFileSync(join(site, "index.html"), "utf8");
 const start = html.indexOf("<script>"), end = html.indexOf("/* __PURE_END__ */");
 if (start < 0 || end < start) throw new Error("pure section not found in index.html");
-const names = ["conjugate", "judgeConj", "conjWeight", "guessVerbGroup", "lintGenkiSentences", "CONJ_VERB_FORMS", "CONJ_ADJ_FORMS"];
+const names = ["conjugate", "judgeConj", "conjWeight", "guessVerbGroup", "lintGenkiSentences", "CONJ_VERB_FORMS", "CONJ_ADJ_FORMS",
+  "VERB_LIST", "VERB_SETS", "TE_PATTERNS", "tePattern", "verbTe", "teWrong", "verbWhy", "verbPool", "verbSpelled", "verbQuestion", "vbScore"];
 const P = new Function(html.slice(start + 8, end) + `\nreturn {${names.join(",")}};`)();
 
 let fails = 0, n = 0;
@@ -131,6 +132,36 @@ eq(w("くる", "verb", "irregular") > w("のむ", "verb", "u"), true, "weight �
 eq(w("いく", "verb", "u") > w("のむ", "verb", "u"), true, "weight 行く over 飲む");
 eq(w("きれい", "na-adj") > w("しずか", "na-adj"), true, "weight きれい over 静か");
 eq(w("いい", "i-adj") > w("たかい", "i-adj"), true, "weight いい over 高い");
+
+// ichidan & godan: patterns, choices and questions
+const V = s => P.VERB_LIST.find(v => P.verbSpelled(v) === s);
+for (const [s, te, pat] of [["着る", "きて", "ichi"], ["切る", "きって", "trap"], ["来る", "きて", "irr"], ["聞く", "きいて", "ii"], ["行く", "いって", "irr"],
+  ["遊ぶ", "あそんで", "nd"], ["泳ぐ", "およいで", "id"], ["話す", "はなして", "si"], ["取る", "とって", "tt"], ["帰る", "かえって", "trap"], ["変える", "かえて", "ichi"], ["借りる", "かりて", "ichi"]]) {
+  eq(P.verbTe(V(s)), te, `verb ${s} て`); eq(P.tePattern(V(s)), pat, `verb ${s} pattern`);
+}
+eq(P.teWrong(V("切る")).join(), "きて,きいて,きんで", "切る: its look-alikes are the wrong choices");
+eq(P.teWrong(V("遊ぶ")).includes("あそいで"), true, "遊ぶ: あそいで is a wrong choice");
+for (const v of P.verbPool([])) {
+  const x = P.teWrong(v);
+  eq(x.length === 3 && !x.includes(P.verbTe(v)) && new Set(x).size === 3, true, `verb ${v.kana}: three different wrong choices`);
+  eq(P.verbWhy(v).rule.includes(P.verbTe(v)), true, `verb ${v.kana}: the rule ends in its て-form`);
+}
+eq(P.VERB_SETS.flat().every(s => V(s)), true, "every look-alike is in the verb list");
+eq(P.verbPool([{ kana: "きる", kanji: "着る", verb_group: "ru" }, { kana: "あらう", kanji: "洗う", verb_group: "u" }]).length, P.verbPool([]).length + 1, "verb pool: lesson verbs added once");
+let seed = 7, bad1 = 0;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, seenPat = new Set();
+for (const mode of ["mix", "te", "alike", "group"]) for (let i = 0; i < 400; i++) {
+  const q = P.verbQuestion(mode, P.verbPool([]), {}, rnd, null);
+  seenPat.add(q.pat);
+  if (q.opts.filter(o => o.ok).length !== 1 || q.opts.length < 2 || new Set(q.opts.map(o => o.t)).size !== q.opts.length) bad1++;
+  if (q.type === "alike" && q.opts.some(o => !o.ok && P.verbTe(o.v) === q.te)) bad1++;
+}
+eq(bad1, 0, "every question has one right answer");
+eq(seenPat.size, P.TE_PATTERNS.length, "every pattern comes up");
+let weak = 0;
+for (let i = 0; i < 600; i++) if (P.verbQuestion("te", P.verbPool([]), Object.fromEntries(P.TE_PATTERNS.map(([k]) => [k, { s: 10, c: k === "trap" ? 2 : 10 }])), rnd, null).pat === "trap") weak++;
+eq(weak > 150, true, "a weak pattern comes up more");
+eq(P.vbScore({ s: 20, c: 10 }, true).s, 11, "old results fade");
 
 // the original lesson sentences in genki.json
 const gj = JSON.parse(readFileSync(join(site, "genki.json"), "utf8"));

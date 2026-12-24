@@ -819,6 +819,19 @@
   .askFoot{display:flex; gap:8px; align-items:flex-end; padding:10px 12px; border-top:1px solid var(--line);}
   .askFoot textarea{flex:1; font-size:1rem; resize:none; max-height:140px;}
   @media (max-width:760px){ #askDlg{inset:0 auto auto 0; margin:0; width:100vw; height:100dvh; border-radius:0; border:0;} }
+  .vbOpts{display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px; max-width:640px; margin:14px auto 0;}
+  .vbOpts button{padding:12px 8px; font-size:1.15rem; line-height:1.35; justify-content:center; text-align:center;}
+  .vbOpts button small{display:block; font-size:.74rem; color:var(--muted); font-weight:500;}
+  .vbOpts button:disabled{opacity:1; cursor:default;}
+  .vbOpts button.ok{border-color:var(--green); color:var(--green);} .vbOpts button.no{border-color:var(--red); color:var(--red);}
+  #vbRes{text-align:center; min-height:7.6em; margin-top:12px; line-height:1.7;}
+  #vbRes .good{color:var(--green); font-weight:700;} #vbRes .bad{color:var(--red); font-weight:700;}
+  #vbRes .rule{font-size:1.06rem;}
+  .vbTable{width:100%; border-collapse:collapse; font-size:.9rem; margin-top:8px;}
+  .vbTable td{padding:6px 8px 6px 0; border-top:1px solid var(--line); vertical-align:top;}
+  .vbTable td:last-child{text-align:right; white-space:nowrap; color:var(--muted);}
+  .vbTable tr.on td{background:var(--card2);}
+  .vbSteps{margin:8px 0 0 1.2em; padding:0; line-height:1.7;}
   .gkCjOpts{display:flex; gap:12px; flex-wrap:wrap; align-items:end;}
   .gkCjOpts select{min-width:9em;}
   .gkCjQ{text-align:center; margin:14px 0 6px;}
@@ -1223,6 +1236,29 @@
         <div class="actionRow"><span class="note grow" id="gkLogMsg" aria-live="polite"></span><button class="btn" id="btnGkLogCancel">Cancel</button><button class="btn primary" id="btnGkLogSave">Save lesson</button></div>
       </div>
       <div id="gkPrep" class="hidden" aria-live="polite"></div>
+    </section>
+
+    <section class="card" id="vbCard">
+      <div class="gkHead"><h2><span lang="ja">動詞</span> Ichidan &amp; godan</h2><span class="note">きて, きって or きいて? Pick it, and see the rule</span></div>
+      <div class="gkCjOpts">
+        <div><label for="vbMode">Practice</label><select id="vbMode">
+          <option value="mix">Mixed</option><option value="te">Make the て-form</option><option value="alike">Look-alikes: which verb?</option><option value="group">Ichidan or godan?</option></select></div>
+        <span class="note" id="vbScore"></span>
+      </div>
+      <details id="vbRules">
+        <summary>The rules</summary>
+        <ol class="vbSteps">
+          <li><b>Doesn't end in る?</b> It's godan.</li>
+          <li><b>Ends in る, with an a, u or o sound before it?</b> Godan too: <span lang="ja">とる, つくる, のる</span>.</li>
+          <li><b>Ends in る, with an i or e sound before it?</b> Usually ichidan: <span lang="ja">食べる, 見る</span>. A few are godan in disguise, so learn those: <span lang="ja">切る, 帰る, 入る, 知る, 走る, 要る</span>.</li>
+        </ol>
+        <p class="note">Not sure? Say the ます form. If る turns into り it's godan: <span lang="ja">切る → 切ります</span>. If る just disappears it's ichidan: <span lang="ja">着る → 着ます</span>. た works just like て: <span lang="ja">遊んで → 遊んだ, 聞いて → 聞いた</span>.</p>
+      </details>
+      <div class="gkCjQ" id="vbQ"></div>
+      <div class="vbOpts" id="vbOpts"></div>
+      <div id="vbRes" aria-live="polite"></div>
+      <div class="actionRow"><button class="btn small" id="btnVbPlay" title="hear it">🔊</button><button class="btn small" id="btnVbSlow" title="hear it slowly">🐢</button><button class="btn primary" id="btnVbNext">Next ▸</button></div>
+      <table class="vbTable" id="vbTable" aria-label="the て-form rules and how you're doing on each"></table>
     </section>
 
     <section class="card" id="gkCjCard">
@@ -2179,6 +2215,7 @@ function guessVerbGroup(kana){
   if(/[いきぎしじちぢにひびぴみりえけげせぜてでねへべぺめれ]る$/.test(k)) return "ru";
   return "u";
 }
+const isIku=(k,kanji)=>(k==="いく"||/[てで]いく$/.test(k)||/行く$/.test(kanji||""))&&k.endsWith("いく");
 // what to cut from the end of the kana and what to add: {drop, add} or null
 function verbEdit(kana,group,form,kanji){
   const k=String(kana||""),g=conjGroup(group)||guessVerbGroup(k);
@@ -2197,7 +2234,7 @@ function verbEdit(kana,group,form,kanji){
   // ある has no あらない
   if(form==="nai"&&(k==="ある"||/[がはもに]ある$/.test(k))) return {drop:2,add:"ない"};
   // 行く: 行って / 行った (also 持って行く, 出て行く)
-  const iku=(k==="いく"||/[てで]いく$/.test(k)||/行く$/.test(kanji||""))&&k.endsWith("いく");
+  const iku=isIku(k,kanji);
   if(form==="masu") return {drop:1,add:GODAN_I[last]+"ます"};
   if(form==="nai") return {drop:1,add:GODAN_A[last]+"ない"};
   const te=iku?"って":GODAN_TE[last];
@@ -2259,6 +2296,118 @@ function judgeConj(ans,c){
   if(/[一-鿿々]/.test(a)) return all.some(x=>strip(x.text)===a);
   const ak=kanaKey(/[a-z]/i.test(a)?romajiToHiragana(a):a);
   return all.some(x=>kanaKey(x.kana)===ak);
+}
+/* Ichidan and godan (Genki tab): choosing the group and the て-form by the
+   rule behind it. A verb is {kana, kanji, en, verb_group}; its pattern is the
+   line of the table it follows, and results are kept per pattern, so a weak
+   rule comes up more rather than a weak word. */
+const TE_PATTERNS=[
+  ["ichi","ichidan 〜る","drop る, add て","食べる → 食べて"],
+  ["trap","godan in disguise 〜る","る → って","切る → 切って"],
+  ["tt","godan 〜う・つ・る","→ って","買う → 買って"],
+  ["nd","godan 〜む・ぶ・ぬ","→ んで","遊ぶ → 遊んで"],
+  ["ii","godan 〜く","→ いて","聞く → 聞いて"],
+  ["id","godan 〜ぐ","→ いで","泳ぐ → 泳いで"],
+  ["si","godan 〜す","→ して","話す → 話して"],
+  ["irr","the exceptions","just three","する → して · 来る → 来て · 行く → 行って"]];
+const VERB_IE=/[いきぎしじちぢにひびぴみりえけげせぜてでねへべぺめれ]る$/;
+function tePattern(v){
+  const k=String(v&&v.kana||""),g=conjGroup(v&&v.verb_group)||guessVerbGroup(k);
+  if(g==="irregular"||isIku(k,v.kanji)) return "irr";
+  if(g==="ru") return "ichi";
+  const l=k.slice(-1);
+  if(l==="る") return VERB_IE.test(k)?"trap":"tt";
+  return {う:"tt",つ:"tt",む:"nd",ぶ:"nd",ぬ:"nd",く:"ii",ぐ:"id",す:"si"}[l]||"";
+}
+const verbSpelled=v=>v.kanji||v.kana;
+const verbTe=v=>(conjugate({...v,pos:"verb"},"te")||{}).kana||"";
+// everyday verbs, so every ending has a few, and the ones that get mixed up
+const VERB_LIST=[
+  ["きる","着る","to wear","ru"],["きる","切る","to cut","u"],["くる","来る","to come","irregular"],["きく","聞く","to listen; to ask","u"],
+  ["いる",null,"to be (people, animals)","ru"],["いる","要る","to need","u"],["いく","行く","to go","u"],["いう","言う","to say","u"],
+  ["かう","買う","to buy","u"],["かく","書く","to write","u"],["かつ","勝つ","to win","u"],["かりる","借りる","to borrow","ru"],
+  ["かえる","帰る","to go home","u"],["かえる","変える","to change (something)","ru"],["かえす","返す","to give back","u"],
+  ["する",null,"to do","irregular"],["しる","知る","to get to know","u"],["しぬ","死ぬ","to die","u"],["しめる","閉める","to close","ru"],
+  ["よむ","読む","to read","u"],["よぶ","呼ぶ","to call","u"],["おく","置く","to put","u"],["おきる","起きる","to get up","ru"],
+  ["のむ","飲む","to drink","u"],["のる","乗る","to ride","u"],["ねる","寝る","to sleep","ru"],["あう","会う","to meet","u"],["あける","開ける","to open","ru"],
+  ["あそぶ","遊ぶ","to play; to hang out","u"],["およぐ","泳ぐ","to swim","u"],["いそぐ","急ぐ","to hurry","u"],["ぬぐ","脱ぐ","to take off (clothes)","u"],
+  ["まつ","待つ","to wait","u"],["もつ","持つ","to hold","u"],["とる","取る","to take","u"],["つくる","作る","to make","u"],
+  ["はしる","走る","to run","u"],["はいる","入る","to enter","u"],["はなす","話す","to speak","u"],["けす","消す","to turn off","u"],
+  ["あるく","歩く","to walk","u"],["とぶ","飛ぶ","to fly","u"],["やすむ","休む","to rest","u"],["たべる","食べる","to eat","ru"],["みる","見る","to see","ru"]
+].map(([kana,kanji,en,verb_group])=>({kana,kanji,en,verb_group}));
+// verbs whose て-forms sound close: きて / きって / きいて
+const VERB_SETS=[["着る","切る","来る","聞く"],["いる","要る","行く","言う"],["買う","書く","借りる"],["帰る","変える","返す"],
+  ["する","知る","死ぬ","閉める"],["読む","呼ぶ"],["置く","起きる"],["飲む","乗る","寝る"],["会う","開ける"]];
+const verbSet=v=>{ const s=VERB_SETS.find(x=>x.includes(verbSpelled(v))); return s?s.map(k=>VERB_LIST.find(x=>verbSpelled(x)===k)):[]; };
+// the drill's verbs: the list above and the lessons' own, once each (勉強する
+// and the like only repeat する)
+function verbPool(more){
+  const seen=new Set();
+  return VERB_LIST.concat((more||[]).filter(v=>v&&v.kana&&!/[をァ-ヶ]|にはいる$|.する$/.test(v.kana)))
+    .filter(v=>{ const k=v.kana+"|"+(conjGroup(v.verb_group)||guessVerbGroup(v.kana))+(isIku(v.kana,v.kanji)?"":"|"+verbSpelled(v)); return tePattern(v)&&verbTe(v)&&!seen.has(k)&&seen.add(k); });
+}
+// three wrong て-forms: real ones from its look-alikes first, then the
+// other rules put on this verb (あそぶ → あそいで, あそって)
+function teWrong(v){
+  const k=v.kana,te=verbTe(v),p=tePattern(v),out=[];
+  const add=x=>{ if(x&&x!==te&&!out.includes(x)) out.push(x); };
+  verbSet(v).forEach(x=>{ if(x.kana[0]===k[0]||p==="irr"||tePattern(x)==="irr") add(verbTe(x)); });
+  if(/する$/.test(k)) ["すって","しって","すて"].forEach(x=>add(k.slice(0,-2)+x));
+  else if(p==="irr"&&/くる$/.test(k)) ["きって","くって","きいて"].forEach(x=>add(k.slice(0,-2)+x));
+  else{
+    const E=isIku(k,v.kanji)?["いて","て","んで"]:{ichi:["って","いて","んで"],trap:["て","いて","んで"],tt:["んで","いて","て"],nd:["いで","って","いて"],
+      ii:["って","いで","んで"],id:["んで","いて","って"],si:["って","いて","んで"]}[p]||[];
+    E.forEach(x=>add(k.slice(0,-1)+x));
+  }
+  return out.slice(0,3);
+}
+// why it's that form, in the order to think it through: {group, rule, check}
+function verbWhy(v){
+  const k=v.kana,p=tePattern(v),w=verbSpelled(v),te=verbTe(v),l=k.slice(-1),masu=(conjugate({...v,pos:"verb"},"masu")||{}).kana||"";
+  if(p==="irr") return {group:isIku(k,v.kanji)?"godan, with its own て-form":"irregular",
+    rule:isIku(k,v.kanji)?`${w} is the one く-verb that takes って, not いて: ${te}`:`${w} just has to be known: ${te}`,check:""};
+  if(p==="ichi") return {group:"ichidan",rule:`Drop る, add て: ${k.slice(0,-1)} + て = ${te}`,check:`Check with ます: ${k} → ${masu}. The る just disappears, so it's ichidan.`};
+  const line={tt:"う・つ・る → って",trap:"う・つ・る → って",nd:"む・ぶ・ぬ → んで",ii:"く → いて",id:"ぐ → いで",si:"す → して"}[p];
+  const end=te.slice(k.length-1);
+  return {group:"godan",rule:`${line}: ${k.slice(0,-1)} + ${end} = ${te}`,
+    check:p==="trap"?`It looks ichidan, but check with ます: ${k} → ${masu}. The る turns into り, so it's godan.`:
+      l==="る"?`The sound before る isn't i or e, so it can't be ichidan.`:`It doesn't end in る, so it can't be ichidan.`};
+}
+const shuffled=(a,rnd)=>{ const x=a.slice(); for(let i=x.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); [x[i],x[j]]=[x[j],x[i]]; } return x; };
+// how much a pattern is asked: more while new or missed
+const vbWeight=s=>s&&s.s>=3?1+4*(1-s.c/s.s):2.5;
+/* the next question. mode: mix | group | te | alike; not: the verb just asked.
+   group: which kind is it? te: pick its て-form. alike: hear or read a て-form,
+   pick the verb. → {type, v, pat, ask, opts:[{t, v?, ok}]} */
+function verbQuestion(mode,pool,stats,rnd,not){
+  const type=mode==="mix"||!mode?(x=>x<0.5?"te":x<0.75?"alike":"group")(rnd()):mode;
+  let vs=pool.filter(v=>!not||v.kana!==not.kana);
+  // a verb that doesn't end in る is always godan: the group is only a question for る
+  if(type==="group") vs=vs.filter(v=>/る$/.test(v.kana));
+  if(type==="alike") vs=vs.filter(v=>verbSet(v).some(x=>verbTe(x)!==verbTe(v))&&VERB_LIST.includes(v));
+  const pats=[...new Set(vs.map(tePattern))],W=pats.map(p=>vbWeight((stats||{})[p]));
+  let r=rnd()*W.reduce((a,b)=>a+b,0),i=0;
+  while(i<pats.length-1&&(r-=W[i])>=0) i++;
+  const of=vs.filter(v=>tePattern(v)===pats[i]),v=of[Math.floor(rnd()*of.length)];
+  return v?verbAsk(type,v,rnd):null;
+}
+function verbAsk(type,v,rnd){
+  const te=verbTe(v),pat=tePattern(v);
+  if(type==="group"){
+    const g=conjGroup(v.verb_group)||guessVerbGroup(v.kana);
+    return {type,v,pat,opts:[["ichidan","ru"],["godan","u"],["irregular","irregular"]].map(([t,x])=>({t,ok:x===g}))};
+  }
+  if(type==="alike"){
+    // never two right answers: 行って is also 言って and 要って
+    const others=shuffled(verbSet(v).filter(x=>verbTe(x)!==te),rnd).slice(0,3);
+    return {type,v,pat,te,opts:shuffled([v,...others],rnd).map(x=>({t:verbSpelled(x),v:x,ok:x===v}))};
+  }
+  return {type:"te",v,pat,opts:shuffled([te,...teWrong(v)],rnd).map(t=>({t,ok:t===te}))};
+}
+// a pattern's results: the last 20 or so count
+function vbScore(st,ok){
+  const s=st||{s:0,c:0},h=s.s>=20?0.5:1;
+  return {s:s.s*h+1,c:s.c*h+(ok?1:0)};
 }
 // how often an item comes up in the drill: the る-ending u-verbs that look like
 // ru-verbs, the exceptions, and いい / きれい / きらい come up more
@@ -9183,6 +9332,75 @@ $("gkPrep").addEventListener("click",e=>{
     (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{ b2.textContent="Copied ✓"; },()=>{ b2.textContent="Couldn't copy"; });
   }
 });
+/* ichidan & godan: pick the group, the て-form, or the verb behind a て-form */
+let VB=null,VB_N=0,VB_OK=0,VB_ON=false,vbTimer=0;       // VB: the open question; VB_ON: the keys belong to this card
+let VB_ST=load("wkl_verb",{});                          // pattern → {s,c}
+const VB_AGAIN=[];                                      // missed: {type, v, at}, asked again a few questions later
+function vbPool(){
+  const more=GK?gkLessons().filter(l=>l<=GK.cur).flatMap(l=>GK.vocab[l]).filter(w=>w.pos==="verb"):[];
+  return verbPool(more.map(w=>({kana:w.kana,kanji:w.kanji,verb_group:w.verb_group,en:w.pm.replace(/\s*[（(].*?[)）]/g,"").trim()||w.pm})));
+}
+function vbNext(){
+  clearTimeout(vbTimer);
+  const mode=S.vbMode||"mix",i=VB_AGAIN.findIndex(x=>x.at<=VB_N&&(mode==="mix"||x.type===mode)&&!(VB&&VB.v.kana===x.v.kana));
+  const a=i>=0?VB_AGAIN.splice(i,1)[0]:null;
+  VB=a?verbAsk(a.type,a.v,Math.random):verbQuestion(mode,vbPool(),VB_ST,Math.random,VB&&VB.v);
+  if(!VB) return;
+  const v=VB.v,w=verbSpelled(v);
+  $("vbQ").innerHTML=VB.type==="alike"?`<div class="w" lang="ja">${esc(VB.te)}</div><div class="to">Which verb is it?</div>`:
+    `<div class="w" lang="ja">${esc(w)}</div>${w!==v.kana?`<div class="r" lang="ja">${esc(v.kana)}</div>`:""}<div class="note">${esc(v.en)}</div><div class="to">${VB.type==="group"?"Ichidan or godan?":"→ て form"}</div>`;
+  $("vbOpts").innerHTML=VB.opts.map((o,k)=>`<button type="button" class="btn" data-k="${k}" title="key ${k+1}"${VB.type==="group"?"":' lang="ja"'}>${esc(o.t)}`+
+    (o.v?`<small>${o.v.kanji?esc(o.v.kana)+" · ":""}${esc(o.v.en)}</small>`:VB.type==="group"?`<small>${["る-verb","う-verb","する, 来る"][k]}</small>`:"")+`</button>`).join("");
+  $("vbRes").innerHTML="";
+  $("btnVbNext").disabled=true;
+  vbTable();
+  if(VB_N&&VB_ON&&VB.type==="alike") speak(VB.te);
+}
+function vbTable(){
+  const on=VB&&VB.done?VB.pat:"";
+  $("vbTable").innerHTML=TE_PATTERNS.map(([id,name,rule,ex])=>{
+    const s=VB_ST[id];
+    return `<tr class="${id===on?"on":""}"><td><b>${esc(name)}</b></td><td lang="ja">${esc(rule)}<br><span class="note">${esc(ex)}</span></td><td>${s?`${Math.round(100*s.c/s.s)}%`:"new"}</td></tr>`;
+  }).join("");
+  $("vbScore").textContent=VB_N?`✓ ${VB_OK} / ${VB_N}`:"";
+}
+function vbPick(k){
+  if(!VB||VB.done||!VB.opts[k]) return;
+  const o=VB.opts[k],v=VB.v,ok=o.ok,te=verbTe(v),y=verbWhy(v);
+  VB.done=true; VB_N++; if(ok) VB_OK++;
+  VB_ST[VB.pat]=vbScore(VB_ST[VB.pat],ok); store("wkl_verb",VB_ST);
+  if(!ok) VB_AGAIN.push({type:VB.type,v,at:VB_N+3});
+  [...$("vbOpts").children].forEach((b,j)=>{ b.disabled=true; if(VB.opts[j].ok) b.classList.add("ok"); else if(j===k) b.classList.add("no"); });
+  // what the wrong pick would have been: きて is 着る or 来る
+  let other="";
+  if(!ok&&VB.type==="te"){
+    const real=[...new Set(VERB_LIST.filter(x=>verbTe(x)===o.t).map(verbSpelled))];
+    other=real.length?`${o.t} is ${real.join(" or ")}.`:"";
+  }else if(!ok&&o.v) other=`${o.t} becomes ${verbTe(o.v)}.`;
+  $("vbRes").innerHTML=`<div class="${ok?"good":"bad"}">${ok?"Correct!":"Not quite"} · <span lang="ja">${esc(verbSpelled(v))} → ${esc((conjugate({...v,pos:"verb"},"te")||{}).text||te)}</span></div>`+
+    `<div class="rule" lang="ja">${esc(y.group)}. ${esc(y.rule)}</div>${y.check?`<div class="note" lang="ja">${esc(y.check)}</div>`:""}${other?`<div class="note" lang="ja">${esc(other)}</div>`:""}`;
+  $("btnVbNext").disabled=false;
+  vbTable();
+  speak(te);
+  // a right answer moves on by itself; a miss waits to be read
+  if(ok) vbTimer=setTimeout(()=>{ if(VB&&VB.done&&!$("viewGenki").classList.contains("hidden")) vbNext(); },2200);
+}
+const vbSay=slow=>{ if(VB) speak(VB.done||VB.type==="alike"?verbTe(VB.v):VB.v.kana,slow); };
+$("vbOpts").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b){ unlockAudio(); vbPick(+b.dataset.k); } });
+$("btnVbNext").onclick=()=>vbNext();
+$("btnVbPlay").onclick=()=>vbSay(false);
+$("btnVbSlow").onclick=()=>vbSay(true);
+$("vbMode").value=["mix","te","alike","group"].includes(S.vbMode)?S.vbMode:"mix";
+$("vbMode").onchange=e=>{ S.vbMode=e.target.value; saveS(); vbNext(); };
+// keys 1–4 and Enter work once you've clicked in this card, until you click elsewhere
+["pointerdown","focusin"].forEach(ev=>document.addEventListener(ev,e=>{ VB_ON=!!(e.target.closest&&e.target.closest("#vbCard")); }));
+document.addEventListener("keydown",e=>{
+  if(!VB_ON||!VB||$("viewGenki").classList.contains("hidden")||document.querySelector("dialog[open]")||e.ctrlKey||e.metaKey||e.altKey) return;
+  if(e.target&&/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+  if(!VB.done&&/^[1-4]$/.test(e.key)){ e.preventDefault(); e.stopImmediatePropagation(); vbPick(+e.key-1); }
+  else if(e.key==="Enter"&&VB.done){ e.preventDefault(); e.stopImmediatePropagation(); vbNext(); }
+  else if(e.key===" "&&!(e.target&&e.target.tagName==="BUTTON"&&!e.target.disabled)){ e.preventDefault(); e.stopImmediatePropagation(); vbSay(false); }
+},true);
 /* conjugation drill: the lessons' verbs and adjectives, plus a few る-verbs
    that are u-verbs (帰る and 入る are in the lessons already) */
 const GK_TRAPS=[["はしる","走る","to run"],["しる","知る","to know"],["きる","切る","to cut"],["いる","要る","to need"]]
@@ -9194,7 +9412,7 @@ function gkCjItems(){
   const up=+(S.gkUpTo||GK.cur);
   const ws=gkLessons().filter(l=>l<=up).flatMap(l=>GK.vocab[l]).filter(w=>w.pos==="verb"||gkIsAdj(w));
   const seen=new Set();
-  return ws.concat(GK_TRAPS).filter(w=>!seen.has(w.kana+"|"+w.pos)&&(seen.add(w.kana+"|"+w.pos),true));
+  return ws.concat(GK_TRAPS).filter(w=>{ const k=[w.kana,w.pos,conjGroup(w.verb_group)].join("|"); return !seen.has(k)&&seen.add(k); });   // 着る and 切る are both きる
 }
 function gkCjNext(){
   const forms=GK_FORMS[S.gkForm||"verbs"]||[S.gkForm];
@@ -9269,7 +9487,8 @@ function gkCjCheck(gaveUp,spoken){
   const c=GKC.c;
   $("gkCjRes").innerHTML=`<div class="${ok?"good":"bad"}" id="gkCjVerdict">${ok?"Correct!":gaveUp?"The answer:":"Not quite…"}</div>`+
     `<div class="a" lang="ja">${esc(c.text)}</div>${c.text!==c.kana?`<div class="note" lang="ja">${esc(c.kana)}</div>`:""}`+
-    `<div class="note">${esc(gkCjGroupNote(GKC.w))}${!ok&&v.trim()?` · you ${spoken||!$("gkCjInput").value?"said":"wrote"} ${esc(v.trim())}`:""}${ok&&GKC.tries?" · right after a retry":""}</div>`;
+    `<div class="note">${esc(gkCjGroupNote(GKC.w))}${!ok&&v.trim()?` · you ${spoken||!$("gkCjInput").value?"said":"wrote"} ${esc(v.trim())}`:""}${ok&&GKC.tries?" · right after a retry":""}</div>`+
+    (!ok&&GKC.w.pos==="verb"&&GKC.f==="te"?(y=>`<div class="note" lang="ja">${esc(y.rule)}${y.check?`<br>${esc(y.check)}`:""}</div>`)(verbWhy(GKC.w)):"");
   $("gkCjInput").disabled=true;
   $("btnGkCjGo").textContent="Next ▸";
   gkCjScore();
@@ -9320,6 +9539,7 @@ function gkRender(){
   $("gkCjForm").value=S.gkForm||"verbs";
   gkPoolUI();
   if(!GKC) gkCjNext();
+  if(!VB) vbNext();
 }
 
 /* ---------- tabs & wiring ---------- */
