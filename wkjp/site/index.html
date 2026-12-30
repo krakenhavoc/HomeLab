@@ -3007,7 +3007,7 @@ function imParse(raw){
       }
     }
     out.sort((a,b)=>a.t-b.t);
-  }else if(/-->/.test(src)){
+  }else if(src.includes("-->")){
     for(const b of src.split(/\n\s*\n/)){
       const ls=b.split("\n"),i=ls.findIndex(l=>l.includes("-->"));
       if(i<0) continue;
@@ -3022,7 +3022,7 @@ function imParse(raw){
 }
 // tags, sound effects and speaker names in brackets, readings after a word, song lines
 function imClean(s){
-  const t=String(s||"").replace(/\{[^}]*\}/g,"").replace(/<[^>]*>/g,"").replace(/&nbsp;|\\h/g," ").replace(/&amp;/g,"&");
+  const t=String(s||"").replace(/\{[^}]*\}/g,"").split("<").map((x,i)=>i?x.slice(x.indexOf(">")+1):x).join("").replace(/&nbsp;|\\h/g," ").replace(/&amp;/g,"&");
   if(/[♪♬♫]/.test(t)) return "";
   return t.replace(/[（(][^（）()]*[）)]/g,"").replace(/[\[［【〔][^\]］】〕]*[\]］】〕]/g,"").replace(/^\s*[-–—―・➡→]+\s*/,"").replace(/[​-‏‪-‮]/g,"").trim();
 }
