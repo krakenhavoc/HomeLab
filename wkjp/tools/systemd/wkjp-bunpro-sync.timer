@@ -1,0 +1,10 @@
+[Unit]
+Description=Send Bunpro progress to wkjp every hour
+
+[Timer]
+OnBootSec=4min
+OnUnitActiveSec=1h
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target
