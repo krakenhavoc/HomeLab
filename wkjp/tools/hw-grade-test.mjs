@@ -12,7 +12,7 @@ const site = join(dirname(fileURLToPath(import.meta.url)), "..", "site");
 const html = readFileSync(join(site, "index.html"), "utf8");
 const start = html.indexOf("<script>"), end = html.indexOf("/* __PURE_END__ */");
 if (start < 0 || end < start) throw new Error("pure section not found in index.html");
-const names = ["gkHwItems", "gkHwPath", "gkHwKana", "gkHwPrompt", "gkHwParse", "gkHwScore", "GK_HW_SCHEMA", "gkHwAllRight", "gkHwItemDone", "gkDoneMerge", "gkDonePath", "gkSheetDone", "askSystem", "askTurns", "askPrune", "glossSpots"];
+const names = ["gkHwItems", "gkHwPath", "gkHwKana", "gkHwPrompt", "gkHwParse", "gkHwScore", "GK_HW_SCHEMA", "gkHwAllRight", "gkHwItemDone", "gkDoneMerge", "gkDonePath", "gkSheetDone", "gkHwSame", "gkHwRevMerge", "gkHwArchive", "gkHwSaveRevs", "askSystem", "askTurns", "askPrune", "glossSpots"];
 const P = new Function(html.slice(start + 8, end) + `\nreturn {${names.join(",")}};`)();
 
 let fails = 0, n = 0;
@@ -139,6 +139,24 @@ eq(P.gkSheetDone({ done_at: "2026-12-17T10:00:00Z", answers: {}, grading: null }
 eq(P.gkSheetDone({ done_at: null, answers: all, grading: allOk, graded_at: "2026-12-17T10:00:00Z" }, WB), 0, "done_at null wins over all ✅");
 eq(P.gkSheetDone({ answers: all, grading: allOk, graded_at: "2026-12-17T10:00:00Z" }, WB), Date.parse("2026-12-17T10:00:00Z"), "older sheet, all ✅");
 eq(P.gkSheetDone({ answers: answers, grading: g, graded_at: "2026-12-17T10:00:00Z" }, WB), 0, "older sheet with ✏️");
+
+// earlier attempts
+{
+  const T = (h) => `2026-12-17T${String(h).padStart(2, "0")}:00:00.000Z`, G = { "I-1": { ok: true, fix: "", why: "" } };
+  const sheet = { answers: { "I-1": "a", "I-2": " " }, graded: { "I-1": "a" }, grading: G, graded_at: T(10), model: "m", revs: [] };
+  const ats = (rs) => rs.map((r) => r.at);
+  ok(P.gkHwSame({ a: " x ", b: "" }, { a: "x" }), "revs: spaces and blanks don't make answers differ");
+  ok(!P.gkHwSame({ a: "x" }, { a: "x", b: "y" }), "revs: one more answer differs");
+  eq(P.gkHwArchive(sheet, T(11), true), [{ at: T(10), answers: { "I-1": "a" }, grading: G, graded_at: T(10), model: "m", redo: true }], "revs: graded answers set aside");
+  const edited = P.gkHwArchive({ ...sheet, answers: { "I-1": "b" } }, T(11));
+  eq([ats(edited), edited[0].grading, edited[0].answers, edited[1].answers], [[T(11), T(10)], null, { "I-1": "b" }, { "I-1": "a" }], "revs: ungraded edits kept beside the graded answers");
+  eq(P.gkHwArchive({ answers: {}, grading: null, revs: edited }, T(12)), edited, "revs: an empty sheet adds nothing");
+  eq(P.gkHwArchive({ answers: { "I-1": "b" }, grading: null, revs: edited }, T(12)), edited, "revs: the same draft isn't kept twice");
+  const saved = { answers: { "I-1": "phone" }, grading: G, graded_at: T(12), revs: [{ at: T(9), answers: { "I-1": "old" }, grading: G, graded_at: T(9) }] };
+  eq(ats(P.gkHwSaveRevs({ answers: { "I-1": "new" }, graded_at: T(13) }, edited, saved)), [T(12), T(11), T(10), T(9)], "revs: a save keeps the server's sheet and its attempts");
+  eq(ats(P.gkHwSaveRevs({ answers: { "I-1": "phone" }, graded_at: T(13) }, [], saved)), [T(9)], "revs: a re-grade of the same answers isn't an attempt");
+  eq(ats(P.gkHwSaveRevs({ answers: { "I-1": "a" }, graded_at: T(10) }, edited, null)), [T(11)], "revs: the current answers aren't listed as earlier");
+}
 
 // Ask Claude
 {
