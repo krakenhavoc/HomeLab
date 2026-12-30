@@ -4,7 +4,7 @@
 // load, with the last copy as the fallback when offline. The web fonts are
 // cached once fetched. Nothing else is touched: WaniKani, Claude, speech,
 // recordings and the per-browser files on the server (stats, notebook,
-// course, pictures, Anki) always go straight to the network, never a cache.
+// course, pictures, Anki, Bunpro progress) always go straight to the network, never a cache.
 const CACHE = "wkjp-v1", FONTS = "wkjp-fonts-v1";
 const SHELL = ["./", "index.html", "course.json", "bunpro.json", "emoji.json", "manifest.webmanifest",
   "favicon.svg", "favicon-32.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];

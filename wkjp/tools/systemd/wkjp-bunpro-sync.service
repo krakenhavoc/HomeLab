@@ -1,0 +1,10 @@
+# Sends Bunpro grammar progress and due counts to wkjp. A user unit on
+# base-station; needs ~/.config/wkjp-bunpro/token. See wkjp/README.md.
+[Unit]
+Description=Send Bunpro progress to wkjp
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/wkjp-bunpro-sync
+TimeoutStartSec=3min

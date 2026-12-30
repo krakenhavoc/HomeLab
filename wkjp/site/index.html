@@ -1120,6 +1120,7 @@
           <label for="bpN3">N3 <input type="number" id="bpN3" min="0" inputmode="numeric"> <span id="bpN3Of"></span></label>
         </div>
         <p class="note" id="bpSum"></p>
+        <p class="note hidden" id="bpSync"></p>
       </details>
       <div class="stGo"><button class="btn primary" id="btnStWrite">Write a story</button><select id="stRecent" class="hidden" aria-label="recent stories"></select></div>
       <p class="note" id="stStatus"></p>
@@ -1800,6 +1801,7 @@
         <label for="lvBpN4">N4 <input type="number" id="lvBpN4" min="0" inputmode="numeric"></label>
         <label for="lvBpN3">N3 <input type="number" id="lvBpN3" min="0" inputmode="numeric"></label>
       </div>
+      <p class="note hidden" id="lvBpSync"></p>
       <details id="lvBpPast">
         <summary>Add past progress</summary>
         <p class="note">What you'd started in Bunpro on an earlier day, from memory or Bunpro's own stats. The chart draws a straight line between dated points.</p>
@@ -3838,7 +3840,7 @@ async function lvGather(force){
   const notes=[];
   let wk=LVWK;
   try{ wk=await lvFetchWK(force); }catch(e){ notes.push(`WaniKani: ${e.message||e} Using ${LVWK?"the copy from "+new Date(LVWK.ts).toLocaleString():"nothing"}.`); }
-  await Promise.all([bpLoad(),crLoad(),cpFetchAll()]);
+  await Promise.all([bpLoad(),bpSyncLoad(),crLoad(),cpFetchAll()]);
   const T=await timeAll();
   const today=dayKey();
   // words: the first day each reached ½ (started) and 1 (Guru / mature), and its weight now
@@ -7442,7 +7444,7 @@ async function renderToday(){
   $("tdDate").textContent=new Date().toLocaleDateString([],{weekday:"long",month:"long",day:"numeric"});
   const goal=+S.dailyGoal||30;
   $("tdGoalSel").value=String(goal);
-  const [sum,nb,tm,gs]=await Promise.all([tdSummary(),nbLoadAll().catch(()=>null),timeAll().catch(()=>null),gkStatus().catch(()=>null),ankiLoad(),crRefresh().catch(()=>null)]);
+  const [sum,nb,tm,gs]=await Promise.all([tdSummary(),nbLoadAll().catch(()=>null),timeAll().catch(()=>null),gkStatus().catch(()=>null),ankiLoad(),crRefresh().catch(()=>null),bpSyncLoad()]);
   if(my!==tdSeq) return;
   const today=tm?Math.round(sumDay(tm.days[dayKey()])/60):0,streak=tm?timeStreak(tm.days):0;
   $("tdStreak").textContent=streak?`${streak}-day streak`:"";
@@ -7486,6 +7488,11 @@ async function renderToday(){
   if(gch) rows.push(...crRows);
   rows.push(["会話",`Scene of the day: <b lang="ja">${esc(sc.ja)}</b> ${esc(sc.en)}`,
     `<button class="btn small" data-go="scene">Play</button>`+(canRecord?`<button class="btn small" data-go="live">🗣 Live</button>`:"")]);
+  if(BPS&&BPS.due){
+    const {grammar:g,vocab:v}=BPS.due,n=g+v;
+    rows.push(["文法",(n?`<b>${plural(n,"Bunpro review")}</b> due (${g} grammar, ${v} vocab)`:"No Bunpro reviews due")+`, as of ${esc(tdWhen(BPS.at))}`,
+      n?`<a class="btn small" style="text-decoration:none" href="https://bunpro.jp/reviews" target="_blank" rel="noopener">Bunpro</a>`:""]);
+  }
   if(ANKI) rows.push(["Anki",`<b>${esc(ANKI.deck)}</b>: ${ANKI.words.length}${ANKI.total?` of ${ANKI.total}`:""} words started`+
     (ANKI.study?`. <b>${esc(ANKI.study.deck)}</b>: ${plural(ANKI.study.working.length,"word")} in progress, ${ANKI.study.mature} mature`:"")+
     (ANKI.at?`, synced ${esc(tdWhen(ANKI.at))}`:""),""]);
@@ -8211,8 +8218,8 @@ function sceneCheckPass(){
 // Short stories written for the learner to read and listen to: built from
 // their known words (WaniKani and Anki), with a chosen share of new ones
 // (from upcoming WaniKani vocab), and kept to the grammar they've started
-// on Bunpro. Bunpro has no public API, so the learner says how many points
-// they've started per level and bunpro.json (Bunpro's study order) says which.
+// on Bunpro. How many points per level comes from tools/bunpro-sync.py, or is
+// typed in, and bunpro.json (Bunpro's study order) says which.
 let BP=null,STORY=null,stSeq=0;
 const ST_KEEP=20;
 const ST_TOPICS=["a first night in Tokyo","buying lunch at a konbini","a cat at a shrine","getting on the wrong train","a rainy day in Kyoto",
@@ -8229,6 +8236,38 @@ const STORY_SCHEMA={type:"object",additionalProperties:false,required:["title","
   paragraphs:{type:"array",items:{type:"object",additionalProperties:false,required:["ja","en"],properties:{ja:str,en:str}}},
   new_words:{type:"array",items:{type:"object",additionalProperties:false,required:["ja","reading","en"],properties:{ja:str,reading:str,en:str}}},
   questions:{type:"array",items:{type:"object",additionalProperties:false,required:["q","q_en","a","a_en"],properties:{q:str,q_en:str,a:str,a_en:str}}}}};
+// tools/bunpro-sync.py on base-station sends the real counts and what's due every
+// hour. While they're under a week old they replace the typed ones; after that
+// (sync stopped) the last counts stay and can be typed over again.
+let BPS=null;
+function bpsParse(d,now=Date.now()){
+  const at=d&&Date.parse(d.at),n=x=>Number.isInteger(x)&&x>=0;
+  if(!at||now-at>7*86400000||!d.grammar) return null;
+  const g={};
+  for(const lv of ["N5","N4","N3"]){ const o=d.grammar[lv]; if(!o||!n(o.started)) return null; g[lv]=o.started; }
+  return {at:d.at,g,due:d.due&&n(d.due.grammar)&&n(d.due.vocab)?{grammar:d.due.grammar,vocab:d.due.vocab}:null};
+}
+async function bpSyncLoad(){
+  if(location.protocol==="file:") return;
+  try{
+    const r=await fetch("bunpro/status.json",{cache:"no-store"});
+    if(r.ok) BPS=bpsParse(await r.json()); else if(r.status===404) BPS=null;
+  }catch(e){}
+  if(BPS&&BPS.due&&Date.now()-Date.parse(BPS.at)>86400000) BPS.due=null;
+  if(BPS&&["N5","N4","N3"].some(lv=>(+S["bp"+lv]||0)!==BPS.g[lv])){
+    ["N5","N4","N3"].forEach(lv=>{ S["bp"+lv]=BPS.g[lv]||null; }); saveS();
+  }
+  bpSyncUI();
+}
+function bpSyncUI(){
+  const note=BPS?`From Bunpro, synced ${tdWhen(BPS.at)}.`:"";
+  ["N5","N4","N3"].forEach(lv=>["bp"+lv,"lvBp"+lv].forEach(id=>{
+    $(id).readOnly=!!BPS; $(id).title=note;
+    if(BPS) $(id).value=BPS.g[lv]?String(BPS.g[lv]):"";
+  }));
+  ["bpSync","lvBpSync"].forEach(id=>{ $(id).textContent=note; $(id).classList.toggle("hidden",!BPS); });
+  if(BP) $("bpSum").textContent=bpSummary();
+}
 async function bpLoad(){
   if(BP) return BP;
   try{ const r=await fetch("bunpro.json",{cache:"no-cache"}); if(r.ok) BP=(await r.json()).levels||null; }catch(e){}
@@ -10838,6 +10877,7 @@ if(S.engine==="voicevox") vvConnect();
 updateChips();
 if(DATA){ show("configCard"); } else { show("setupCard"); }
 ankiLoad();
+bpSyncLoad();
 // the Genki tab needs genki.json's sentences and genki/ (book data, served only from the wkjp server)
 crLoad().then(gkLoad).then(()=>imRender());
 renderToday();

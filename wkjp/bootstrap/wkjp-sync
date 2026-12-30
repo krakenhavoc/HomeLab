@@ -14,6 +14,7 @@ REC_DIR=/opt/wkjp/rec
 PICS_DIR=/opt/wkjp/pics
 STATS_DIR=/opt/wkjp/stats
 ANKI_DIR=/opt/wkjp/anki
+BUNPRO_DIR=/opt/wkjp/bunpro
 NOTEBOOK_DIR=/opt/wkjp/notebook
 COURSE_DIR=/opt/wkjp/course
 GENKI_DIR=/opt/wkjp/genki
@@ -84,6 +85,11 @@ chmod 0750 "${STATS_DIR}"
 mkdir -p "${ANKI_DIR}"
 chown 101:101 "${ANKI_DIR}"
 chmod 0750 "${ANKI_DIR}"
+
+# Bunpro progress: nginx writes status.json here when base-station sends it.
+mkdir -p "${BUNPRO_DIR}"
+chown 101:101 "${BUNPRO_DIR}"
+chmod 0750 "${BUNPRO_DIR}"
 
 # Mistake notebook: nginx writes one nb-<id>.json per browser. Never pruned.
 mkdir -p "${NOTEBOOK_DIR}"

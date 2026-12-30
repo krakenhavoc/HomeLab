@@ -15,6 +15,7 @@ is reachable only through the private gateway.
 | Pronunciation check report | `wkjp/tools/rec-report.py` |
 | Emoji for item pictures | `wkjp/tools/build-emoji.py` → `wkjp/site/emoji.json` |
 | Anki words as known words | `wkjp/tools/anki-sync.py` + `wkjp/tools/systemd/` (on base-station) |
+| Bunpro progress and reviews due | `wkjp/tools/bunpro-sync.py` + `wkjp/tools/systemd/` (on base-station) |
 | Sentence audio for mined Anki cards | `wkjp/tools/sentence-audio.py` + `wkjp/tools/systemd/` (on base-station) |
 | Backups of saved data | `wkjp/tools/wkjp-backup.py` + `wkjp/tools/systemd/` (on base-station) |
 | GENKI lesson data for the Genki tab | `wkjp/tools/genki-sync.py` + `wkjp/tools/systemd/` (on base-station) |
@@ -226,6 +227,33 @@ recordings (`rec`), and tutor lessons logged in the app (`genki/log`), and the i
     (up to 3,000) and known-word check all use it. The listening Practice
     quiz and Reviews stay WaniKani-only. Settings → Vocabulary says how many
     came from Anki and when.
+- **Bunpro progress:** `wkjp/tools/bunpro-sync.py` runs on base-station every
+  hour from a user timer. It reads the grammar points started per JLPT level
+  and the reviews due from Bunpro, and PUTs the counts to
+  `/bunpro/status.json` (`/opt/wkjp/bunpro` on the VM, not backed up).
+  - **In the app:** the counts replace the typed ones in Stories and on the
+    Grammar card (`bpSyncLoad`; the boxes are read-only meanwhile), and Today
+    gets a 文法 row with the reviews due as of the last sync. A sync more than
+    a week old is ignored: the last counts stay and can be typed over.
+  - **Install** (on base-station, from a checkout): copy the token from
+    Bunpro's Settings → API into `~/.config/wkjp-bunpro/token` (folder 700,
+    file 600; the script refuses a file others can read), then
+    `install -Dm755 wkjp/tools/bunpro-sync.py ~/.local/bin/wkjp-bunpro-sync`,
+    `install -Dm644 -t ~/.config/systemd/user
+    wkjp/tools/systemd/wkjp-bunpro-sync.*`, `wkjp-bunpro-sync --dry-run` to
+    check, and `systemctl --user daemon-reload && systemctl --user enable
+    --now wkjp-bunpro-sync.timer`.
+  - **Not an official API:** Bunpro [lets the
+    community](https://community.bunpro.jp/t/164173) use its website's API,
+    which can change without warning; routes are in
+    [bunpro-community-api](https://github.com/cbullard-dev/bunpro-community-api).
+    Signing in with the Settings token is an experimental workaround that may
+    go away. Requests are throttled, so it makes two an hour and never
+    retries. If an answer looks different the run fails (`journalctl --user
+    -u wkjp-bunpro-sync`) and wkjp keeps the last counts.
+  - **Token:** full access to the Bunpro account, so it stays on
+    base-station; wkjp only gets counts.
+  - **Test:** `python3 wkjp/tools/bunpro-sync-test.py`.
 - **Sentence audio for mined cards:** words mined with Yomitan go into Anki
   (note type `Mined`: Word, Reading, Meaning, Sentence, Audio) with word
   audio only. `wkjp/tools/sentence-audio.py`, from a 5-minute user timer on
@@ -384,7 +412,7 @@ recordings (`rec`), and tutor lessons logged in the app (`genki/log`), and the i
   - **Waiting:** WaniKani reviews due now (or when the next ones come) and
     new lessons, from `/v2/summary` fetched each time the tab opens; the
     mistake notebook's count; the course unit and its next step; a scene of the day for Talk (the seven scenes
-    in turn); and the Anki deck's progress.
+    in turn); Bunpro reviews due (with the sync); and the Anki deck's progress.
   - **Goal:** today's practice minutes (every browser added up) against a
     daily goal (15–90 min, default 30, `S.dailyGoal`), plus the streak.
   - **GENKI first:** with the lesson log loaded, Today leads with two rows.
@@ -416,8 +444,8 @@ recordings (`rec`), and tutor lessons logged in the app (`genki/log`), and the i
     share of new ones (None, 2, 5, 10 or 20%; default 5%, since comfortable
     reading needs about 95-98% known words), taken from upcoming WaniKani
     vocab where they fit.
-  - **Grammar:** Bunpro has no public API, so the learner enters how many
-    points they've started at N5, N4 and N3, and `site/bunpro.json`
+  - **Grammar:** how many points are started at N5, N4 and N3 comes from the
+    Bunpro sync, or is typed in without it, and `site/bunpro.json`
     (Bunpro's grammar library in study order, fetched 2026-11-10: N5 132,
     N4 185, N3 220) turns that into the list of points the story may use.
     Without numbers it falls back to Settings → Grammar focus.
@@ -905,8 +933,8 @@ recordings (`rec`), and tutor lessons logged in the app (`genki/log`), and the i
     grammar is 80% of each level's Bunpro list (N2 and N1 assumed 200 and
     250 points).
   - **History:** vocabulary and kanji from WaniKani's started and passed
-    dates and Anki's `d`/`md`; hours from the time log. Bunpro has no
-    usable API (its site token expires and its routes have changed), so
+    dates and Anki's `d`/`md`; hours from the time log. Bunpro's
+    sync gives today's counts, not past ones, so
     each browser notes its grammar figure in its time file (`lv`, merged by
     the highest) on each day the tab is opened, and the Grammar card's "Add
     past progress" adds dated points by hand (`lv[day]` with `m: 1` and the

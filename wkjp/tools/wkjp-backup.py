@@ -15,7 +15,8 @@ takes a restic snapshot of it on the NFS backups share (/mnt/backups):
     /genki/log/*.json       tutor lessons logged in the app
     /rec/<session>/*        saved review and pronunciation-check recordings
 
-Not backed up: the Anthropic API key (/opt/wkjp/secrets, never served over
+Not backed up: Bunpro progress (bunpro-sync sends it again every hour), nor
+the Anthropic API key (/opt/wkjp/secrets, never served over
 HTTP; make a new one in the Console). Recordings the VM pruned after 90 days
 stay in older snapshots until those expire.
 
