@@ -7,7 +7,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#151a2d">
+<meta name="theme-color" content="#fbfcfa">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,44 +15,78 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Klee+One:wght@400;600&display=swap">
+<!-- the interface's icons, drawn in the text colour; only the ones used -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Emoji:wght@400&text=%F0%9F%94%8A%F0%9F%90%A2%F0%9F%8E%A4%F0%9F%92%AC%F0%9F%92%A1%F0%9F%8E%A8%F0%9F%8E%B2%F0%9F%97%A3%F0%9F%A7%AA%F0%9F%96%BC%E2%9A%A0%E2%8F%B9%E2%96%B6&display=swap">
+<script data-boot>
+  // Settings → Appearance, before the first paint so the page doesn't flash.
+  // (The attribute keeps tools/*-test.mjs finding the app's own script first.)
+  try{ const t=JSON.parse(localStorage.getItem("wkl_settings")||"{}").theme; if(t==="light"||t==="dark") document.documentElement.dataset.theme=t; }catch(e){}
+</script>
 <style>
-  /* An evening study desk: 藍 indigo ground, 生成り paper for text, 山吹 gold for
-     anything you press. WaniKani's item colours stay as they are: they carry meaning. */
+  /* The classroom (教室). Today opens on a blackboard; everything else is ruled
+     paper. The board follows how teachers use chalk: white for writing, yellow
+     for the one thing that matters, blue and red for lines and never for text.
+     Japanese to be studied is set in a textbook face (教科書体), whose shapes are
+     the handwritten ones. WaniKani's item colours stay as they are: they carry
+     meaning. Each colour is light-dark(day, night). */
   :root{
-    --bg:#151a2d; --card:#1c2239; --card2:#262d4a; --line:#343d60;
-    --text:#ece6d6; --muted:#9ca3bf; --soft:#a3b2ff;
-    --paper:#ece6d6; --paper-ink:#1c2240; --ink:#0d1020;
-    --accent:#f0b13d; --accent-ink:#2a1c04;
-    --green:#4fc28b; --red:#ef6b82; --amber:#f59f5a;
+    color-scheme:light dark;
+    --bg:light-dark(#fbfcfa,#15201c); --card:var(--bg); --field:light-dark(#ffffff,#101a16);
+    --card2:light-dark(#eff4f0,#1d2b26); --well:light-dark(#e2e9e4,#27372f); --line:light-dark(#c8d4cc,#3a4d44);
+    --text:light-dark(#16241e,#e9efea); --muted:light-dark(#54645c,#a3b5ab); --soft:light-dark(#1b5ea6,#9cc5f2);
+    --paper:light-dark(#e2e9e4,#e9efea); --paper-ink:#16241e; --ink:light-dark(#16241e,#0a120f); --ink-text:#f1f5f0;
+    --accent:light-dark(#1f5747,#f3d673); --accent-ink:light-dark(#ffffff,#2a2407);
+    --green:light-dark(#137a3f,#6ccf95); --red:light-dark(#bd2f28,#f38d82); --amber:light-dark(#8f5500,#ecb062);
+    --ok-bg:light-dark(#dff2e5,#1c4030); --bad-bg:light-dark(#fbe6e3,#48241f); --warn-bg:light-dark(#fdf3d3,#3a3218); --warn-line:light-dark(#dcc274,#6d5d27);
+    --hl:light-dark(#ffef9e,#504818);
+    --board:light-dark(#1f4b3e,#23483c); --chalk:#f4f7f1; --chalk-dim:#c4d4cb; --chalk-y:#ffe27d; --chalk-b:#9fd0f5; --board-line:rgba(244,247,241,.28);
     --radical:#00a1f1; --kanji:#f100a1; --vocab:#a100f1;
     /* practice-time types; green stays the "target met" status colour */
-    --c-out:#3987e5; --c-in:#c98500; --c-study:#d55181;
-    --radius:14px;
-    --sans:"Zen Kaku Gothic New",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP",sans-serif;
-    --mincho:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;
+    --c-out:light-dark(#2a78d6,#3987e5); --c-in:light-dark(#b87400,#c98500); --c-study:light-dark(#c0417a,#d55181);
+    --radius:5px;
+    /* Noto Emoji first: it holds only the interface's icons */
+    --sans:"Noto Emoji","BIZ UDPGothic","Hiragino Sans","Yu Gothic","Noto Sans JP",system-ui,sans-serif;
+    --kyokasho:"Klee One","Noto Emoji","UD Digi Kyokasho N-R","YuKyokasho","Hiragino Mincho ProN","Noto Serif JP",serif;
   }
+  :root[data-theme=light]{color-scheme:light;}
+  :root[data-theme=dark]{color-scheme:dark;}
   *{box-sizing:border-box; margin:0; padding:0;}
   html,body{height:100%;}
-  body{background:var(--bg); color:var(--text); font-family:var(--sans); line-height:1.55;}
-  .wrap{max-width:680px; margin:0 auto; padding:22px 16px 60px;}
-  header{display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:16px;}
-  header h1{display:flex; align-items:center; gap:10px; font-size:1.1rem; font-weight:700;}
-  header h1 img{width:30px; height:30px; flex:none;}
-  #dataChip{font-size:.78rem; color:var(--muted); background:var(--card); border:1px solid var(--line); padding:4px 10px; border-radius:99px;}
-  #vvQuickSpeaker{width:auto; max-width:190px; font-size:.78rem; padding:4px 8px; border-radius:99px; background:var(--card); color:var(--text); border:1px solid var(--line);}
-  nav{display:flex; gap:2px; margin-bottom:16px; padding:4px; background:var(--card); border:1px solid var(--line); border-radius:12px; overflow-x:auto;}
-  /* the word above its English: eight tabs don't fit side by side */
+  button{font-family:inherit;}
+  body{background:var(--bg); color:var(--text); font-family:var(--sans); font-variant-emoji:text; line-height:1.6;}
+  .wrap{max-width:760px; margin:0 auto; padding:20px 20px 72px;}
+  header{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:16px;}
+  header h1{display:flex; align-items:center; gap:10px; font-size:1.2rem; font-weight:700;}
+  header h1 img{width:32px; height:32px; flex:none;}
+  .hdTools{display:flex; gap:10px; align-items:center; min-width:0;}
+  #dataChip{font-size:.78rem; color:var(--muted);}
+  #btnAsk{white-space:nowrap; flex:none;}
+  @media (max-width:520px){ #dataChip{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;} }
+  #vvQuickSpeaker{width:auto; max-width:190px; font-size:.78rem; padding:4px 8px;}
+  nav{display:flex; gap:2px; margin-bottom:28px; border-bottom:1px solid var(--line); overflow-x:auto;}
+  /* the word above its English: the tabs don't fit side by side */
   nav button{
-    flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0; line-height:1.25;
+    flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.3;
     background:none; color:var(--muted); border:none; white-space:nowrap;
-    padding:6px 3px; border-radius:9px; cursor:pointer; font:inherit; font-size:.76rem; font-weight:700;
+    padding:7px 4px; border-radius:var(--radius) var(--radius) 0 0; cursor:pointer; font:inherit; font-size:.74rem;
   }
-  nav .tabJa{font-family:var(--mincho); font-size:1.12rem; font-weight:700; color:var(--text); opacity:.8;}
-  nav button:hover{color:var(--text);}
-  nav button:hover .tabJa{opacity:1;}
-  nav button.active{background:var(--card2); color:var(--text); box-shadow:inset 0 -2px 0 var(--accent);}
-  nav button.active .tabJa{color:var(--accent); opacity:1;}
+  nav .tabJa{font-family:var(--kyokasho); font-size:1.1rem; font-weight:600; color:var(--text);}
+  nav button:hover{background:var(--card2); color:var(--text);}
+  nav button.active,nav button.active .tabJa{background:var(--board); color:var(--chalk);}
+  /* wide screens: the tabs run down the side, grouped by what they're for:
+     today, studying, using it, how it's going, settings */
+  @media (min-width:960px){
+    .wrap{max-width:1080px; display:grid; grid-template-columns:200px minmax(0,1fr); grid-template-rows:auto 1fr; column-gap:56px; padding:32px 32px 72px;}
+    .wrap > *{grid-column:2;}
+    .rail{grid-column:1; grid-row:1 / span 2; align-self:start; position:sticky; top:32px; max-height:calc(100vh - 48px); overflow-y:auto;}
+    header{flex-direction:column; align-items:flex-start; margin-bottom:20px;}
+    .hdTools{flex-wrap:wrap;}
+    nav{flex-direction:column; gap:1px; margin:0; border:0; overflow:visible;}
+    nav button{flex:none; flex-direction:row; justify-content:flex-start; align-items:baseline; padding:7px 12px; border-radius:var(--radius); font-size:.84rem; text-align:left;}
+    nav .tabJa{min-width:3.7em;}
+    nav .grp{margin-top:16px;}
+  }
   /* narrow screens: the Japanese alone (English stays for screen readers and in the tooltip); below ~505px nine tabs with English overflow */
   @media (max-width:520px){
     nav .tabEn{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap;}
@@ -64,55 +98,58 @@
   #botNav{display:none;}
   #moreSheet{margin:auto 0 0; inset:auto 0 0 0; width:100vw; max-width:none; padding:12px 12px calc(16px + env(safe-area-inset-bottom));
     background:var(--card); color:var(--text); border:0; border-top:1px solid var(--line); border-radius:16px 16px 0 0;}
-  #moreSheet::backdrop{background:rgba(0,0,0,.45);}
+  #moreSheet::backdrop{background:rgba(10,20,16,.5);}
   #moreSheet h2{font-size:.9rem; margin:0 0 10px; color:var(--muted);}
   .moreGrid{display:grid; grid-template-columns:repeat(3,1fr); gap:8px;}
   .moreGrid button,#botNav button{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; line-height:1.2;
-    background:none; border:none; color:var(--muted); font:inherit; font-size:.7rem; font-weight:700; cursor:pointer; border-radius:10px;}
+    background:none; border:none; color:var(--muted); font:inherit; font-size:.7rem; cursor:pointer; border-radius:var(--radius);}
   .moreGrid button{background:var(--card2); padding:12px 4px;}
-  .moreGrid .ja,#botNav .ja{font-family:var(--mincho); font-size:1.1rem; color:var(--text); opacity:.85;}
-  .moreGrid button.active,#botNav button.active{color:var(--text);}
-  .moreGrid button.active .ja,#botNav button.active .ja{color:var(--accent); opacity:1;}
+  .moreGrid .ja,#botNav .ja{font-family:var(--kyokasho); font-size:1.1rem; font-weight:600; color:var(--text);}
+  .moreGrid button.active,#botNav button.active{background:var(--board); color:var(--chalk);}
+  .moreGrid button.active .ja,#botNav button.active .ja{color:var(--chalk);}
   @media (max-width:520px){
     nav#topNav{display:none;}
     #botNav{display:flex; position:fixed; left:0; right:0; bottom:0; z-index:40; gap:2px; background:var(--card); border-top:1px solid var(--line);
       padding:4px 4px calc(4px + env(safe-area-inset-bottom));}
     #botNav button{flex:1; min-width:0; padding:5px 0; min-height:48px;}
-    #botNav button.active{background:var(--card2); box-shadow:inset 0 2px 0 var(--accent);}
     body{padding-bottom:calc(66px + env(safe-area-inset-bottom));}
   }
-  .card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:20px; margin-bottom:14px;}
-  .card h2{font-size:1.02rem; margin-bottom:10px;}
+  .card{border-top:1px solid var(--line); padding:20px 0 0; margin-bottom:44px;}
+  .card h2{font-size:1.3rem; line-height:1.35; margin-bottom:10px;}
+  .card h2 [lang=ja]{font-family:var(--kyokasho); font-weight:600; font-size:1.1em; margin-right:.25em;}
   .card p{font-size:.9rem; color:var(--muted);}
   .hidden{display:none !important;}
   label{font-size:.84rem; color:var(--muted); display:block; margin:12px 0 4px;}
-  input[type=text], input[type=password], input[type=number], select, textarea{
-    width:100%; background:var(--bg); color:var(--text); border:1px solid var(--line);
-    border-radius:10px; padding:10px 12px; font-size:.95rem; font-family:inherit;
+  input[type=text], input[type=password], input[type=number], input[type=date], select, textarea{
+    width:100%; background:var(--field); color:var(--text); border:1px solid var(--line);
+    border-radius:var(--radius); padding:10px 12px; font-size:.95rem; font-family:inherit;
   }
+  input[type=file]{font:inherit; font-size:.84rem; color:var(--muted); max-width:100%;}
+  input::file-selector-button{font:inherit; font-weight:700; background:var(--card2); color:var(--text); border:1px solid var(--line); border-radius:var(--radius); padding:6px 12px; margin-right:10px; cursor:pointer;}
   input[type=checkbox], input[type=range]{accent-color:var(--accent);}
   textarea{resize:vertical; font-size:1.05rem; line-height:1.7;}
   input:focus, select:focus, textarea:focus{outline:2px solid var(--soft); outline-offset:-1px;}
   button:focus-visible, summary:focus-visible, input[type=checkbox]:focus-visible{outline:2px solid var(--soft); outline-offset:2px;}
   .btn{
     display:inline-block; background:var(--card2); color:var(--text); border:1px solid var(--line);
-    padding:10px 18px; border-radius:10px; cursor:pointer; font:inherit; font-size:.92rem; font-weight:700;
+    padding:10px 18px; border-radius:var(--radius); cursor:pointer; font:inherit; font-size:.92rem; font-weight:700;
   }
-  .btn:hover{border-color:var(--soft);}
+  .btn:hover{border-color:var(--text);}
   .btn.primary{background:var(--accent); border-color:var(--accent); color:var(--accent-ink);}
-  .btn.primary:hover{filter:brightness(1.08);}
+  .btn.primary:hover{filter:brightness(1.12);}
   .btn.small{padding:6px 12px; font-size:.8rem;}
   .btn:disabled{opacity:.5; cursor:default;}
   .row{display:flex; gap:8px; flex-wrap:wrap; align-items:center;}
   .seg{display:flex; gap:6px; flex-wrap:wrap;}
   .seg button{
-    background:var(--bg); border:1px solid var(--line); color:var(--muted);
-    padding:8px 14px; border-radius:99px; cursor:pointer; font:inherit; font-size:.85rem; font-weight:700;
+    background:none; border:1px solid var(--line); color:var(--text);
+    padding:8px 14px; border-radius:var(--radius); cursor:pointer; font:inherit; font-size:.85rem; font-weight:700;
   }
   .seg button.on{background:var(--accent); border-color:var(--accent); color:var(--accent-ink);}
   .note{font-size:.78rem; color:var(--muted); margin-top:8px;}
-  .warn{background:#3a2d17; border:1px solid #6b5220; color:#ffd78a; font-size:.82rem; padding:10px 12px; border-radius:10px; margin-bottom:12px;}
-  .err{background:#3d1a27; border:1px solid #6e2438; color:#ff9db0; font-size:.82rem; padding:10px 12px; border-radius:10px; margin-top:10px;}
+  #voiceWarn{margin-bottom:24px;}
+  .warn{background:var(--warn-bg); border:1px solid var(--warn-line); color:var(--text); font-size:.82rem; padding:10px 12px; border-radius:var(--radius); margin-bottom:12px;}
+  .err{background:var(--bad-bg); border:1px solid var(--red); color:var(--text); font-size:.82rem; padding:10px 12px; border-radius:var(--radius); margin-top:10px;}
   details{margin-top:12px; font-size:.85rem; color:var(--muted);}
   details summary{cursor:pointer; color:var(--text);}
   details li{margin:6px 0 6px 18px;}
@@ -120,13 +157,12 @@
 
   /* quiz */
   #quizTop{display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; font-size:.85rem; color:var(--muted);}
-  #quizBar{height:6px; background:var(--bg); border-radius:99px; overflow:hidden; margin-bottom:18px;}
+  #quizBar{height:6px; background:var(--well); border-radius:var(--radius); overflow:hidden; margin-bottom:18px;}
   #quizBarFill{height:100%; width:0%; background:var(--accent); transition:width .25s;}
   .playRow{display:flex; gap:10px; justify-content:center; align-items:center; margin:10px 0 20px;}
   #btnPlay{
     width:84px; height:84px; border-radius:50%; border:none; cursor:pointer;
-    background:radial-gradient(circle at 35% 30%, #ffd685, #d9921c);
-    color:var(--accent-ink); font-size:2rem; box-shadow:0 6px 24px rgba(240,177,61,.28);
+    background:var(--accent); color:var(--accent-ink); font-size:2rem;
   }
   #btnPlay:active{transform:scale(.96);}
   #btnSlow{width:52px; height:52px; border-radius:50%; font-size:1.1rem;}
@@ -139,23 +175,23 @@
   .options{display:grid; grid-template-columns:1fr; gap:8px;}
   .options button{
     text-align:left; background:var(--card2); border:1px solid var(--line); color:var(--text);
-    padding:12px 14px; border-radius:10px; cursor:pointer; font:inherit; font-size:.95rem;
+    padding:12px 14px; border-radius:var(--radius); cursor:pointer; font:inherit; font-size:.95rem;
   }
   .options button:hover{border-color:var(--soft);}
   .options button.picked{outline:2px solid var(--soft);}
-  .options button.correct{background:#183b2c; border-color:var(--green);}
-  .options button.wrong{background:#3d1a27; border-color:var(--red);}
+  .options button.correct{background:var(--ok-bg); border-color:var(--green);}
+  .options button.wrong{background:var(--bad-bg); border-color:var(--red);}
   .options button .idx{color:var(--muted); font-size:.78rem; margin-right:8px;}
   #dictWrap input{font-size:1.2rem; text-align:center;}
   #kanaPreview{text-align:center; min-height:1.6em; font-size:1.1rem; color:var(--soft); margin-top:6px;}
-  .reveal-jp{font-size:1.8rem; text-align:center; margin:6px 0; font-family:var(--mincho); font-weight:700;}
+  .reveal-jp{font-size:1.8rem; text-align:center; margin:6px 0; font-family:var(--kyokasho); font-weight:700;}
   .reveal-kana{font-size:1rem; text-align:center; color:var(--soft);}
   .reveal-en{font-size:.95rem; text-align:center; color:var(--muted); margin-top:6px;}
   .reveal-extra{font-size:.8rem; text-align:center; color:var(--muted); margin-top:10px;}
   #feedback{text-align:center; font-size:1rem; font-weight:700; margin:14px 0 4px; min-height:1.5em;}
   #feedback.good{color:var(--green);} #feedback.bad{color:var(--red);}
   #answerDetail{text-align:center;}
-  .actionRow{display:flex; gap:8px; justify-content:center; margin-top:16px;}
+  .actionRow{display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:16px;}
   .kbd{font-size:.72rem; color:var(--muted); text-align:center; margin-top:18px;}
   .kbd b{background:var(--card2); border:1px solid var(--line); border-radius:5px; padding:1px 6px; font-weight:700;}
 
@@ -164,15 +200,15 @@
   .missList{margin-top:12px;}
   .missItem{display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); font-size:.9rem;}
   .missItem:last-child{border-bottom:none;}
-  .missItem .jp{font-size:1.1rem; min-width:90px; font-family:var(--mincho); font-weight:700;}
+  .missItem .jp{font-size:1.1rem; min-width:90px; font-family:var(--kyokasho); font-weight:700;}
   .missItem .mean{color:var(--muted); flex:1;}
   .statGrid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px;}
   .statGrid.four{grid-template-columns:repeat(4,1fr);}
   @media (max-width:480px){ .statGrid.four{grid-template-columns:repeat(2,1fr);} }
   /* practice time: output, input, study stacked from the base of each bar; legend, tooltip and the rows below carry the same numbers */
-  .tH{font-size:.84rem; color:var(--muted); font-weight:700; margin:16px 0 6px;}
+  .tH{font-size:1rem; font-weight:700; margin:28px 0 8px;}
   .tchart{position:relative; display:flex; align-items:flex-end; gap:2px; height:120px; border-bottom:1px solid var(--line);}
-  .tchart .gl{position:absolute; left:0; right:0; border-top:1px dashed #2c3456; pointer-events:none;}
+  .tchart .gl{position:absolute; left:0; right:0; border-top:1px dashed var(--line); pointer-events:none;}
   .tchart .gl span{position:absolute; left:0; top:-1.3em; font-size:.66rem; color:var(--muted);}
   .tchart .col{flex:1; height:100%; display:flex; flex-direction:column; justify-content:flex-end; outline:none;}
   .tchart .bar{display:flex; flex-direction:column; border-radius:4px 4px 0 0; overflow:hidden;}
@@ -183,8 +219,8 @@
   .tleg i,.dot{display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; vertical-align:-1px;}
   .tmHead{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:12px;}
   .tmHead h2{margin:0; flex:1;}
-  .tmOut{position:relative; background:linear-gradient(135deg,#232c52 0%,var(--card2) 70%); border:1px solid #2e3a6b;
-    border-radius:14px; padding:16px 16px 14px; margin-bottom:16px;}
+  .tmOut{position:relative; background:var(--card2);
+    border-radius:var(--radius); padding:18px 18px 16px; margin-bottom:16px;}
   .tmHero{display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap;}
   .tmHero .grow{flex:1;}
   .tmKick{font-size:.76rem; color:var(--muted); font-weight:700; letter-spacing:.02em;}
@@ -194,9 +230,9 @@
   .tmSub.met{color:var(--green); font-weight:700;}
   .tmHero label{margin:0; font-size:.78rem; display:flex; align-items:center; gap:6px;}
   .tmHero select{width:auto; padding:3px 8px; font-size:.8rem;}
-  .tmOut .tdBar{height:12px; margin:12px 0 14px; background:#151a2d;}
-  .tmMini{display:grid; grid-template-columns:repeat(4,1fr); gap:0; border-top:1px solid #2e3a6b; padding-top:12px;}
-  .tmMini > div{padding:0 10px; border-left:1px solid #2e3a6b;}
+  .tmOut .tdBar{height:12px; margin:12px 0 14px;}
+  .tmMini{display:grid; grid-template-columns:repeat(4,1fr); gap:0; border-top:1px solid var(--line); padding-top:12px;}
+  .tmMini > div{padding:0 10px; border-left:1px solid var(--line);}
   .tmMini > div:first-child{border-left:none; padding-left:0;}
   .tmMini .v{font-size:1.15rem; font-weight:800; font-variant-numeric:tabular-nums;}
   .tmMini .l{font-size:.72rem; color:var(--muted); line-height:1.3;}
@@ -204,10 +240,10 @@
   .tmOut .note{margin-top:12px;}
   .tdBar.out span{background:var(--c-out);}
   .tdBar.out.met span{background:var(--green);}
-  .tmSplit{display:flex; height:14px; border-radius:99px; overflow:hidden; background:var(--bg); margin:4px 0 8px;}
+  .tmSplit{display:flex; height:14px; border-radius:var(--radius); overflow:hidden; background:var(--well); margin:4px 0 8px;}
   .tmSplit .s + .s{border-left:2px solid var(--card);}
   .tmSplitLeg{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:10px;}
-  .tmSplitLeg > div{background:var(--card2); border-radius:10px; padding:8px 10px;}
+  .tmSplitLeg > div{background:var(--card2); border-radius:var(--radius); padding:8px 10px;}
   .tmSplitLeg .n{font-size:.8rem; color:var(--muted);}
   .tmSplitLeg .v{font-size:1.05rem; font-weight:800; font-variant-numeric:tabular-nums;}
   .tmSplitLeg .p{font-size:.76rem; color:var(--muted);}
@@ -225,15 +261,16 @@
   .tmChips .btn.on{border-color:var(--accent); color:var(--accent);}
   .tmCalNav{display:flex; align-items:center; gap:8px; margin-bottom:6px;}
   .tmCalNav b{min-width:9em; text-align:center;}
+  .tmCal,.tmCalLeg{--cal:light-dark(#4b9478,#5fa88b);}
   .tmCal{display:flex; flex-direction:column; gap:3px;}
   .tmCal [role=row]{display:grid; grid-template-columns:repeat(7,1fr); gap:3px;}
   .tmCal .h div{font-size:.7rem; color:var(--muted); text-align:center;}
   .tmCal .d{position:relative; height:34px; border-radius:6px; background:var(--card2); cursor:pointer; outline:none; border:1px solid transparent;}
-  .tmCal .d .n{position:absolute; top:3px; left:5px; font-size:.72rem; color:var(--muted);}
-  .tmCal .d .o{position:absolute; right:5px; bottom:5px; width:6px; height:6px; border-radius:50%; background:var(--c-out);}
-  .tmCal .l1,.tmCalLeg .l1{background:rgba(214,222,245,.18);} .tmCal .l2,.tmCalLeg .l2{background:rgba(214,222,245,.32);}
-  .tmCal .l3,.tmCalLeg .l3{background:rgba(214,222,245,.48);} .tmCal .l4,.tmCalLeg .l4{background:rgba(214,222,245,.66);}
-  .tmCal .l5,.tmCalLeg .l5{background:rgba(214,222,245,.85);}
+  .tmCal .d .n{position:absolute; top:3px; left:5px; font-size:.72rem; color:var(--text);}
+  .tmCal .d .o{position:absolute; right:5px; bottom:5px; width:6px; height:6px; border-radius:50%; background:var(--c-out); box-shadow:0 0 0 2px var(--bg);}
+  .tmCal .l1,.tmCalLeg .l1{background:color-mix(in srgb,var(--cal) 16%,var(--card2));} .tmCal .l2,.tmCalLeg .l2{background:color-mix(in srgb,var(--cal) 32%,var(--card2));}
+  .tmCal .l3,.tmCalLeg .l3{background:color-mix(in srgb,var(--cal) 50%,var(--card2));} .tmCal .l4,.tmCalLeg .l4{background:color-mix(in srgb,var(--cal) 70%,var(--card2));}
+  .tmCal .l5,.tmCalLeg .l5{background:color-mix(in srgb,var(--cal) 90%,var(--card2));}
   .tmCal .l3 .n,.tmCal .l4 .n,.tmCal .l5 .n{color:var(--text);}
   .tmCal .today{border-color:var(--muted);}
   .tmCal .sel{border-color:var(--accent); box-shadow:0 0 0 1px var(--accent);}
@@ -242,7 +279,7 @@
   .tmCalLeg{align-items:center; gap:4px; margin-top:6px;}
   .tmCalLeg i{width:12px; height:12px; margin:0; border-radius:3px;}
   .tmCalLeg i.o{width:7px; height:7px; border-radius:50%; background:var(--c-out); margin:0 4px 0 12px;}
-  .tmDay{margin-top:10px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--card2); font-size:.88rem;}
+  .tmDay{margin-top:10px; padding:10px 12px; border:1px solid var(--line); border-radius:var(--radius); background:var(--card2); font-size:.88rem;}
   .tmDayH{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
   .tmDayH > span{color:var(--muted);}
   .tmDayK{display:flex; flex-wrap:wrap; gap:4px 14px; margin:8px 0 4px;}
@@ -260,25 +297,26 @@
   .tdays{display:flex; gap:2px; font-size:.66rem; color:var(--muted); margin-top:4px;}
   .tdays span{flex:1; text-align:center;}
   .tdays span.today{color:var(--text); font-weight:700;}
-  .trow{display:grid; grid-template-columns:9.5em 1fr 5.5em; align-items:center; gap:10px; padding:4px 0; font-size:.88rem;}
-  .trow .b{height:8px; background:var(--bg); border-radius:99px; overflow:hidden;}
-  .trow .b span{display:block; height:100%; background:var(--accent); border-radius:99px;}
-  .trow .v{text-align:right; color:var(--muted); font-variant-numeric:tabular-nums;}
-  #tmTip{position:fixed; z-index:50; background:var(--card); border:1px solid var(--line); border-radius:8px;
+  .trow{display:grid; grid-template-columns:11em 1fr 7em; align-items:center; gap:10px; padding:4px 0; font-size:.88rem;}
+  @media (max-width:480px){ .trow{grid-template-columns:8em 1fr 6em;} }
+  .trow .b{height:8px; background:var(--well); border-radius:var(--radius); overflow:hidden;}
+  .trow .b span{display:block; height:100%; background:var(--accent); border-radius:var(--radius);}
+  .trow .v{white-space:nowrap; text-align:right; color:var(--muted); font-variant-numeric:tabular-nums;}
+  #tmTip{position:fixed; z-index:50; background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
     padding:6px 10px; font-size:.82rem; pointer-events:none; box-shadow:0 4px 14px #0008; max-width:220px;}
   #tmTip .r{color:var(--muted); font-size:.76rem;}
   /* levels (実力): one colour per skill, shared by the radar, the cards and the chart */
-  #viewLevels{--lv-vocab:#b77bff; --lv-kanji:#ff62b0; --lv-grammar:#4fc28b; --lv-listen:#e2aa2c; --lv-speak:#4f9bff; --lv-write:#ff8a4c; --lv-read:#3fd0cf;}
+  #viewLevels{--lv-vocab:light-dark(#6a4ce2,#9887ef); --lv-kanji:light-dark(#c9447f,#e24d8b); --lv-grammar:light-dark(#008a17,#0aac23); --lv-listen:light-dark(#257de0,#338ced); --lv-speak:light-dark(#b87400,#d28e05); --lv-write:light-dark(#009077,#00a888); --lv-read:light-dark(#d9531f,#e76624);}
   .lvTop{display:grid; grid-template-columns:1fr 250px; gap:18px; align-items:center;}
   @media (max-width:560px){ .lvTop{grid-template-columns:1fr;} #lvRadar{max-width:300px; margin:0 auto;} }
-  .lvKick{font-size:.76rem; color:var(--muted); font-weight:700; letter-spacing:.06em; text-transform:uppercase;}
+  .lvKick{font-size:.9rem; font-weight:700;}
   .lvBig{display:flex; align-items:baseline; gap:12px; margin:2px 0 2px;}
-  .lvBig b{font-family:var(--mincho); font-size:2.6rem; line-height:1.1; color:var(--accent);}
+  .lvBig b{font-family:var(--kyokasho); font-size:2.6rem; line-height:1.1; color:var(--accent);}
   .lvBig span{font-size:1.25rem; font-weight:800;}
   .lvSub{font-size:.84rem; color:var(--muted); margin-bottom:8px;}
-  .lvBar{height:8px; background:var(--bg); border-radius:99px; overflow:hidden;}
-  .lvBar span{display:block; height:100%; width:0; background:var(--c,var(--accent)); border-radius:99px; transition:width .4s;}
-  .lvFocus{margin-top:12px; font-size:.86rem; background:var(--card2); border-left:3px solid var(--accent); border-radius:8px; padding:8px 12px;}
+  .lvBar{height:8px; background:var(--well); border-radius:var(--radius); overflow:hidden;}
+  .lvBar span{display:block; height:100%; width:0; background:var(--c,var(--accent)); border-radius:var(--radius); transition:width .4s;}
+  .lvFocus{margin-top:12px; font-size:.86rem; background:var(--card2); border-radius:var(--radius); padding:10px 12px;}
   .lvFocus:empty{display:none;}
   .wkLvBig{display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 12px; margin:2px 0 8px;}
   .wkLvBig b{font-size:1.9rem; line-height:1.15; color:var(--accent);}
@@ -288,14 +326,14 @@
   @media (max-width:560px){ .wkLvRow{grid-template-columns:1fr;} }
   #lvRadar{width:100%; height:auto; display:block;}
   #lvRadar text{font-size:11px; fill:var(--muted);}
-  #lvRadar .ax{font-family:var(--mincho); font-size:13px; font-weight:700; fill:var(--text);}
-  .lvGrid{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;}
+  #lvRadar .ax{font-family:var(--kyokasho); font-size:13px; font-weight:700; fill:var(--text);}
+  .lvGrid{display:grid; grid-template-columns:1fr 1fr; gap:32px 36px; margin-bottom:44px;}
   @media (max-width:560px){ .lvGrid{grid-template-columns:1fr;} }
-  .lvSkill{background:var(--card); border:1px solid var(--line); border-top:3px solid var(--c); border-radius:var(--radius); padding:14px 16px;}
+  .lvSkill{border-top:3px solid var(--c); padding:12px 0 0;}
   .lvSkHead{display:flex; align-items:baseline; gap:8px; margin-bottom:2px;}
-  .lvSkHead .ja{font-family:var(--mincho); font-size:1.2rem; font-weight:700;}
+  .lvSkHead .ja{font-family:var(--kyokasho); font-size:1.2rem; font-weight:700;}
   .lvSkHead .en{font-size:.8rem; color:var(--muted); flex:1;}
-  .lvChip{font-size:.8rem; font-weight:800; padding:1px 9px; border-radius:99px; background:var(--card2); color:var(--c);}
+  .lvChip{font-size:.8rem; font-weight:800; padding:1px 9px; border-radius:var(--radius); background:var(--card2);}
   .lvSkLv{font-size:.95rem; font-weight:800; margin-bottom:6px;}
   .lvSkLv small{font-weight:400; color:var(--muted); font-size:.8rem;}
   .lvEv,.lvNext,.lvHeld{font-size:.78rem; margin-top:6px;}
@@ -303,20 +341,20 @@
   .lvHeld{color:var(--amber);}
   #lvChart{width:100%; height:auto; display:block; margin-top:8px;}
   #lvChart text{font-size:10px; fill:var(--muted);}
-  #lvChart .band{font-family:var(--mincho); font-size:11px;}
+  #lvChart .band{font-family:var(--kyokasho); font-size:11px;}
   .lvLeg{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;}
-  .lvLeg button{font:inherit; font-size:.76rem; background:var(--card2); color:var(--text); border:1px solid var(--line); border-radius:99px; padding:2px 10px; cursor:pointer;}
+  .lvLeg button{font:inherit; font-size:.76rem; background:var(--card2); color:var(--text); border:1px solid var(--line); border-radius:var(--radius); padding:2px 10px; cursor:pointer;}
   .lvLeg button i{display:inline-block; width:10px; height:3px; border-radius:2px; background:var(--c); margin-right:6px; vertical-align:3px;}
   .lvLeg button.off{opacity:.4;}
   #lvBpBox{border-top:1px solid var(--line); margin-top:10px; padding-top:2px;}
   .lvBpRow{display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; margin-top:8px; font-size:.78rem; color:var(--muted);}
   .lvBpRow label{margin:0; display:flex; align-items:center; gap:4px;}
   .lvBpRow input{width:4.4em; padding:3px 6px; font-size:.8rem;}
-  .lvBpRow input[type=date]{width:auto; color-scheme:dark;}
+  .lvBpRow input[type=date]{width:auto;}
   #lvBpPast summary{font-size:.78rem; margin-top:8px;}
   #lvBpList .x{background:none; border:none; color:var(--muted); cursor:pointer; padding:0 4px;}
   #lvBpList .x:hover{color:var(--red);}
-  #lvVcCard .lvVcWord{font-family:var(--mincho); font-size:2.4rem; text-align:center; margin:12px 0 4px; letter-spacing:.04em;}
+  #lvVcCard .lvVcWord{font-family:var(--kyokasho); font-size:2.4rem; text-align:center; margin:12px 0 4px; letter-spacing:.04em;}
   .lvVcBtns{display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:12px;}
   .lvVcOpts{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px;}
   @media (max-width:480px){ .lvVcOpts{grid-template-columns:1fr;} }
@@ -327,7 +365,7 @@
   .lvHow{width:100%; border-collapse:collapse; font-size:.78rem; margin-top:8px;}
   .lvHow th,.lvHow td{text-align:right; padding:4px 6px; border-bottom:1px solid var(--line);}
   .lvHow th:first-child,.lvHow td:first-child{text-align:left;}
-  .statBox{background:var(--card2); border-radius:10px; padding:12px; text-align:center;}
+  .statBox{background:var(--card2); border-radius:var(--radius); padding:12px; text-align:center;}
   .statBox .v{font-size:1.4rem; font-weight:800;}
   .statBox .l{font-size:.74rem; color:var(--muted);}
 
@@ -348,32 +386,32 @@
   @media (max-width:520px){ .composer{flex-wrap:wrap;} .composer textarea{flex:1 0 100%;} .composer .btn{flex:1 1 auto;} }
   #btnTalkLive{white-space:nowrap;}
   #talkCard .err{margin:0 0 10px;}
-  .msg{max-width:85%; padding:10px 12px; border-radius:12px; font-size:1rem; line-height:1.6;}
+  .msg{max-width:85%; padding:10px 12px; border-radius:var(--radius); font-size:1rem; line-height:1.6;}
   .msg.me{align-self:flex-end; background:var(--card2); border:1px solid var(--line);}
-  .msg.ai{align-self:flex-start; background:#222a49; border:1px solid #39457a;}
+  .msg.ai{align-self:flex-start; background:var(--bg); border:1px solid var(--line);}
   .msg .en{font-size:.82rem; color:var(--muted); margin-top:4px;}
-  .msg .gp{display:inline-block; font-size:.75rem; color:var(--accent); border:1px solid #6b5220; border-radius:6px; padding:0 6px; margin-top:4px;}
+  .msg .gp{display:inline-block; font-size:.75rem; color:var(--accent); border:1px solid var(--line); border-radius:6px; padding:0 6px; margin-top:4px;}
   .msg .tools{display:flex; gap:6px; margin-top:6px;}
   .msg .tools .by{margin-left:auto; align-self:center; font-size:.7rem; color:var(--muted);}
-  .msg .tools button{background:none; border:1px solid var(--line); color:var(--muted); border-radius:8px; padding:2px 8px; cursor:pointer; font-size:.75rem;}
-  .fix{align-self:flex-end; max-width:85%; background:#3a2d17; border:1px solid #6b5220; color:#ffd78a; font-size:.85rem; padding:8px 10px; border-radius:10px;}
+  .msg .tools button{background:none; border:1px solid var(--line); color:var(--muted); border-radius:var(--radius); padding:2px 8px; cursor:pointer; font-size:.75rem;}
+  .fix{align-self:flex-end; max-width:85%; background:var(--warn-bg); border:1px solid var(--warn-line); color:var(--text); font-size:.85rem; padding:8px 10px; border-radius:var(--radius);}
   .fix .why{color:var(--muted); font-size:.78rem; margin-top:2px;}
   #talkInput{font-size:1rem;}
   :is(.msg,#talkLog .hint,#talkLog .fix,#crCard,#stCard,#wrCard,#gkHwEx,#askLog) .w{border-radius:3px; cursor:help;}
-  :is(.msg,#talkLog .hint,#talkLog .fix,#crCard,#stCard,#wrCard,#gkHwEx,#askLog) .w:hover,:is(.msg,#talkLog .hint,#talkLog .fix,#crCard,#stCard,#wrCard,#gkHwEx,#askLog) .w.on{background:#33407a;}
+  :is(.msg,#talkLog .hint,#talkLog .fix,#crCard,#stCard,#wrCard,#gkHwEx,#askLog) .w:hover,:is(.msg,#talkLog .hint,#talkLog .fix,#crCard,#stCard,#wrCard,#gkHwEx,#askLog) .w.on{background:var(--hl);}
   :is(.msg,#talkLog .hint,#talkLog .fix,#crCard,#stCard,#wrCard,#gkHwEx,#askLog) .w.new{border-bottom:1px dotted var(--soft);}
   #glossTip{position:fixed; z-index:50; max-width:260px; background:var(--card); border:1px solid var(--line);
-    border-radius:8px; padding:6px 10px; font-size:.85rem; line-height:1.4; pointer-events:none; box-shadow:0 4px 14px #0008;}
+    border-radius:var(--radius); padding:6px 10px; font-size:.85rem; line-height:1.4; pointer-events:none; box-shadow:0 4px 14px #0008;}
   #glossTip .r{color:var(--muted); font-size:.78rem;}
 
   /* reviews */
   .rvTop{display:flex; align-items:center; gap:12px; font-size:.85rem; color:var(--muted); margin-bottom:10px;}
   .rvTop .grow{flex:1;}
-  #rvTrack{height:4px; background:var(--bg); border-radius:99px; overflow:hidden; margin-bottom:14px;}
+  #rvTrack{height:4px; background:var(--well); border-radius:var(--radius); overflow:hidden; margin-bottom:14px;}
   #rvTrackFill{height:100%; width:0%; background:var(--accent); transition:width .3s;}
   /* one square per character, like a kanji practice sheet */
-  .rvItem{display:flex; flex-wrap:wrap; justify-content:center; padding:26px 14px; border-radius:12px 12px 0 0;
-    color:#fff; font-family:var(--mincho); font-weight:700; line-height:1;
+  .rvItem{display:flex; flex-wrap:wrap; justify-content:center; padding:26px 14px; border-radius:var(--radius) var(--radius) 0 0;
+    color:#fff; font-family:var(--kyokasho); font-weight:700; line-height:1;
     font-size:calc(clamp(2.4rem,11vw,4.2rem) * var(--fit,1));}
   .rvItem.radical{background:var(--radical);}
   .rvItem.kanji{background:var(--kanji);}
@@ -387,47 +425,69 @@
   .rvItem img{height:.9em; filter:invert(1);}
   /* meaning is paper, reading is ink: the bar and the answer box both switch */
   .rvPrompt{display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px 10px;
-    padding:10px 12px; font-size:1rem; border-radius:0 0 12px 12px;}
+    padding:10px 12px; font-size:1rem; border-radius:0 0 var(--radius) var(--radius);}
   .rvPrompt .how{font-size:.8rem; opacity:.72;}
   .qbadge{display:inline-grid; place-items:center; width:1.8em; height:1.8em; border-radius:6px; font-weight:700; font-size:.9rem;}
   .rvPrompt.meaning{background:var(--paper); color:var(--paper-ink);}
-  .rvPrompt.meaning .qbadge{background:var(--paper-ink); color:var(--paper);}
-  .rvPrompt.reading{background:var(--ink); color:var(--paper); box-shadow:inset 0 0 0 1px #2c3458;}
-  .rvPrompt.reading .qbadge{background:var(--paper); color:var(--ink);}
+  .rvPrompt.meaning .qbadge{background:var(--paper-ink); color:var(--ink-text);}
+  .rvPrompt.reading{background:var(--ink); color:var(--ink-text); box-shadow:inset 0 0 0 1px var(--line);}
+  .rvPrompt.reading .qbadge{background:var(--ink-text); color:var(--ink);}
   .rvAnswer{display:flex; gap:10px; align-items:center; margin-top:14px;}
   #rvInput{font-size:1.35rem; text-align:center; padding:12px; border-width:2px;}
   .rvAnswer.meaning #rvInput{background:var(--paper); color:var(--paper-ink); border-color:var(--paper);}
-  .rvAnswer.meaning #rvInput::placeholder{color:#77768a;}
-  .rvAnswer.reading #rvInput{background:var(--ink); color:var(--paper); border-color:#3a4370;}
-  .rvAnswer.reading #rvInput::placeholder{color:#6f7699;}
-  .rvAnswer #rvInput.ok{background:#183b2c; color:var(--text); border-color:var(--green);}
-  .rvAnswer #rvInput.bad{background:#3d1a27; color:var(--text); border-color:var(--red);}
+  .rvAnswer.meaning #rvInput::placeholder{color:#5a6a62;}
+  .rvAnswer.reading #rvInput{background:var(--ink); color:var(--ink-text); border-color:var(--ink);}
+  .rvAnswer.reading #rvInput::placeholder{color:#9fb0a7;}
+  .rvAnswer #rvInput.ok{background:var(--ok-bg); color:var(--text); border-color:var(--green);}
+  .rvAnswer #rvInput.bad{background:var(--bad-bg); color:var(--text); border-color:var(--red);}
   .rvAnswer #rvInput.again{border-color:var(--amber); animation:rvShake .35s;}
   @keyframes rvShake{20%,60%{transform:translateX(-6px);} 40%,80%{transform:translateX(6px);}}
   #rvMic{width:54px; height:54px; flex:none; border-radius:50%; padding:0; font-size:1.25rem;}
   #rvMic.on{background:var(--accent); border-color:var(--accent); animation:rvPulse 1.2s infinite;}
-  @keyframes rvPulse{50%{box-shadow:0 0 0 7px rgba(240,177,61,.22);}}
+  @keyframes rvPulse{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--accent) 25%,transparent);}}
   /* the mark at 40% is the detector's threshold: speech has to cross it to count */
-  /* Today */
-  .tdHead{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;}
-  .tdHead h2{margin:0; flex:1;}
-  .tdStreak{font-size:.85rem; color:var(--accent);}
-  .tdGoal{margin:12px 0 14px;}
-  .tdBar{height:10px; background:var(--bg); border-radius:99px; overflow:hidden;}
-  .tdBar span{display:block; height:100%; width:0; background:var(--accent); border-radius:99px; transition:width .4s;}
+  /* Today: the board */
+  .board{display:flex; gap:28px; background:var(--board); color:var(--chalk); border-radius:var(--radius); padding:26px 28px 24px; margin-bottom:40px;}
+  .bdMain{flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start;}
+  .tdHead{display:flex; align-items:baseline; gap:4px 16px; flex-wrap:wrap; font-size:.9rem; color:var(--chalk-dim);}
+  .tdHead h2{font-size:inherit; font-weight:400;}
+  .bdNext{font-family:var(--kyokasho); font-weight:600; font-size:clamp(1.6rem,1.1rem + 2.1vw,2.4rem); line-height:1.35; margin:14px 0 18px; overflow-wrap:anywhere; text-wrap:balance;}
+  .board .btn.primary{background:var(--chalk-y); border-color:var(--chalk-y); color:#22300f; padding:12px 24px; font-size:1rem;}
+  .board :focus-visible{outline:2px solid var(--chalk); outline-offset:3px;}
+  /* the date down the right edge, where a classroom board has it */
+  .bdDate{writing-mode:vertical-rl; flex:none; font-family:var(--kyokasho); font-weight:600; font-size:1.45rem; letter-spacing:.14em; line-height:1.2; border-left:1px solid var(--board-line); padding-left:22px;}
+  .tdGoal{align-self:stretch; display:grid; grid-template-columns:1fr 1fr; gap:10px 28px; margin-top:30px;}
+  .tdBar{height:12px; background:var(--well); border-radius:var(--radius); overflow:hidden;}
+  .tdBar span{display:block; height:100%; width:0; background:var(--accent); transition:width .4s;}
   .tdBar.met span{background:var(--green);}
-  .tdGoalRow{display:flex; align-items:center; gap:8px; margin-top:6px; font-size:.85rem;}
+  /* on the board a goal is a strip of squares, five minutes each */
+  .board .tdBar{position:relative; height:18px; background:none; border:1px solid var(--chalk-dim); border-radius:0;}
+  .board .tdBar::after{content:""; position:absolute; inset:0; background:repeating-linear-gradient(to right,transparent 0 calc(100%/var(--n,6) - 1px),var(--chalk-dim) calc(100%/var(--n,6) - 1px) calc(100%/var(--n,6)));}
+  .board .tdBar span{background:var(--chalk);}
+  .board .tdBar.out span{background:var(--chalk-b);}
+  .board .tdBar.met span{background:var(--chalk-y);}
+  .tdGoalRow{display:flex; align-items:center; gap:8px; margin-top:8px; font-size:.86rem; min-height:28px;}
   .tdGoalRow .grow{flex:1;}
-  .tdGoalRow label{margin:0; font-size:.78rem;}
-  .tdGoalRow select{width:auto; padding:3px 8px; font-size:.8rem;}
-  #btnTdNext{width:100%; padding:14px; font-size:1rem;}
-  .tdRows{margin-top:10px;}
-  .tdRow{display:flex; align-items:center; gap:12px; padding:11px 0; border-bottom:1px solid var(--line);}
+  .tdGoalRow label{margin:0; font-size:.8rem; color:var(--chalk-dim); white-space:nowrap;}
+  .tdGoalRow select{width:auto; padding:3px 6px; font-size:.8rem; background:var(--board); color:var(--chalk); border-color:var(--board-line);}
+  /* the timetable (時間割): subject, what's waiting, what to press */
+  .tdRow{display:grid; grid-template-columns:5.6rem minmax(0,1fr) auto; align-items:center; column-gap:16px; border-bottom:1px solid var(--line); min-height:60px;}
   .tdRow:last-child{border-bottom:none;}
-  .tdRow .k{font-family:var(--mincho); font-weight:700; font-size:1.25rem; min-width:2.6em; color:var(--text);}
-  .tdRow .t{flex:1; font-size:.9rem; color:var(--muted); min-width:0;}
+  .tdRow .k{align-self:stretch; display:flex; align-items:center; font-family:var(--kyokasho); font-weight:600; font-size:1.3rem; border-right:1px solid var(--line);}
+  .tdRow .t{font-size:.92rem; color:var(--muted); min-width:0; padding:10px 0;}
   .tdRow .t b{color:var(--text); font-weight:700;}
-  .tdRow .acts{display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;}
+  .tdRow .acts{display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; padding:8px 0;}
+  .tdRow .acts:empty{display:none;}
+  @media (max-width:600px){
+    .board{gap:16px; padding:20px 18px;}
+    .bdDate{font-size:1.15rem; padding-left:14px;}
+    .tdGoal{grid-template-columns:1fr; margin-top:24px;}
+    .board .btn.primary{width:100%;}
+    /* the buttons go under the words, so the words keep their width */
+    .tdRow{grid-template-columns:4.6rem minmax(0,1fr); column-gap:14px;}
+    .tdRow .k{grid-row:1 / span 2; font-size:1.15rem;}
+    .tdRow .acts{grid-column:2; justify-content:flex-start; padding:0 0 12px;}
+  }
   /* Graded stories */
   #imList{margin:10px 0;}
   .stOpts.imTwo{grid-template-columns:1fr 1fr;}
@@ -442,7 +502,7 @@
   .imEp .rk{color:var(--muted); min-width:1.6em; text-align:right;}
   .imEp .nm{flex:1; min-width:0; overflow-wrap:anywhere;}
   .imEp .pc{font-weight:700;}
-  .imEp .vd{font-size:.78rem; border:1px solid currentColor; border-radius:10px; padding:1px 8px; white-space:nowrap;}
+  .imEp .vd{font-size:.78rem; border:1px solid currentColor; border-radius:var(--radius); padding:1px 8px; white-space:nowrap;}
   .imEp .vd.easy,.imEp .vd.good{color:var(--green);} .imEp .vd.hard{color:var(--amber);} .imEp .vd.no{color:var(--red);}
   .imWords{list-style:none; margin:8px 0; padding:0;}
   .imWords li{padding:4px 0; border-top:1px solid var(--line);}
@@ -464,23 +524,23 @@
   .stGo select{width:auto; max-width:100%; padding:6px 10px; font-size:.86rem;}
   #stOut{margin-top:16px; border-top:1px solid var(--line); padding-top:14px;}
   .stTitle{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;}
-  .stTitle h3{font-family:var(--mincho); font-size:1.35rem;}
+  .stTitle h3{font-family:var(--kyokasho); font-size:1.35rem;}
   .stTitle .en{color:var(--muted); font-size:.9rem;}
   .stCtl{display:flex; gap:6px; flex-wrap:wrap; margin:10px 0 4px;}
   .stP{margin-top:12px;}
-  .stP .ja{font-family:var(--mincho); font-size:1.2rem; line-height:1.9;}
+  .stP .ja{font-family:var(--kyokasho); font-size:1.2rem; line-height:1.9;}
   #stParas.stHide .ja{filter:blur(7px); user-select:none;}
   .stP .tools{display:flex; gap:4px; margin-top:2px;}
-  .stP .tools button{background:none; border:1px solid var(--line); color:var(--muted); border-radius:7px; padding:1px 8px; cursor:pointer; font-size:.76rem;}
+  .stP .tools button{background:none; border:1px solid var(--line); color:var(--muted); border-radius:var(--radius); padding:1px 8px; cursor:pointer; font-size:.76rem;}
   .stP .en{color:var(--muted); font-size:.9rem; margin-top:4px;}
   /* a drawn scene above each paragraph: an SVG shown as an image (so nothing in it can run or load), word labels on top */
-  .stScene{position:relative; max-width:520px; aspect-ratio:400/240; margin:4px 0 6px; border-radius:10px; overflow:hidden; background:var(--card2);}
+  .stScene{position:relative; max-width:520px; aspect-ratio:400/240; margin:4px 0 6px; border-radius:var(--radius); overflow:hidden; background:var(--card2);}
   .stScene:empty{display:none;}
   .stScene img{display:block; width:100%; height:100%;}
-  .stScene .lb{position:absolute; transform:translate(-50%,-50%); font-family:var(--mincho); font-size:.86rem; line-height:1.4; white-space:nowrap;
-    background:rgba(13,16,32,.78); color:#fff; border:1px solid rgba(255,255,255,.3); border-radius:99px; padding:0 8px; cursor:pointer;}
+  .stScene .lb{position:absolute; transform:translate(-50%,-50%); font-family:var(--kyokasho); font-size:.86rem; line-height:1.4; white-space:nowrap;
+    background:rgba(13,16,32,.78); color:#fff; border:1px solid rgba(255,255,255,.3); border-radius:var(--radius); padding:0 8px; cursor:pointer;}
   .stScene .lb:hover,.stScene .lb:focus-visible{background:var(--accent); color:var(--accent-ink);}
-  .stScene .redo{position:absolute; right:6px; bottom:6px; background:rgba(13,16,32,.7); color:#fff; border:none; border-radius:7px; padding:0 7px; cursor:pointer; font-size:.8rem; opacity:.75;}
+  .stScene .redo{position:absolute; right:6px; bottom:6px; background:rgba(13,16,32,.7); color:#fff; border:none; border-radius:var(--radius); padding:0 7px; cursor:pointer; font-size:.8rem; opacity:.75;}
   .stScene .redo:hover{opacity:1;}
   .stScene .msg{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:8px; color:var(--muted); font-size:.82rem; padding:0 12px; text-align:center;}
   .stScene.wait{animation:stPulse 1.6s ease-in-out infinite;}
@@ -491,56 +551,57 @@
   #stOut summary{cursor:pointer; font-weight:700;}
   #stWords, #stQs{margin:8px 0 0 1.2em;}
   #stWords li, #stQs li{margin:5px 0;}
-  #stWords [lang=ja], #stQs [lang=ja]{font-family:var(--mincho); font-size:1.05rem;}
+  #stWords [lang=ja], #stQs [lang=ja]{font-family:var(--kyokasho); font-size:1.05rem;}
   #stWords .r{color:var(--muted);} #stWords .m{color:var(--muted); font-size:.86rem;}
   #stQs .ans{margin-top:4px;}
   /* Course: units of three steps */
   .modeBar{margin-bottom:12px;}
   .modeBar button{flex:1;}
+  @media (max-width:520px){ .modeBar{flex-wrap:nowrap;} .modeBar button{flex:1 1 auto; padding:8px 4px; font-size:.8rem;} .modeBar button [lang=ja]{display:block; font-family:var(--kyokasho); font-size:1.05rem;} }
   .wrHead{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:10px;}
   .wrHead h2{margin:0;}
   .wrHead .note{margin:0;}
-  .wrPrompt{background:var(--card2); border-radius:12px; padding:12px 14px; margin:4px 0 10px;}
+  .wrPrompt{background:var(--card2); border-radius:var(--radius); padding:12px 14px; margin:4px 0 10px;}
   .wrQ{font-size:1.2rem; line-height:1.7;}
-  .wrQ:lang(ja){font-family:var(--mincho);}
+  .wrQ:lang(ja){font-family:var(--kyokasho);}
   .wrTask{font-size:.9rem; color:var(--muted); margin-top:4px;}
-  #wrInput{font-size:1.1rem;}
+  #wrInput{font-family:var(--kyokasho); font-size:1.25rem; line-height:44px; padding:0 14px; background:repeating-linear-gradient(to bottom,transparent 0 43px,var(--line) 43px 44px) local,var(--field);}
   .wrActs{display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:8px;}
   .wrActs .grow{flex:1;}
   .kbdx{font-size:.72rem; color:var(--muted);}
   #wrHint > div, #wrRes > div{margin-top:8px; font-size:.92rem;}
   #wrHint .k, #wrRes .k{font-size:.72rem; color:var(--muted); border:1px solid var(--line); border-radius:5px; padding:0 5px; margin-right:6px;}
-  #wrHint b, #wrRes b, .wrFix [lang=ja]{font-family:var(--mincho); font-size:1.05rem;}
+  #wrHint b, #wrRes b, .wrFix [lang=ja]{font-family:var(--kyokasho); font-size:1.05rem;}
   #wrRes .v{font-weight:700;}
   #wrRes .good{color:var(--green);} #wrRes .close{color:var(--amber);} #wrRes .wrong{color:var(--red);}
   #wrRes ul{margin:6px 0 0 1.2em;} #wrRes li{margin:4px 0;}
   #wrRes .why{color:var(--muted); font-size:.86rem;}
   #wrRes button.say{background:none; border:none; cursor:pointer; font-size:.95rem; padding:0 4px;}
   #wrDiary{margin-top:14px; font-size:.9rem;} #wrDiary summary{cursor:pointer; font-weight:700;}
-  #wrDiaryList{margin:8px 0 0 1.2em;} #wrDiaryList li{margin:8px 0;} #wrDiaryList [lang=ja]{font-family:var(--mincho);}
+  #wrDiaryList{margin:8px 0 0 1.2em;} #wrDiaryList li{margin:8px 0;} #wrDiaryList [lang=ja]{font-family:var(--kyokasho);}
   .crGenki{margin-top:12px; border-top:1px solid var(--line); padding-top:12px;}
   .crGHead{display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:.9rem;}
-  .crGHead b{font-family:var(--mincho); font-size:1.1rem;}
+  .crGHead b{font-family:var(--kyokasho); font-size:1.1rem;}
   .crGHead span{color:var(--muted);}
   .crGHead .grow,.crGRow .grow{flex:1;}
   .crGHead select{width:auto; max-width:100%; padding:5px 10px; font-size:.84rem;}
   .crGRow{display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:4px;}
   .sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; margin:0;}
   .crHead{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:4px;}
-  .crHead h2{margin:0; flex:1; font-size:.95rem; color:var(--muted); font-weight:700;}
+  .crHead h2{margin:0; flex:1;}
   .crHead select{width:auto; max-width:100%; padding:5px 10px; font-size:.84rem;}
   /* while GENKI is the spine the course unit folds away; its 教科書 row stays */
   #crCard.quiet #crSel,#crCard.quiet .crTitle,#crCard.quiet #crPace,#crCard.quiet #crCan,#crCard.quiet #crGram,#crCard.quiet #crSteps{display:none;}
   .tdRow .acts .btn.done{opacity:.7;}
   .crTitle{display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin:8px 0 2px;}
-  .crTitle .ja{font-family:var(--mincho); font-size:1.7rem; font-weight:700; line-height:1.3;}
+  .crTitle .ja{font-family:var(--kyokasho); font-size:1.7rem; font-weight:700; line-height:1.3;}
   .crTitle .en{color:var(--muted); font-size:.95rem;}
   .crPace{font-size:.8rem; color:var(--muted);}
   .crCan{list-style:none; margin:12px 0 0; font-size:.88rem; color:var(--muted);}
   .crCan li{padding-left:1.1em; text-indent:-1.1em;}
   .crCan li::before{content:"○ "; color:var(--accent);}
   .crGram{display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:12px 0 4px; font-size:.82rem; color:var(--muted);}
-  .crGram .g{font-family:var(--mincho); color:var(--text); background:var(--card2); border:1px solid var(--line); border-radius:7px; padding:1px 8px;}
+  .crGram .g{font-family:var(--kyokasho); color:var(--text); background:var(--card2); border:1px solid var(--line); border-radius:var(--radius); padding:1px 8px;}
   .crSteps{list-style:none; margin:14px 0 0; counter-reset:st;}
   .crSteps li{counter-increment:st; display:flex; align-items:center; gap:12px; padding:11px 0; border-top:1px solid var(--line);}
   .crSteps li::before{content:counter(st); flex:none; width:1.9em; height:1.9em; border-radius:50%; display:grid; place-items:center;
@@ -561,23 +622,23 @@
   .crTop .grow{flex:1;}
   .crTop select{width:auto; padding:3px 6px; font-size:.78rem;}
   .crPh{text-align:center; padding:6px 0 2px;}
-  .crPh .ja{font-family:var(--mincho); font-size:1.6rem; font-weight:700; line-height:1.5;}
+  .crPh .ja{font-family:var(--kyokasho); font-size:1.6rem; font-weight:700; line-height:1.5;}
   .crPh .kana{color:var(--muted); font-size:.95rem; margin-top:2px;}
   .crPh .en{margin-top:8px; font-size:1rem;}
   .crPh .ask{margin-top:10px; color:var(--muted); font-size:.9rem;}
-  .crPh .back{margin-top:14px; background:var(--card2); border-radius:10px; padding:12px 14px;}
-  .crSay{background:var(--card2); border-radius:12px; padding:12px 14px; margin-bottom:12px;}
+  .crPh .back{margin-top:14px; background:var(--card2); border-radius:var(--radius); padding:12px 14px;}
+  .crSay{background:var(--card2); border-radius:var(--radius); padding:12px 14px; margin-bottom:12px;}
   .crSay .who{font-size:.75rem; color:var(--muted); margin-bottom:2px;}
-  .crSay .ja{font-family:var(--mincho); font-size:1.25rem; line-height:1.7;}
+  .crSay .ja{font-family:var(--kyokasho); font-size:1.25rem; line-height:1.7;}
   .crSay .en{color:var(--muted); font-size:.88rem; margin-top:4px;}
   .crSay .tools{display:flex; gap:4px; margin-top:6px;}
-  .crSay .tools button{background:none; border:1px solid var(--line); color:var(--muted); border-radius:7px; padding:2px 8px; cursor:pointer; font-size:.78rem;}
-  .crCue{font-size:1.02rem; margin:4px 0 12px; padding-left:12px; border-left:3px solid var(--accent);}
+  .crSay .tools button{background:none; border:1px solid var(--line); color:var(--muted); border-radius:var(--radius); padding:2px 8px; cursor:pointer; font-size:.78rem;}
+  .crCue{font-size:1.02rem; margin:4px 0 12px; font-weight:700;}
   .crAns{display:flex; gap:8px;}
   .crAns input{flex:1; min-width:0;}
   #crHints > div, #crRes > div{margin-top:10px; font-size:.92rem;}
   #crHints .k{font-size:.72rem; color:var(--muted); border:1px solid var(--line); border-radius:5px; padding:0 5px; margin-right:6px;}
-  #crHints b, #crRes b{font-family:var(--mincho); font-size:1.08rem;}
+  #crHints b, #crRes b{font-family:var(--kyokasho); font-size:1.08rem;}
   #crHints button, #crRes button.say{background:none; border:none; cursor:pointer; font-size:.95rem;}
   #crRes .v{font-weight:700;}
   #crRes .good{color:var(--green);} #crRes .close{color:var(--amber);} #crRes .wrong{color:var(--red);}
@@ -585,8 +646,8 @@
   #crActions{flex-wrap:wrap;} #crActions .btn{white-space:nowrap;}
   #crMsg{text-align:center; font-size:.88rem; min-height:1.3em; margin-top:10px; color:var(--muted);}
   #crMsg.good{color:var(--green);} #crMsg.close{color:var(--amber);} #crMsg.bad{color:var(--red);}
-  #crLevel,#wrLevel,#rcLevel{height:6px; background:var(--bg); border-radius:99px; margin:10px auto 0; max-width:320px; overflow:hidden;}
-  #crLevelFill,#wrLevelFill,#rcLevelFill{height:100%; width:0%; background:var(--accent); transition:width .05s;}
+  #crLevel,#wrLevel,#rcLevel{height:6px; background:var(--well); border-radius:var(--radius); margin:10px auto 0; max-width:320px; overflow:hidden;}
+  #crLevelFill,#wrLevelFill,#rcLevelFill{height:100%; width:0%; background:var(--soft); transition:width .05s;}
   #crLevelFill.over,#wrLevelFill.over,#rcLevelFill.over{background:var(--green);}
   #wrMicMsg{font-size:.86rem; min-height:1.2em; margin-top:6px;}
   #wrMicMsg.bad{color:var(--red);}
@@ -595,14 +656,14 @@
   #viewSpeak:not([data-mode="recall"]) #rcCard{display:none;}
   .rcOpts{display:flex; gap:10px; flex-wrap:wrap; margin-top:8px;}
   .rcEn{text-align:center; font-size:1.5rem; font-weight:700; line-height:1.4; margin:10px 0 4px;}
-  .rcHint{text-align:center; font-family:var(--mincho); font-size:1.15rem; letter-spacing:.12em; color:var(--muted); min-height:1.6em;}
+  .rcHint{text-align:center; font-family:var(--kyokasho); font-size:1.15rem; letter-spacing:.12em; color:var(--muted); min-height:1.6em;}
   #rcRes{text-align:center; margin-top:6px;}
   #rcRes .v{font-weight:700;}
   #rcRes .good{color:var(--green);} #rcRes .close{color:var(--amber);} #rcRes .wrong{color:var(--red);}
-  #rcRes .w{font-family:var(--mincho); font-size:1.7rem; font-weight:700; margin-top:4px;}
+  #rcRes .w{font-family:var(--kyokasho); font-size:1.7rem; font-weight:700; margin-top:4px;}
   #rcRes .kana{color:var(--muted); font-size:1rem;}
   #rcRes .heard{color:var(--muted); font-size:.9rem; margin-top:4px;}
-  #rcRes .heard [lang=ja]{font-family:var(--mincho); color:var(--text);}
+  #rcRes .heard [lang=ja]{font-family:var(--kyokasho); color:var(--text);}
   #rcRes button.say{background:none; border:none; cursor:pointer; font-size:1rem; padding:0 4px;}
   .rcMsg{text-align:center; min-height:1.3em; margin-top:8px;}
   .rcMsg.bad{color:var(--red);}
@@ -613,30 +674,30 @@
   .rcKeys{text-align:center; margin-top:10px; font-size:.75rem;}
   .rcScore{font-size:1.15rem; font-weight:700;}
   .rcMiss{margin:6px 0 0 1.2em;} .rcMiss li{margin:5px 0; color:var(--muted);}
-  .rcMiss b{font-family:var(--mincho); color:var(--text); font-size:1.05rem;}
+  .rcMiss b{font-family:var(--kyokasho); color:var(--text); font-size:1.05rem;}
   .rcMiss button.say{background:none; border:none; cursor:pointer; font-size:.95rem;}
   .crSum{font-size:.9rem;}
   .crSum .big{font-size:1.5rem; font-weight:700; margin:4px 0;}
   .crSum li{margin:5px 0 5px 1.2em; color:var(--muted);}
-  .crSum li b{font-family:var(--mincho); color:var(--text); font-weight:700;}
-  #talkLog .hint{align-self:stretch; background:var(--card2); border:1px dashed var(--line); border-radius:10px; padding:8px 12px; font-size:.88rem; color:var(--muted);}
-  #talkLog .hint b{font-family:var(--mincho); color:var(--text); font-size:1.02rem;}
-  #talkLog .hint button{background:none; border:1px solid var(--line); color:var(--muted); border-radius:7px; padding:1px 8px; cursor:pointer; font-size:.78rem; margin-left:4px;}
+  .crSum li b{font-family:var(--kyokasho); color:var(--text); font-weight:700;}
+  #talkLog .hint{align-self:stretch; background:var(--card2); border:1px dashed var(--line); border-radius:var(--radius); padding:8px 12px; font-size:.88rem; color:var(--muted);}
+  #talkLog .hint b{font-family:var(--kyokasho); color:var(--text); font-size:1.02rem;}
+  #talkLog .hint button{background:none; border:1px solid var(--line); color:var(--muted); border-radius:var(--radius); padding:1px 8px; cursor:pointer; font-size:.78rem; margin-left:4px;}
   #talkLog .pass{border-color:var(--green);}
   #sceneHints{font-size:.78rem; color:var(--muted);}
   /* Talk role-plays */
   .sceneBar{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:-2px 0 8px;}
   .sceneBar label{margin:0; font-size:.8rem;}
   .sceneBar select{width:auto; max-width:100%; min-width:0; padding:6px 10px; font-size:.88rem;}
-  #sceneGoals{margin:0 0 10px; padding:8px 12px 8px 30px; background:var(--card2); border-radius:10px; font-size:.86rem;}
+  #sceneGoals{margin:0 0 10px; padding:8px 12px 8px 30px; background:var(--card2); border-radius:var(--radius); font-size:.86rem;}
   #sceneGoals li{margin:2px 0; color:var(--muted);}
   #sceneGoals li.done{color:var(--green);}
   #sceneGoals li.done::marker{content:"✓ ";}
-  .debrief{align-self:stretch; background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:12px 14px; font-size:.9rem;}
+  .debrief{align-self:stretch; background:var(--card2); border:1px solid var(--line); border-radius:var(--radius); padding:12px 14px; font-size:.9rem;}
   .debrief h3{font-size:.84rem; color:var(--muted); margin:10px 0 4px;}
   .debrief h3:first-child{margin-top:0;}
   .debrief li{margin:3px 0 3px 18px;}
-  .debrief .ja{font-family:var(--mincho);}
+  .debrief .ja{font-family:var(--kyokasho);}
   .debrief .why{color:var(--muted); font-size:.82rem;}
   /* Talk's Live mode */
   #talkLive{text-align:center; margin:0 0 10px;}
@@ -647,13 +708,13 @@
   #btnTalkLive.on{background:var(--accent); border-color:var(--accent); color:var(--accent-ink); animation:rvPulse 1.2s infinite;}
   .msg.ai.streaming .ja::after{content:"▍"; color:var(--muted); animation:liveBlink 1s steps(2) infinite;}
   @keyframes liveBlink{50%{opacity:0;}}
-  #talkLevel{position:relative; height:6px; background:var(--bg); border-radius:99px; margin:6px auto 0; max-width:320px;}
+  #talkLevel{position:relative; height:6px; background:var(--well); border-radius:var(--radius); margin:6px auto 0; max-width:320px;}
   #talkLevel::after{content:""; position:absolute; left:40%; top:-4px; bottom:-4px; width:2px; border-radius:1px; background:var(--muted);}
-  #talkLevelFill{height:100%; width:0%; border-radius:99px; background:var(--accent); transition:width .05s;}
+  #talkLevelFill{height:100%; width:0%; border-radius:var(--radius); background:var(--soft); transition:width .05s;}
   #talkLevelFill.over{background:var(--green);}
-  #rvLevel,#pcLevel{position:relative; height:6px; background:var(--bg); border-radius:99px; margin-top:10px;}
+  #rvLevel,#pcLevel{position:relative; height:6px; background:var(--well); border-radius:var(--radius); margin-top:10px;}
   #rvLevel::after,#pcLevel::after{content:""; position:absolute; left:40%; top:-4px; bottom:-4px; width:2px; border-radius:1px; background:var(--muted);}
-  #rvLevelFill,#pcLevelFill{height:100%; width:0%; border-radius:99px; background:var(--accent); transition:width .05s;}
+  #rvLevelFill,#pcLevelFill{height:100%; width:0%; border-radius:var(--radius); background:var(--soft); transition:width .05s;}
   #rvLevelFill.over,#pcLevelFill.over{background:var(--green);}
   #rvKana{text-align:center; min-height:1.4em; color:var(--soft); font-size:1rem; margin-top:4px;}
   #rvStatus{text-align:center; font-size:.92rem; min-height:1.5em; margin-top:8px; color:var(--muted);}
@@ -662,15 +723,15 @@
   .pcOpts{display:flex; flex-direction:column; gap:2px; margin-top:12px;}
   .pcOpts label{margin:0; display:flex; align-items:center; gap:8px; cursor:pointer; color:var(--text);}
   #pcFrom{font-size:.8rem;}
-  .pcSay{font-family:var(--mincho); font-weight:700; font-size:1.5rem; letter-spacing:.04em;}
+  .pcSay{font-family:var(--kyokasho); font-weight:700; font-size:1.5rem; letter-spacing:.04em;}
   #pcLevel.off{visibility:hidden;}
   #pcStatus{text-align:center; font-size:.98rem; min-height:1.5em; margin-top:10px; color:var(--muted);}
   #pcStatus.good{color:var(--green);} #pcStatus.bad{color:var(--red);} #pcStatus.again{color:var(--amber);}
-  #pcHeard{margin-top:12px; background:var(--card2); border-radius:10px; padding:10px 14px; font-size:.9rem;}
+  #pcHeard{margin-top:12px; background:var(--card2); border-radius:var(--radius); padding:10px 14px; font-size:.9rem;}
   .pcLine{display:grid; grid-template-columns:7.5em 1fr; gap:4px 10px; align-items:center; padding:3px 0;}
   .pcLine b{color:var(--muted); font-weight:500;}
   .pcLang{display:flex; align-items:center; gap:8px;}
-  .pcBar{flex:1; max-width:140px; height:6px; background:var(--bg); border-radius:99px; overflow:hidden;}
+  .pcBar{flex:1; max-width:140px; height:6px; background:var(--well); border-radius:var(--radius); overflow:hidden;}
   .pcBar span{display:block; height:100%; background:var(--soft);}
   .pcWhy{margin-top:6px; color:var(--text);}
   .pcRef{display:flex; flex-wrap:wrap; align-items:center; gap:2px 10px;}
@@ -678,13 +739,13 @@
   #pcActions .btn{flex:1 1 auto; min-width:0; white-space:nowrap;}
   .pcScore{font-size:1.15rem; font-weight:700; margin-bottom:8px;}
   .pcRow{display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--line); font-size:.9rem;}
-  .pcRow .jp{font-family:var(--mincho); font-weight:700; font-size:1.15rem; min-width:3.2em;}
+  .pcRow .jp{font-family:var(--kyokasho); font-weight:700; font-size:1.15rem; min-width:3.2em;}
   .pcRow .rd{color:var(--muted); min-width:5em;}
   .pcRow .takes{flex:1; display:flex; flex-wrap:wrap; gap:4px;}
-  .pcTake{background:var(--card2); border:1px solid var(--line); color:var(--text); border-radius:7px; padding:2px 8px; cursor:pointer; font:inherit; font-size:.82rem;}
+  .pcTake{background:var(--card2); border:1px solid var(--line); color:var(--text); border-radius:var(--radius); padding:2px 8px; cursor:pointer; font:inherit; font-size:.82rem;}
   .pcTake.ok{border-color:var(--green);} .pcTake.near{border-color:var(--amber);} .pcTake.bad{border-color:var(--red);}
   .pcRow .ref{font-size:.78rem; color:var(--muted); text-align:right;}
-  .rvInfo{display:flow-root; margin-top:12px; background:var(--card2); border-radius:10px; padding:12px 14px; font-size:.92rem;}
+  .rvInfo{display:flow-root; margin-top:12px; background:var(--card2); border-radius:var(--radius); padding:12px 14px; font-size:.92rem;}
   .rvInfo div{margin:2px 0;} .rvInfo b{color:var(--muted); font-weight:700; margin-right:6px;}
   .rvInfo .say{float:right; margin-left:8px;}
   .rvMiss .jp{min-width:70px;}
@@ -692,39 +753,39 @@
   .hold{margin-top:14px;}
   .holdRow{display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--line); font-size:.9rem;}
   .holdRow input{width:18px; height:18px; flex:none;}
-  .holdRow .jp{font-size:1.15rem; min-width:72px; font-family:var(--mincho); font-weight:700;}
+  .holdRow .jp{font-size:1.15rem; min-width:72px; font-family:var(--kyokasho); font-weight:700;}
   .holdRow .res{flex:1; color:var(--muted);}
   .holdRow .res .ok{color:var(--green);} .holdRow .res .bad{color:var(--red);}
   .holdRow.off{opacity:.45;}
   /* lessons: the batch as a row of small item squares, then one item's pages */
   .lsStrip{display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin-bottom:12px;}
-  .lsStrip button{min-width:2.4em; height:2.4em; padding:0 6px; border-radius:8px; border:2px solid transparent; cursor:pointer;
-    color:#fff; font-family:var(--mincho); font-weight:700; font-size:1rem; opacity:.55;}
+  .lsStrip button{min-width:2.4em; height:2.4em; padding:0 6px; border-radius:var(--radius); border:2px solid transparent; cursor:pointer;
+    color:#fff; font-family:var(--kyokasho); font-weight:700; font-size:1rem; opacity:.55;}
   .lsStrip button.radical{background:var(--radical);} .lsStrip button.kanji{background:var(--kanji);}
   .lsStrip button.vocabulary,.lsStrip button.kana_vocabulary{background:var(--vocab);}
   .lsStrip button.seen{opacity:.85;} .lsStrip button.on{opacity:1; border-color:var(--accent);}
   .lsStrip img{height:1em; filter:invert(1); vertical-align:middle;}
-  .lsHead{display:flex; align-items:center; gap:12px; padding:12px 14px; background:var(--paper); color:var(--paper-ink); border-radius:0 0 12px 12px;}
+  .lsHead{display:flex; align-items:center; gap:12px; padding:12px 14px; background:var(--paper); color:var(--paper-ink); border-radius:0 0 var(--radius) var(--radius);}
   .lsHead .m{flex:1; font-size:1.25rem; font-weight:700; line-height:1.3;}
   .lsHead .m small{display:block; font-size:.78rem; font-weight:500; opacity:.7;}
-  .lsHead .btn{background:var(--paper-ink); color:var(--paper); border-color:var(--paper-ink);}
+  .lsHead .btn{background:var(--paper-ink); color:var(--ink-text); border-color:var(--paper-ink);}
   #lsPages{margin:14px 0 4px;}
   .lsBody{display:flow-root; font-size:.95rem; line-height:1.7; min-height:8em;}
   .lsBody h3{font-size:.84rem; color:var(--muted); font-weight:700; margin:14px 0 4px;}
   .lsBody .big{font-size:1.15rem; font-weight:700;}
   .lsBody .alt{color:var(--muted);}
-  .lsBody .hint{background:var(--card2); border-left:3px solid var(--accent); border-radius:6px; padding:8px 12px; margin-top:10px; font-size:.9rem;}
-  .lsBody .mine{border-left-color:var(--soft);}
+  .lsBody .hint{background:var(--card2); border-radius:var(--radius); padding:10px 12px; margin-top:10px; font-size:.9rem;}
+  .lsBody .mine{background:none; border:1px dashed var(--line);}
   .lsParts{display:flex; flex-wrap:wrap; gap:10px; align-items:center;}
-  .lsPart{display:flex; align-items:center; gap:10px; background:var(--card2); border-radius:10px; padding:6px 12px 6px 6px;}
-  .lsPart .ch{display:grid; place-items:center; min-width:2.2em; height:2.2em; padding:0 4px; border-radius:7px; color:#fff;
-    font-family:var(--mincho); font-weight:700; font-size:1.3rem;}
+  .lsPart{display:flex; align-items:center; gap:10px; background:var(--card2); border-radius:var(--radius); padding:6px 12px 6px 6px;}
+  .lsPart .ch{display:grid; place-items:center; min-width:2.2em; height:2.2em; padding:0 4px; border-radius:var(--radius); color:#fff;
+    font-family:var(--kyokasho); font-weight:700; font-size:1.3rem;}
   .lsPart .ch img{height:1em; filter:invert(1);}
   .lsPart.radical .ch{background:var(--radical);} .lsPart.kanji .ch{background:var(--kanji);}
   .lsPart small{display:block; color:var(--muted);}
   .lsPlus{color:var(--muted); font-size:1.2rem;}
   .lsRd{display:flex; flex-wrap:wrap; gap:4px 18px; align-items:baseline;}
-  .lsRd .r{font-size:1.3rem; font-family:var(--mincho); font-weight:700;}
+  .lsRd .r{font-size:1.3rem; font-family:var(--kyokasho); font-weight:700;}
   .lsRd .r.off{color:var(--muted); font-weight:400;}
   .lsSent{padding:8px 0; border-bottom:1px solid var(--line);}
   .lsSent:last-child{border-bottom:none;}
@@ -735,12 +796,13 @@
   .mk{border-radius:4px; padding:0 4px; font-weight:700; white-space:nowrap;}
   .mk.radical{background:var(--radical); color:#fff;} .mk.kanji{background:var(--kanji); color:#fff;}
   .mk.vocabulary{background:var(--vocab); color:#fff;}
-  .mk.meaning{background:var(--paper); color:var(--paper-ink);} .mk.reading{background:var(--ink); color:var(--paper);}
+  .mk.meaning{background:var(--paper); color:var(--paper-ink);} .mk.reading{background:var(--ink); color:var(--ink-text);}
   .mk.ja{background:none; padding:0; font-weight:inherit;}
   /* an item's picture: a photo or an emoji, floated beside its meaning */
-  .pic{float:right; width:min(42%,230px); margin:2px 0 10px 14px; background:var(--card2); border:1px solid var(--line); border-radius:10px; overflow:hidden;}
+  .pic{float:right; width:min(42%,230px); margin:2px 0 10px 14px; background:var(--card2); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden;}
   .pic.small{width:min(36%,140px); margin-top:0;}
-  .pic img{display:block; width:100%; aspect-ratio:4/3; object-fit:cover; background:var(--bg);}
+  .pic img{display:block; width:100%; aspect-ratio:4/3; object-fit:cover; background:var(--well);}
+  .pic .emo,.picEmo button{font-family:"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif; font-variant-emoji:emoji;}
   .pic .emo{display:grid; place-items:center; aspect-ratio:4/3; font-size:4.4rem; line-height:1;}
   .pic.small .emo{font-size:2.8rem;}
   .pic figcaption{display:flex; justify-content:space-between; align-items:center; gap:6px; padding:3px 8px; font-size:.72rem; color:var(--muted);}
@@ -759,7 +821,7 @@
   .gkLogRow{display:flex; flex-wrap:wrap; gap:8px 14px; margin-top:8px; align-items:center;}
   .gkLogRow label{display:flex; gap:6px; align-items:center; font-size:.84rem; margin:0;}
   .gkLogRow input{width:auto; max-width:11em; padding:6px 8px;}
-  #gkLogPrev{margin-top:8px; padding:8px 10px; border:1px dashed var(--line); border-radius:10px; font-size:.88rem;}
+  #gkLogPrev{margin-top:8px; padding:8px 10px; border:1px dashed var(--line); border-radius:var(--radius); font-size:.88rem;}
   #gkLogPrev:empty{display:none;}
   #gkLogPrev ul{margin:2px 0 6px 18px; padding:0;}
   #gkPrep{margin-top:12px; font-size:.92rem;}
@@ -771,7 +833,7 @@
   .gkHw{list-style:none; margin:0; padding:0;}
   .gkHw li{border-top:1px solid var(--line); padding:10px 0;}
   .gkHw li.done .gkHwText{text-decoration:line-through; opacity:.6;}
-  .gkPred{display:inline-block; margin-left:6px; padding:0 6px; border-radius:8px; font-size:.75em; border:1px solid var(--line); opacity:.85; white-space:nowrap;}
+  .gkPred{display:inline-block; margin-left:6px; padding:0 6px; border-radius:var(--radius); font-size:.75em; border:1px solid var(--line); opacity:.85; white-space:nowrap;}
   .gkPred.likely{border-color:currentColor; opacity:1;}
   .gkHwTop{display:flex; align-items:center; gap:10px;}
   .gkThumbs{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;}
@@ -796,11 +858,11 @@
   .gkHwEx{overflow:auto; padding:10px 14px 16px;}
   .gkHwX{margin-bottom:18px;}
   .gkHwX h3{margin:4px 0 6px; font-size:1rem;}
-  .gkHwCtx{white-space:pre-wrap; background:var(--card2); border-radius:8px; padding:8px 10px; margin:6px 0; font-size:.9rem;}
+  .gkHwCtx{white-space:pre-wrap; background:var(--card2); border-radius:var(--radius); padding:8px 10px; margin:6px 0; font-size:.9rem;}
   .gkHwItem{border-top:1px solid var(--line); padding:10px 0;}
   .gkHwQ{display:flex; gap:8px; align-items:baseline;}
   .gkHwQ .n{color:var(--muted); min-width:2.2em; font-size:.8rem;}
-  .gkHwQ .tag{font-size:.7rem; color:var(--muted); border:1px solid var(--line); border-radius:10px; padding:0 6px; white-space:nowrap;}
+  .gkHwQ .tag{font-size:.7rem; color:var(--muted); border:1px solid var(--line); border-radius:var(--radius); padding:0 6px; white-space:nowrap;}
   .gkHwItem .pic{margin:4px 0 0 2.9em;}
   .gkHwItem input{margin-top:6px; width:100%; font-size:1.05rem;}
   .gkHwCh{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;}
@@ -836,7 +898,7 @@
   #askDlg{margin:auto; width:min(680px,96vw); height:min(86vh,820px); max-height:none; max-width:none; padding:0; background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:var(--radius);}
   #askDlg[open]{display:flex; flex-direction:column;}
   #askDlg::backdrop{background:rgba(8,10,20,.7);}
-  #askCtx{margin:10px 12px 8px; padding:8px 10px; background:var(--card2); border-radius:8px; font-size:.88rem; line-height:1.6; max-height:26vh; overflow:auto;}
+  #askCtx{margin:10px 12px 8px; padding:8px 10px; background:var(--card2); border-radius:var(--radius); font-size:.88rem; line-height:1.6; max-height:26vh; overflow:auto;}
   #askCtx .k{color:var(--muted); font-size:.78rem; margin-right:6px;}
   #askLog{flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; gap:10px; padding:12px;}
   #askLog .msg{white-space:pre-wrap; overflow-wrap:anywhere; font-size:.96rem;}
@@ -844,7 +906,7 @@
   #askChips{display:flex; flex-wrap:wrap; gap:6px; padding:0 12px 8px;}
   #askErr{margin:0 12px 8px;}
   .askFoot{display:flex; gap:8px; align-items:flex-end; padding:10px 12px; border-top:1px solid var(--line);}
-  .askFoot textarea{flex:1; font-size:1rem; resize:none; max-height:140px;}
+  .askFoot textarea{flex:1; min-height:46px; font-size:1rem; resize:none; max-height:140px;}
   @media (max-width:760px){ #askDlg{inset:0 auto auto 0; margin:0; width:100vw; height:100dvh; border-radius:0; border:0;} }
   .vbOpts{display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px; max-width:640px; margin:14px auto 0;}
   .vbOpts button{padding:12px 8px; font-size:1.15rem; line-height:1.35; justify-content:center; text-align:center;}
@@ -862,19 +924,19 @@
   .gkCjOpts{display:flex; gap:12px; flex-wrap:wrap; align-items:end;}
   .gkCjOpts select{min-width:9em;}
   .gkCjQ{text-align:center; margin:14px 0 6px;}
-  .gkCjQ .w{font-family:var(--mincho); font-size:2rem; font-weight:700;}
+  .gkCjQ .w{font-family:var(--kyokasho); font-size:2rem; font-weight:700;}
   .gkCjQ .r{color:var(--muted);}
   .gkCjQ .to{display:inline-block; margin-top:6px; color:var(--accent); font-weight:600;}
   #gkCjInput{font-size:1.3rem; text-align:center;}
   #gkCjRes{margin-top:10px; text-align:center;}
   #gkCjRes .good{color:var(--green);} #gkCjRes .bad{color:var(--red);}
-  #gkCjRes .a{font-family:var(--mincho); font-size:1.5rem; font-weight:700;}
+  #gkCjRes .a{font-family:var(--kyokasho); font-size:1.5rem; font-weight:700;}
   .picGrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:8px; margin:12px 0;}
-  .picGrid button{padding:0; border:2px solid transparent; border-radius:8px; overflow:hidden; background:var(--bg); cursor:pointer; aspect-ratio:4/3;}
+  .picGrid button{padding:0; border:2px solid transparent; border-radius:var(--radius); overflow:hidden; background:var(--well); cursor:pointer; aspect-ratio:4/3;}
   .picGrid button:hover,.picGrid button:focus-visible{border-color:var(--accent);}
   .picGrid img{width:100%; height:100%; object-fit:cover; display:block;}
   .picEmo{display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 12px;}
-  .picEmo button{font-size:1.8rem; line-height:1; padding:6px 8px; background:var(--bg); border:2px solid var(--line); border-radius:8px; cursor:pointer;}
+  .picEmo button{font-size:1.8rem; line-height:1; padding:6px 8px; background:var(--well); border:2px solid var(--line); border-radius:var(--radius); cursor:pointer;}
   .picEmo button:hover,.picEmo button:focus-visible{border-color:var(--accent);}
   #picStatus{font-size:.84rem; color:var(--muted); min-height:1.3em;}
   #picStatus.bad{color:var(--red);}
@@ -882,16 +944,16 @@
   .dictSearch{display:flex; gap:8px;}
   .dictSearch input{flex:1; font-size:1.15rem;}
   .dictRecent{display:flex; flex-wrap:wrap; gap:6px; margin-top:10px;}
-  .dictRecent button{background:var(--bg); border:1px solid var(--line); color:var(--text); border-radius:99px; padding:3px 11px;
-    cursor:pointer; font-family:var(--mincho); font-weight:700; font-size:.95rem;}
+  .dictRecent button{background:var(--well); border:1px solid var(--line); color:var(--text); border-radius:var(--radius); padding:3px 11px;
+    cursor:pointer; font-family:var(--kyokasho); font-weight:700; font-size:.95rem;}
   .dictRecent button:hover{border-color:var(--soft);}
   .dictHead{display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 14px;}
-  .dictHead .hw{font-family:var(--mincho); font-weight:700; font-size:2.3rem; line-height:1.2;}
+  .dictHead .hw{font-family:var(--kyokasho); font-weight:700; font-size:2.3rem; line-height:1.2;}
   .dictHead .rd{font-size:1.1rem; color:var(--soft);}
   .dictHead .pos{font-size:.8rem; color:var(--muted); border:1px solid var(--line); border-radius:6px; padding:0 7px;}
   .dictHead .grow{flex:1;}
   .dictCov{font-size:.8rem; color:var(--muted); margin:6px 0 4px;}
-  .dictCov .bar{display:inline-block; vertical-align:middle; width:90px; height:6px; background:var(--bg); border-radius:99px; overflow:hidden; margin-right:6px;}
+  .dictCov .bar{display:inline-block; vertical-align:middle; width:90px; height:6px; background:var(--well); border-radius:var(--radius); overflow:hidden; margin-right:6px;}
   .dictCov .bar span{display:block; height:100%; background:var(--green);}
   .dictSenses{margin:12px 0 0 1.4em; padding:0;}
   .dictSenses li{margin:0 0 14px; padding-left:4px;}
@@ -902,7 +964,7 @@
   .dictEn{font-size:.85rem; color:var(--muted); margin-top:2px;}
   .dictEntry:not(.en) .dictEn{display:none;}
   .dw{cursor:pointer; border-radius:3px;}
-  .dw:hover,.dw:focus-visible{background:#33407a; outline:none;}
+  .dw:hover,.dw:focus-visible{background:var(--hl); outline:none;}
   .dw.new{border-bottom:1px dotted var(--soft);}
   .dw.hw{color:var(--accent);}
   .dw rt{font-size:.55em; color:var(--soft); font-family:var(--sans);}
@@ -918,7 +980,7 @@
   .nbHead .seg button{padding:4px 11px; font-size:.78rem;}
   .nbRow{display:flex; align-items:center; gap:10px; padding:7px 0; border-bottom:1px solid var(--line); font-size:.9rem;}
   .nbRow:last-child{border-bottom:none;}
-  .nbRow .jp{font-family:var(--mincho); font-weight:700; font-size:1.1rem; min-width:4.5em;}
+  .nbRow .jp{font-family:var(--kyokasho); font-weight:700; font-size:1.1rem; min-width:4.5em;}
   .nbRow .what{flex:1; color:var(--muted); min-width:0;}
   .nbRow .what b{color:var(--text); font-weight:500;}
   .nbRow .n{font-size:.75rem; color:var(--muted); white-space:nowrap;}
@@ -928,9 +990,9 @@
   #nbDrill{margin-top:14px; border-top:1px solid var(--line); padding-top:14px;}
   .nbProg{font-size:.8rem; color:var(--muted); margin-bottom:8px;}
   #nbFront .ask{text-align:center; margin-top:10px; font-size:.95rem;}
-  #nbFront .said{font-size:1.25rem; text-align:center; font-family:var(--mincho); line-height:1.8;}
-  #nbBack{margin-top:12px; background:var(--card2); border-radius:10px; padding:12px 14px; font-size:.95rem;}
-  #nbBack .ans{font-size:1.25rem; font-family:var(--mincho); font-weight:700;}
+  #nbFront .said{font-size:1.25rem; text-align:center; font-family:var(--kyokasho); line-height:1.8;}
+  #nbBack{margin-top:12px; background:var(--card2); border-radius:var(--radius); padding:12px 14px; font-size:.95rem;}
+  #nbBack .ans{font-size:1.25rem; font-family:var(--kyokasho); font-weight:700;}
   #nbBack .why{color:var(--muted); font-size:.88rem; margin-top:4px;}
   #lsMsg{text-align:center; font-size:.88rem; min-height:1.3em; margin-top:8px; color:var(--amber);}
 
@@ -939,56 +1001,67 @@
 </head>
 <body>
 <div class="wrap">
+  <div class="rail">
   <header>
-    <h1><img src="favicon.svg" alt="">WaniKani Listening Practice</h1>
-    <span style="display:flex; gap:8px; align-items:center;">
+    <h1><img src="favicon.svg" alt="">wkjp</h1>
+    <span class="hdTools">
       <select id="vvQuickSpeaker" class="hidden" title="VOICEVOX voice"></select>
       <button class="btn small" id="btnAsk" title="ask Claude about Japanese" aria-label="Ask Claude">💬 Ask</button>
       <span id="dataChip">no data yet</span>
     </span>
   </header>
 
-  <div id="voiceWarn" class="warn hidden"></div>
-
   <nav id="topNav" aria-label="Main">
     <button id="tabToday" class="active" title="今日 (きょう)"><span class="tabJa" lang="ja">今日</span><span class="tabEn">Today</span></button>
-    <button id="tabPractice" title="練習 (れんしゅう)"><span class="tabJa" lang="ja">練習</span><span class="tabEn">Practice</span></button>
+    <button id="tabReviews" class="grp" title="復習 (ふくしゅう)"><span class="tabJa" lang="ja">復習</span><span class="tabEn">Reviews</span></button>
     <button id="tabLessons" title="学習 (がくしゅう)"><span class="tabJa" lang="ja">学習</span><span class="tabEn">Lessons</span></button>
-    <button id="tabReviews" title="復習 (ふくしゅう)"><span class="tabJa" lang="ja">復習</span><span class="tabEn">Reviews</span></button>
+    <button id="tabGenki" class="hidden" title="教科書 (きょうかしょ): GENKI lessons, homework and conjugation"><span class="tabJa" lang="ja">教科書</span><span class="tabEn">Genki</span></button>
+    <button id="tabDict" title="辞書 (じしょ)"><span class="tabJa" lang="ja">辞書</span><span class="tabEn">Dictionary</span></button>
+    <button id="tabPractice" class="grp" title="練習 (れんしゅう)"><span class="tabJa" lang="ja">練習</span><span class="tabEn">Practice</span></button>
     <button id="tabSpeak" class="hidden" tabindex="-1" aria-hidden="true">発音</button>
     <button id="tabTalk" title="話す (はなす): conversation and pronunciation"><span class="tabJa" lang="ja">話す</span><span class="tabEn">Speak</span></button>
     <button id="tabWrite" title="書く (かく): writing practice"><span class="tabJa" lang="ja">書く</span><span class="tabEn">Write</span></button>
-    <button id="tabGenki" class="hidden" title="教科書 (きょうかしょ): GENKI lessons, homework and conjugation"><span class="tabJa" lang="ja">教科書</span><span class="tabEn">Genki</span></button>
-    <button id="tabDict" title="辞書 (じしょ)"><span class="tabJa" lang="ja">辞書</span><span class="tabEn">Dictionary</span></button>
-    <button id="tabLevels" title="実力 (じつりょく): your estimated level in each skill"><span class="tabJa" lang="ja">実力</span><span class="tabEn">Levels</span></button>
+    <button id="tabLevels" class="grp" title="実力 (じつりょく): your estimated level in each skill"><span class="tabJa" lang="ja">実力</span><span class="tabEn">Levels</span></button>
     <button id="tabStats" title="統計 (とうけい)"><span class="tabJa" lang="ja">統計</span><span class="tabEn">Stats</span></button>
-    <button id="tabSettings" title="設定 (せってい)"><span class="tabJa" lang="ja">設定</span><span class="tabEn">Settings</span></button>
+    <button id="tabSettings" class="grp" title="設定 (せってい)"><span class="tabJa" lang="ja">設定</span><span class="tabEn">Settings</span></button>
   </nav>
+  </div>
+  <div id="voiceWarn" class="warn hidden"></div>
   <div id="botNav" role="navigation" aria-label="Main"></div>
   <dialog id="moreSheet" aria-labelledby="moreSheetH"><h2 id="moreSheetH">その他 More</h2><div class="moreGrid" id="moreGrid"></div></dialog>
 
   <!-- ============ PRACTICE VIEW ============ -->
   <!-- ============ TODAY VIEW ============ -->
   <main id="viewToday">
-    <section class="card" id="todayCard">
-      <div class="tdHead"><h2 id="tdDate"></h2><span class="tdStreak" id="tdStreak"></span></div>
-      <div class="tdGoal">
-        <div class="tdBar" role="progressbar" aria-label="practice today" aria-valuemin="0" id="tdBar"><span id="tdBarFill"></span></div>
-        <div class="tdGoalRow"><span id="tdGoalTxt"></span><span class="grow"></span>
-          <label for="tdGoalSel">daily goal</label>
-          <select id="tdGoalSel"><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">60 min</option><option value="90">90 min</option></select></div>
-        <div class="tdOut">
-          <div class="tdBar out" role="progressbar" aria-label="output today" aria-valuemin="0" id="tdOutBar"><span id="tdOutFill"></span></div>
-          <div class="tdGoalRow"><span id="tdOutTxt"></span></div>
+    <section class="board" id="todayCard">
+      <div class="bdMain">
+        <div class="tdHead"><h2 id="tdDate"></h2><span id="tdStreak"></span></div>
+        <p class="bdNext" id="tdNextTxt">…</p>
+        <button class="btn primary" id="btnTdNext" disabled>…</button>
+        <div class="tdGoal">
+          <div>
+            <div class="tdBar" role="progressbar" aria-label="practice today" aria-valuemin="0" id="tdBar"><span id="tdBarFill"></span></div>
+            <div class="tdGoalRow"><span id="tdGoalTxt"></span><span class="grow"></span>
+              <label for="tdGoalSel">goal</label>
+              <select id="tdGoalSel"><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">60 min</option><option value="90">90 min</option></select></div>
+          </div>
+          <div>
+            <div class="tdBar out" role="progressbar" aria-label="output today" aria-valuemin="0" id="tdOutBar"><span id="tdOutFill"></span></div>
+            <div class="tdGoalRow"><span id="tdOutTxt"></span></div>
+          </div>
         </div>
       </div>
-      <button class="btn primary" id="btnTdNext" disabled>…</button>
+      <div class="bdDate" lang="ja" id="tdDateJa" aria-hidden="true"></div>
+    </section>
+
+    <section class="card">
+      <h2><span lang="ja">時間割</span> Today's timetable</h2>
       <div class="tdRows" id="tdRows"></div>
     </section>
 
     <section class="card hidden" id="crCard">
       <div id="crView">
-        <div class="crHead"><h2 id="crHeadTxt">講座 Course</h2><button class="btn small hidden" id="btnCrQuiet" aria-expanded="false"></button>
+        <div class="crHead"><h2 id="crHeadTxt"><span lang="ja">講座</span> Course</h2><button class="btn small hidden" id="btnCrQuiet" aria-expanded="false"></button>
           <label for="crSel" class="sr">unit</label><select id="crSel"></select></div>
         <div class="crTitle"><span class="ja" lang="ja" id="crJa"></span><span class="en" id="crEn"></span></div>
         <div class="crPace" id="crPace"></div>
@@ -1030,7 +1103,7 @@
   <main id="viewPractice" class="hidden">
 
     <section id="stCard" class="card">
-      <div class="stHead"><h2>物語 Stories</h2><span class="note">to read and listen to, from the words and grammar you know</span></div>
+      <div class="stHead"><h2><span lang="ja">物語</span> Stories</h2><span class="note">to read and listen to, from the words and grammar you know</span></div>
       <label for="stTopic">Topic</label>
       <div class="stTopicRow"><input type="text" id="stTopic" autocomplete="off"><button class="btn small" id="btnStDice" title="a random topic">🎲</button></div>
       <div class="stOpts">
@@ -1048,7 +1121,7 @@
         </div>
         <p class="note" id="bpSum"></p>
       </details>
-      <div class="stGo"><button class="btn primary" id="btnStWrite">Write a story ▸</button><select id="stRecent" class="hidden" aria-label="recent stories"></select></div>
+      <div class="stGo"><button class="btn primary" id="btnStWrite">Write a story</button><select id="stRecent" class="hidden" aria-label="recent stories"></select></div>
       <p class="note" id="stStatus"></p>
       <div class="err hidden" id="stErr"></div>
       <div id="stOut" class="hidden">
@@ -1086,7 +1159,7 @@
         <label for="imText">Paste the transcript</label><textarea id="imText" rows="6" lang="ja"></textarea>
         <label for="imFiles">Or choose Japanese subtitle files (.srt, .ass, .vtt, .txt), several at once if you like</label>
         <input type="file" id="imFiles" multiple accept=".srt,.ass,.ssa,.vtt,.txt">
-        <div class="stGo"><button class="btn primary" id="btnImAdd">Check it ▸</button></div>
+        <div class="stGo"><button class="btn primary" id="btnImAdd">Check it</button></div>
         <p class="note">Only word counts are saved, not the transcript.</p>
       </details>
       <p class="note" id="imStatus" role="status"></p>
@@ -1151,7 +1224,7 @@
         <label style="margin:0; display:flex; align-items:center; gap:8px; cursor:pointer;">
           <input type="checkbox" id="chkWeak"> focus on my weak items
         </label>
-        <button class="btn primary" id="btnStart">Start ▸</button>
+        <button class="btn primary" id="btnStart">Start</button>
       </div>
       <p class="note" id="poolNote"></p>
     </section>
@@ -1194,12 +1267,12 @@
   <main id="viewLessons" class="hidden">
     <div id="lsOutbox" class="warn hidden"></div>
     <section id="lsStartCard" class="card">
-      <h2>Lessons</h2>
+      <h2><span lang="ja">学習</span> Lessons</h2>
       <p id="lsAvail">Checking WaniKani…</p>
       <label for="lsBatch">Items per lesson</label>
       <select id="lsBatch" style="width:auto;"></select>
       <div class="row" style="margin-top:12px;">
-        <button class="btn primary" id="btnLsStart" disabled>Start lessons ▸</button>
+        <button class="btn primary" id="btnLsStart" disabled>Start lessons</button>
         <button class="btn small" id="btnLsCheck">↻</button>
       </div>
       <div id="lsErr" class="err hidden"></div>
@@ -1221,7 +1294,7 @@
       <div id="lsMsg"></div>
       <div class="actionRow">
         <button class="btn" id="btnLsPrev">◂ Back</button>
-        <button class="btn primary" id="btnLsNext">Next ▸</button>
+        <button class="btn primary" id="btnLsNext">Next</button>
       </div>
       <div class="kbd"><b>→</b>/<b>enter</b> next · <b>←</b> back · <b>p</b> hear it</div>
     </section>
@@ -1235,7 +1308,7 @@
       <div class="missList" id="lsDoneList"></div>
       <div class="actionRow">
         <button class="btn" id="btnLsBack">Back</button>
-        <button class="btn primary" id="btnLsMore">Next lesson ▸</button>
+        <button class="btn primary" id="btnLsMore">Next lesson</button>
       </div>
     </section>
   </main>
@@ -1246,7 +1319,7 @@
       <div class="wrHead"><h2><span lang="ja">書く</span> Writing</h2><span class="note">type your answers in Japanese and get them back corrected</span></div>
       <div class="seg" id="wrSrc"><button data-v="genki">GENKI chapter</button><button data-v="course">Course unit</button><button data-v="translate">Translate</button><button data-v="diary">Diary</button></div>
       <p class="note" id="wrAbout"></p>
-      <div class="row" style="margin-top:10px;"><button class="btn primary" id="btnWrNew">New questions ▸</button></div>
+      <div class="row" style="margin-top:10px;"><button class="btn primary" id="btnWrNew">New questions</button></div>
       <div class="err hidden" id="wrErr"></div>
       <div id="wrRun" class="hidden">
         <div class="crTop"><span id="wrProg"></span></div>
@@ -1262,7 +1335,7 @@
         <div class="wrActs">
           <button class="btn small" id="btnWrPlay" title="hear the question">🔊</button><button class="btn small" id="btnWrSlow" title="hear it slowly">🐢</button><button class="btn small" id="btnWrMic" title="answer by voice: what you say is written into the box">🎤 Say it</button><button class="btn small" id="btnWrHint">💡 Hint</button><button class="btn small" id="btnWrEn">EN</button>
           <span class="grow"></span><span class="kbdx">Ctrl+Enter</span>
-          <button class="btn primary" id="btnWrCheck">Check</button><button class="btn" id="btnWrNext">Next ▸</button>
+          <button class="btn primary" id="btnWrCheck">Check</button><button class="btn" id="btnWrNext">Next</button>
         </div>
         <div id="wrHint"></div>
         <div id="wrRes"></div>
@@ -1318,7 +1391,7 @@
       <div class="gkCjQ" id="vbQ"></div>
       <div class="vbOpts" id="vbOpts"></div>
       <div id="vbRes" aria-live="polite"></div>
-      <div class="actionRow"><button class="btn small" id="btnVbPlay" title="hear it">🔊</button><button class="btn small" id="btnVbSlow" title="hear it slowly">🐢</button><button class="btn primary" id="btnVbNext">Next ▸</button></div>
+      <div class="actionRow"><button class="btn small" id="btnVbPlay" title="hear it">🔊</button><button class="btn small" id="btnVbSlow" title="hear it slowly">🐢</button><button class="btn primary" id="btnVbNext">Next</button></div>
       <table class="vbTable" id="vbTable" aria-label="the て-form rules and how you're doing on each"></table>
     </section>
 
@@ -1351,7 +1424,7 @@
       <div class="gkHead"><h2><span lang="ja">単語</span> Lesson vocab</h2><span class="note">in Practice's quiz: multiple choice, dictation and listen &amp; reveal</span></div>
       <div class="gkCjOpts">
         <div><label for="gkVocabSel">Pool</label><select id="gkVocabSel"></select></div>
-        <button class="btn primary" id="btnGkVocab">Start quiz ▸</button>
+        <button class="btn primary" id="btnGkVocab">Start quiz</button>
       </div>
       <p class="note" id="gkVocabNote"></p>
     </section>
@@ -1382,10 +1455,10 @@
   <!-- ============ REVIEWS VIEW ============ -->
   <main id="viewReviews" class="hidden">
     <section id="rvStartCard" class="card">
-      <h2>Reviews</h2>
+      <h2><span lang="ja">復習</span> Reviews</h2>
       <p id="rvAvail">Checking WaniKani…</p>
       <div class="row" style="margin-top:12px;">
-        <button class="btn primary" id="btnRvStart" disabled>Start reviews ▸</button>
+        <button class="btn primary" id="btnRvStart" disabled>Start reviews</button>
         <button class="btn small" id="btnRvCheck">↻</button>
       </div>
       <label style="margin-top:14px; display:flex; align-items:center; gap:8px; cursor:pointer;">
@@ -1423,11 +1496,11 @@
     </section>
 
     <section id="nbCard" class="card">
-      <div class="nbHead"><h2>Mistake notebook</h2><span class="grow"></span>
+      <div class="nbHead"><h2><span lang="ja">ノート</span> Mistake notebook</h2><span class="grow"></span>
         <div class="seg" id="nbFilter"><button data-v="all" class="on">All</button><button data-v="review">Reviews</button><button data-v="talk" title="Talk corrections and workbook fixes">Fixes</button></div></div>
       <p id="nbSummary" class="note" style="margin-top:0;"></p>
       <div id="nbList"></div>
-      <div class="row" style="margin-top:12px;"><button class="btn primary" id="btnNbDrill" disabled>Drill ▸</button></div>
+      <div class="row" style="margin-top:12px;"><button class="btn primary" id="btnNbDrill" disabled>Drill</button></div>
       <div id="nbDrill" class="hidden">
         <div class="nbProg" id="nbProg"></div>
         <div id="nbFront"></div>
@@ -1562,7 +1635,7 @@
     <div class="modeBar seg" role="tablist" aria-label="Speak"><button data-mode="talk" role="tab" class="on" aria-selected="true"><span lang="ja">会話</span> Conversation</button><button data-mode="pron" role="tab" aria-selected="false"><span lang="ja">発音</span> Pronunciation</button><button data-mode="recall" role="tab" aria-selected="false"><span lang="ja">単語</span> Recall</button></div>
     <section class="card" id="talkCard">
       <div class="talkHead">
-        <h2>Talk</h2>
+        <h2><span lang="ja">会話</span> Talk</h2>
         <label><input type="checkbox" id="chkTalkSpeak"> read aloud</label>
         <button class="btn small" id="btnTalkNew">New chat</button>
       </div>
@@ -1594,7 +1667,7 @@
   <!-- ============ STATS VIEW ============ -->
   <main id="viewStats" class="hidden">
     <section class="card" id="timeCard">
-      <div class="tmHead"><h2>Practice time</h2></div>
+      <div class="tmHead"><h2><span lang="ja">統計</span> Practice time</h2></div>
       <div class="tmOut">
         <div class="tmHero">
           <div><div class="tmKick"><i class="dot c-out"></i>Output today</div>
@@ -1705,7 +1778,7 @@
       <div class="tmHead"><h2>語彙チェック Words from input</h2><button class="btn small" id="btnLvVcClose" aria-label="close the check">✕</button></div>
       <div id="lvVcIntro">
         <p class="note" id="lvVcAbout"></p>
-        <div class="row" style="margin-top:10px;"><button class="btn primary" id="btnLvVcGo">Start ▸</button></div>
+        <div class="row" style="margin-top:10px;"><button class="btn primary" id="btnLvVcGo">Start</button></div>
       </div>
       <div id="lvVcRun" class="hidden">
         <div class="lvVcProg"><span id="lvVcN"></span><div class="lvBar"><span id="lvVcFill"></span></div></div>
@@ -1770,6 +1843,10 @@
 
   <!-- ============ SETTINGS VIEW ============ -->
   <main id="viewSettings" class="hidden">
+    <section class="card">
+      <h2>Appearance</h2>
+      <div class="seg" id="segTheme"><button data-v="auto">Match this device</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div>
+    </section>
     <section class="card">
       <h2>Audio</h2>
       <label>Audio engine</label>
@@ -3230,7 +3307,7 @@ let S=Object.assign({voiceName:null,rate:1,slowRate:0.6,srs:"started",len:10,wea
   engine:"webspeech",vvUrl:"",vvSpeaker:null,vvRandom:false,
   llmUrl:"",llmModel:"qwen3.6:35b-a3b",talkEngine:"claude",claudeModel:"claude-sonnet-5-5",talkSpeak:true,talkNewPct:15,talkGrammar:"",talkGrammarList:"",talkAutoSend:false,sttLang:"ja",
   rvHands:true,rvSay:true,rvSayWrong:true,rvSend:true,rvConfirm:true,
-  pcSave:true,pcCount:10,micClean:true,micAGC:true,rvSave:true,micPause:2500,outputGoal:45,storyNew:5,storyLen:"short",storyStyle:"polite"},load("wkl_settings",{}));
+  pcSave:true,pcCount:10,micClean:true,micAGC:true,rvSave:true,micPause:2500,outputGoal:45,storyNew:5,storyLen:"short",storyStyle:"polite",theme:"auto"},load("wkl_settings",{}));
 // old builds saved the desktop default; hosted, the engine is proxied at /vv
 if(location.protocol!=="file:"&&/^https?:\/\/(localhost|127\.0\.0\.1):50021\/?$/.test(S.vvUrl||"")) S.vvUrl="";
 let STATS=load("wkl_stats",{answered:0,correct:0,sessions:0,items:{}});
@@ -3955,7 +4032,7 @@ function lvRadar(v){
   LV_SKILLS.forEach((sk,i)=>{
     const [x,y]=pt(i,R),[lx,ly]=pt(i,R+16);
     h+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="var(--line)"/>`;
-    h+=`<text class="ax" x="${lx}" y="${ly+4}" text-anchor="middle" style="fill:var(--lv-${sk.k})">${sk.ja}</text>`;
+    h+=`<text class="ax" x="${lx}" y="${ly+4}" text-anchor="middle">${sk.ja}</text>`;
   });
   const poly=LV_SKILLS.map((sk,i)=>pt(i,R*Math.min(top,v[sk.k])/top).join(",")).join(" ");
   h+=`<polygon points="${poly}" fill="var(--accent)" fill-opacity=".22" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>`;
@@ -4312,7 +4389,7 @@ function finishAnswer(q,ok){
   fb.className=ok?"good":"bad";
   $("answerDetail").innerHTML=detailHTML(q);
   const row=$("actionRow");
-  row.innerHTML=`<button class="btn primary" id="btnNext">${SESSION.i+1<SESSION.queue.length?"Next ▸":"Finish ▸"}</button>`;
+  row.innerHTML=`<button class="btn primary" id="btnNext">${SESSION.i+1<SESSION.queue.length?"Next":"Finish"}</button>`;
   $("btnNext").onclick=nextQuestion;
 }
 
@@ -5696,7 +5773,7 @@ function rvWrong(heard,gaveUp,spoken){
   if($("btnRvSay")) $("btnRvSay").onclick=rvPronounce;
   if($("btnRvClip")) $("btnRvClip").onclick=rvPlayClip;
   $("rvActions").innerHTML=(gaveUp?"":`<button class="btn" id="btnRvRetry">Misheard, again (⌫)</button>`)+
-    `<button class="btn primary" id="btnRvNext">Next ▸ (enter)</button>`;
+    `<button class="btn primary" id="btnRvNext">Next (enter)</button>`;
   $("btnRvNext").onclick=rvCommitWrong;
   if(!gaveUp) $("btnRvRetry").onclick=rvRetry;
   if(S.rvSayWrong&&rvSayText(s)) rvPronounce();
@@ -6350,7 +6427,7 @@ function lsRender(){
   $("lsBody").querySelectorAll("[data-say]").forEach(b=>{ b.onclick=()=>b.dataset.wk?lsPlay(b.dataset.say):lsSay(b.dataset.say); });
   const last=LS.i===LS.batch.length-1&&LS.page===it.pages.length-1;
   $("btnLsPrev").disabled=LS.i===0&&LS.page===0;
-  $("btnLsNext").textContent=last?"Start quiz ▸":"Next ▸";
+  $("btnLsNext").textContent=last?"Start quiz":"Next";
 }
 function lsPageHTML(it,k){
   const s=it.sub,d=it.d,m=it.sm;
@@ -7237,7 +7314,7 @@ async function nbRender(){
     `<span class="n">${e.n>1?`×${e.n}`:""}</span><button class="x" data-x="${esc(e.id)}" title="remove" aria-label="remove">×</button></div>`).join("")+
     (shown.length>30?`<p class="note">and ${shown.length-30} more</p>`:"");
   $("btnNbDrill").disabled=!shown.length;
-  $("btnNbDrill").textContent=shown.length?`Drill ${Math.min(shown.length,20)} ▸`:"Drill ▸";
+  $("btnNbDrill").textContent=shown.length?`Drill ${Math.min(shown.length,20)}`:"Drill";
 }
 function nbDone(id){
   NB.done[id]=Date.now();
@@ -7276,7 +7353,7 @@ function nbCard(){
   // a fix (Talk, course, workbook): say the corrected sentence and have it checked, Recall's way
   const say=e.k==="talk"&&canRecord;
   $("nbActions").innerHTML=`<button class="btn" id="btnNbStop">Stop</button>`+
-    (say?`<button class="btn" id="btnNbShow">Show (s)</button><button class="btn primary" id="btnNbMic">🎤 Say it (space)</button>`:`<button class="btn primary" id="btnNbShow">Show ▸</button>`);
+    (say?`<button class="btn" id="btnNbShow">Show (s)</button><button class="btn primary" id="btnNbMic">🎤 Say it (space)</button>`:`<button class="btn primary" id="btnNbShow">Show</button>`);
   $("btnNbStop").onclick=nbDrillEnd;
   $("btnNbShow").onclick=nbShow;
   if(say) $("btnNbMic").onclick=nbListen;
@@ -7354,8 +7431,14 @@ async function tdSummary(){
   return TD_SUM;
 }
 const tdWhen=t=>new Date(t).toLocaleString([],{weekday:"short",hour:"numeric",minute:"2-digit"});
+// 十二月三十日 水曜日, as it's written on a classroom board
+function tdKanjiDate(d){
+  const D="〇一二三四五六七八九",n=x=>(x>=20?D[Math.floor(x/10)]:"")+(x>=10?"十":"")+(x%10?D[x%10]:"");
+  return `${n(d.getMonth()+1)}月${n(d.getDate())}日　${"日月火水木金土"[d.getDay()]}曜日`;
+}
 async function renderToday(){
   const my=++tdSeq;
+  $("tdDateJa").textContent=tdKanjiDate(new Date());
   $("tdDate").textContent=new Date().toLocaleDateString([],{weekday:"long",month:"long",day:"numeric"});
   const goal=+S.dailyGoal||30;
   $("tdGoalSel").value=String(goal);
@@ -7364,14 +7447,14 @@ async function renderToday(){
   const today=tm?Math.round(sumDay(tm.days[dayKey()])/60):0,streak=tm?timeStreak(tm.days):0;
   $("tdStreak").textContent=streak?`${streak}-day streak`:"";
   $("tdBarFill").style.width=Math.min(100,100*today/goal)+"%";
-  $("tdBar").classList.toggle("met",today>=goal);
+  $("tdBar").classList.toggle("met",today>=goal); $("tdBar").style.setProperty("--n",goal/5);
   $("tdBar").setAttribute("aria-valuemax",String(goal)); $("tdBar").setAttribute("aria-valuenow",String(today));
-  $("tdGoalTxt").innerHTML=today>=goal?`<b>${today} min</b> today. Goal met ✓`:`<b>${today}</b> of ${goal} min today`;
+  $("tdGoalTxt").innerHTML=today>=goal?`<b>${today} min</b>, goal met ✓`:`<b>${today}</b> of ${goal} min`;
   const oGoal=+S.outputGoal||45,oToday=tm?Math.round(groupSec(tm.days[dayKey()],"output")/60):0;
   $("tdOutFill").style.width=Math.min(100,100*oToday/oGoal)+"%";
-  $("tdOutBar").classList.toggle("met",oToday>=oGoal);
+  $("tdOutBar").classList.toggle("met",oToday>=oGoal); $("tdOutBar").style.setProperty("--n",oGoal/5);
   $("tdOutBar").setAttribute("aria-valuemax",String(oGoal)); $("tdOutBar").setAttribute("aria-valuenow",String(oToday));
-  $("tdOutTxt").innerHTML=oToday>=oGoal?`Output: <b>${oToday} min</b>, target met ✓`:`Output: <b>${oToday}</b> of ${oGoal} min (speaking, Talk, course)`;
+  $("tdOutTxt").innerHTML=oToday>=oGoal?`Output: <b>${oToday} min</b>, target met ✓`:`<b>${oToday}</b> of ${oGoal} min speaking and writing`;
   const rv=sum?((sum.reviews[0]||{}).subject_ids||[]).length:0,ls=sum?((sum.lessons[0]||{}).subject_ids||[]).length:0;
   const nbn=nb?nbOpen(nb).length:0,sc=sceneOfDay();
   const rows=[];
@@ -7419,13 +7502,14 @@ async function renderToday(){
   // the next thing to do
   const nx=$("btnTdNext");
   // the course right after reviews until it's had 5 minutes today, after lessons and the notebook once it has
-  const course=cs?["course:"+cs,`${CR_STEP[cs]}: ${cu.ja} ▸`]:null,courseFirst=!gch&&course&&(tm?(tm.days[dayKey()]||{}).course||0:0)<300;
+  const course=cs?["course:"+cs,`${CR_STEP[cs]}: ${cu.ja}`,"Start this step"]:null,courseFirst=!gch&&course&&(tm?(tm.days[dayKey()]||{}).course||0:0)<300;
   const st=tdSpeakSteps(),spNext=gch&&!spkDone?(TD_SPEAK.find(([k])=>!st[k])||TD_SPEAK[TD_SPEAK.length-1]):null;
-  const [go,label]=nextHw?["hw:"+nextHw.i,`Homework: ${nextHw.h.text||"next item"} ▸`]
-    :spNext?["spk:"+spNext[0],`Speak L${gch.lesson}: ${TD_SPEAK_WHAT[spNext[0]]} ▸`]
-    :!TOKEN?["setup","Connect WaniKani ▸"]:rv?["reviews",`Start ${plural(rv,"review")} ▸`]:courseFirst?course
-    :ls?["lessons",`Learn ${plural(ls,"new item")} ▸`]:nbn?["drill",`Drill ${plural(nbn,"mistake")} ▸`]:course||["scene",`Play today's scene: ${sc.ja} ▸`];
-  nx.dataset.go=go; nx.textContent=label; nx.disabled=false;
+  const [go,label,verb]=nextHw?["hw:"+nextHw.i,`Homework: ${nextHw.h.text||"next item"}`,"Open homework"]
+    :spNext?["spk:"+spNext[0],`Speak L${gch.lesson}: ${TD_SPEAK_WHAT[spNext[0]]}`,"Start speaking"]
+    :!TOKEN?["setup","Connect WaniKani to see your reviews","Connect WaniKani"]:rv?["reviews",`${plural(rv,"review")} waiting`,"Start reviews"]:courseFirst?course
+    :ls?["lessons",`${plural(ls,"new item")} to learn`,"Start lessons"]:nbn?["drill",`${plural(nbn,"mistake")} to go over`,"Start drill"]:course||["scene",`Today's scene: ${sc.ja}`,"Play scene"];
+  nx.dataset.go=go; nx.textContent=verb; nx.disabled=false;
+  $("tdNextTxt").textContent=label;
 }
 // press a button once it's ready (the tab loads its own data first)
 function tdPressWhenReady(id,ms=8000){
@@ -7605,12 +7689,12 @@ function crRender(){
   const quiet=!!(GK&&GENKI&&GENKI.some(c=>+c.lesson===GK.cur))&&!S.crOpen;
   card.classList.toggle("quiet",quiet);
   $("btnCrQuiet").classList.toggle("hidden",!(GK&&GENKI&&GENKI.some(c=>+c.lesson===GK.cur)));
-  $("btnCrQuiet").textContent=quiet?"Show course unit ▸":"Fold the course ▴";
+  $("btnCrQuiet").textContent=quiet?"Show course unit":"Fold the course ▴";
   $("btnCrQuiet").setAttribute("aria-expanded",String(!quiet));
   const a=crAll(),units=crUnits(),N=units.length,doneN=units.filter(x=>crDone(a,x)).length;
   const u=crCurrent(a)||units[N-1],n=crNum(u),p=a.units[u.id]||{},nx=crNext(a,u);
   $("crSel").innerHTML=units.map((x,i)=>`<option value="${x.id}"${x===u?" selected":""}>${crDone(a,x)?"✓ ":""}${i+1}. ${esc(x.ja)}  ${esc(x.en)}</option>`).join("");
-  $("crHeadTxt").textContent=`講座 Course · unit ${n} of ${N}`;
+  $("crHeadTxt").innerHTML=`<span lang="ja">講座</span> Course, unit ${n} of ${N}`;
   $("crJa").textContent=u.ja; $("crEn").textContent=u.en;
   $("crPace").textContent=!a.start?`About a unit a week gets through all ${N} by the trip, but that's only a guide: go as fast as your studies allow.`
     :doneN>=N?`All ${N} units done. Replay any unit, or keep chatting in Talk.`
@@ -7811,7 +7895,7 @@ function crPhCard(){
       {t:"🔊",f:()=>crHearIt(p),k:"p"},
       {t:"🐢",f:()=>speakText(p.ja,true)},
       canRecord&&{t:"🎤",id:"crMic",f:()=>crPhSay(p),k:"space"},
-      {t:"Next ▸",f:()=>{ s.i++; crPhCard(); },k:"enter",primary:true}]);
+      {t:"Next",f:()=>{ s.i++; crPhCard(); },k:"enter",primary:true}]);
     crHearIt(p);
     return;
   }
@@ -7823,7 +7907,7 @@ function crPhCard(){
     `<div class="back hidden" id="crBack"><div class="ja" lang="ja">${esc(p.ja)}</div>${kana}${p.hear?`<div class="en">${esc(p.en)}</div>`:""}</div></div>`;
   crActions([
     p.hear?{t:"🔊",f:()=>crHearIt(p),k:"p"}:canRecord&&{t:"🎤",id:"crMic",f:()=>crPhSay(p),k:"space"},
-    {t:"Show ▸",f:crPhShow,k:"enter",primary:true}]);
+    {t:"Show",f:crPhShow,k:"enter",primary:true}]);
   if(p.hear) crHearIt(p);
 }
 async function crPhSay(p){
@@ -7867,7 +7951,7 @@ function crPhEnd(){
   crProg(`${s.u.ja} · phrases done`);
   $("crBody").innerHTML=`<div class="crSum"><div class="big">✓ Phrases done</div>`+
     `<p>${plural(s.list.length,"phrase")} recalled${s.again?`, ${plural(s.again,"repeat")} on the way`:" first time"}. Next: the drill, where people say things and you answer.</p></div>`;
-  crActions([{t:"Back",f:crClose},{t:"Drill ▸",f:()=>{ const u=s.u; crClose(); crDrStart(u); },k:"enter",primary:true}]);
+  crActions([{t:"Back",f:crClose},{t:"Drill",f:()=>{ const u=s.u; crClose(); crDrStart(u); },k:"enter",primary:true}]);
 }
 
 /* Drill: someone in the unit's situation says a line, an English cue says
@@ -7977,7 +8061,7 @@ function crDrButtons(){
     it.partner&&{t:"🔊",f:()=>speakText(it.partner,false),k:"p",kt:"hear them",keyOnly:true},
     !done&&it.hint<3&&{t:"💡 Hint",f:crDrHint,k:"h"},
     canRecord&&{t:"🎤",f:crDrVoice,k:"space",kt:done?"say it again":"say it",keyOnly:true},
-    {t:done?"Next ▸":"Skip ▸",f:crDrNextItem,k:done?"enter":null,primary:done}]);
+    {t:done?"Next":"Skip",f:crDrNextItem,k:done?"enter":null,primary:done}]);
 }
 function crDrHint(){
   const s=CRS,it=s&&s.items&&s.items[s.i];
@@ -8059,7 +8143,7 @@ function crDrEnd(){
     `<p>${pts} of ${items.length} points. ${pass?"Next: the role-play test in Talk.":`The pass mark is ${Math.round(CR_PASS*100)}%. Each drill is new, so go again when you're ready.`}</p>`+
     `<ul>${items.map(it=>`<li>${mark[it.verdict]||"–"} ${esc(it.cue)}<br><b lang="ja">${esc(it.verdict==="good"?it.said:it.fix||it.answer)}</b></li>`).join("")}</ul></div>`;
   crActions([{t:"Back",f:crClose},{t:"New drill",f:()=>{ const u=s.u; crClose(); crDrStart(u); },k:pass?null:"enter",primary:!pass},
-    pass&&{t:"Role-play ▸",f:()=>{ const u=s.u; crClose(); crPlay(u); },k:"enter",primary:true}]);
+    pass&&{t:"Role-play",f:()=>{ const u=s.u; crClose(); crPlay(u); },k:"enter",primary:true}]);
 }
 function crKey(e){
   if(!CRS||!CRS.keys||$("viewToday").classList.contains("hidden")) return;
@@ -8243,7 +8327,7 @@ async function stWrite(){
     $("stErr").textContent="⚠ Couldn't write the story: "+(e.message||e)+". Check Settings → Conversation partner and try again.";
     $("stErr").classList.remove("hidden");
   }
-  btn.disabled=false; btn.textContent="Write a story ▸";
+  btn.disabled=false; btn.textContent="Write a story";
 }
 function stShow(st){
   STORY=st;
@@ -8727,7 +8811,7 @@ async function wrStart(){
     $("wrErr").textContent="⚠ Couldn't write questions: "+(e.message||e)+". Check Settings → Conversation partner.";
     $("wrErr").classList.remove("hidden");
   }
-  btn.disabled=false; btn.textContent="New questions ▸";
+  btn.disabled=false; btn.textContent="New questions";
 }
 function wrShow(){
   const w=WR;
@@ -8745,7 +8829,7 @@ function wrShow(){
   $("wrInput").value=it.said||""; $("wrInput").rows=w.src==="diary"?7:3;
   $("wrHint").innerHTML=""; $("wrRes").innerHTML=""; wrMicStop(); wrMicMsg("");
   $("btnWrMic").classList.toggle("hidden",!canRecord);
-  $("btnWrCheck").disabled=false; $("btnWrNext").textContent=w.i+1<w.items.length?"Next ▸":"Finish ▸";
+  $("btnWrCheck").disabled=false; $("btnWrNext").textContent=w.i+1<w.items.length?"Next":"Finish";
   if(!tr) glossLater($("wrQ"),it.q);
   $("wrInput").focus();
 }
@@ -8826,7 +8910,7 @@ function wrEnd(){
   $("wrQ").textContent=done.length?`${good} of ${done.length} answers good first time.`:"Nothing checked.";
   $("wrQ").lang="en"; $("wrQen").textContent=""; $("wrTask").textContent="Fixes went into your mistake notebook. New questions whenever you're ready.";
   $("wrPoint").innerHTML=""; $("wrHint").innerHTML=""; $("wrRes").innerHTML="";
-  $("wrInput").value=""; $("btnWrCheck").disabled=true; $("btnWrNext").textContent="Next ▸";
+  $("wrInput").value=""; $("btnWrCheck").disabled=true; $("btnWrNext").textContent="Next";
   wrMicStop(); wrMicMsg("");
   WR=null;
 }
@@ -8942,7 +9026,7 @@ function rcActs(){
     b.push({t:"Show",f:rcShow,k:"s",l:"show"});
   }else{
     b.push({t:"🔊",f:rcPlay,k:"p",l:"hear it"});
-    b.push({t:s.i+1<s.q.length?"Next ▸":"Finish ▸",f:rcNext,k:"enter",l:"next",p:true});
+    b.push({t:s.i+1<s.q.length?"Next":"Finish",f:rcNext,k:"enter",l:"next",p:true});
   }
   b.push({t:"End",f:rcEnd,k:"esc",l:"end"});
   const box=$("rcActs");
@@ -10126,7 +10210,7 @@ function gkCjCheck(gaveUp,spoken){
     `<div class="note">${esc(gkCjGroupNote(GKC.w))}${!ok&&v.trim()?` · you ${spoken||!$("gkCjInput").value?"said":"wrote"} ${esc(v.trim())}`:""}${ok&&GKC.tries?" · right after a retry":""}</div>`+
     (!ok&&GKC.w.pos==="verb"&&GKC.f==="te"?(y=>`<div class="note" lang="ja">${esc(y.rule)}${y.check?`<br>${esc(y.check)}`:""}</div>`)(verbWhy(GKC.w)):"");
   $("gkCjInput").disabled=true;
-  $("btnGkCjGo").textContent="Next ▸";
+  $("btnGkCjGo").textContent="Next";
   gkCjScore();
   speak(c.kana);
 }
@@ -10289,6 +10373,15 @@ bindSeg("segEngine","engine",()=>{
   syncEngineUI(); refreshVoices();
   if(S.engine==="voicevox"&&!vvConnected) vvConnect();
 });
+// light, dark or the device's own; the phone's status bar follows
+function themeSync(){
+  const t=S.theme==="light"||S.theme==="dark"?S.theme:"";
+  if(t) document.documentElement.dataset.theme=t; else delete document.documentElement.dataset.theme;
+  document.querySelector('meta[name="theme-color"]').content=getComputedStyle(document.body).backgroundColor;
+}
+bindSeg("segTheme","theme",themeSync);
+matchMedia("(prefers-color-scheme:dark)").addEventListener("change",themeSync);
+themeSync();
 $("chkWeak").checked=S.weak;
 $("chkWeak").onchange=e=>{S.weak=e.target.checked; saveS();};
 

@@ -64,8 +64,24 @@ recordings (`rec`), and tutor lessons logged in the app (`genki/log`), and the i
 
 ## Notes
 
+- **Look (教室, the classroom):** Today opens on a blackboard with the next
+  thing to do and the date down its right edge; every other screen is ruled
+  paper without boxes. The board follows how teachers use chalk: white for
+  writing, yellow for the one thing that matters (the button, a goal met),
+  blue and red for lines, never for text. A goal is a strip of squares, five
+  minutes each.
+  - **Type:** Japanese to study is in Klee One, a textbook face (教科書体)
+    whose shapes are the handwritten ones; the interface is BIZ UDPGothic.
+    Noto Emoji, cut down to the icons in use, draws them in the text colour:
+    add a new icon to that font link's `text=` in `index.html`.
+  - **Colour:** every colour is a `light-dark()` token in `:root`. The page
+    follows the device, or Settings → Appearance. The seven skill colours on
+    Levels were checked for colour blindness in the order they're listed;
+    check again before changing one.
+  - **Navigation:** a side rail from 960px, a top bar below that, and the
+    bottom bar on phones.
 - **Installable app (PWA):** `site/manifest.webmanifest` (standalone, the
-  indigo theme, 192/512 icons and a maskable 512 rendered from
+  board-green theme, 192/512 icons and a maskable 512 rendered from
   `favicon.svg`) and `site/sw.js`. The service worker serves the app's own
   files network-first, so a deploy shows up on the next load, with the last
   copy as the fallback offline; the Google Fonts are cached once fetched.
