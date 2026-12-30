@@ -492,9 +492,20 @@ recordings (`rec`), and tutor lessons logged in the app (`genki/log`). The Anthr
       question. It uses Talk's model, and chats stay in this browser
       (`wkl_ask`, the newest 60).
     - **Saved** to `genki/hw/<lesson date>-wb-NNN.json` (`{v, date, page,
-      lesson, worksheet, answers, grading, graded_at, model}`), so opening
+      lesson, worksheet, answers, grading, graded_at, model, done_at,
+      done_by, revs}`), so opening
       the sheet on another device brings back the answers and marks. Local
       edits newer than the saved sheet win until the next grade.
+    - **Start over** empties the page to answer it again; the answers and
+      marks so far go under **Earlier attempts**, each with its date and
+      score. Re-grading changed answers keeps the ones graded before too.
+      **Bring back these answers** swaps an attempt with what's on the sheet.
+      Attempts are the sheet's `revs` (newest first, `{at, answers, grading,
+      graded_at, model, redo}`), so they're on every device and in the
+      backup. A new attempt reaches the server when it's graded; until then
+      the saved sheet is the last graded one. A save reads the server's copy
+      first and keeps any attempt it has that this browser doesn't. A done
+      page stays done when it's started over.
     - After grading, the sheet offers **Mark page done** (or undo) and **Add ✏️ to
       notebook**: each fix goes into the mistake notebook as a correction
       tagged Workbook (drilled like Talk's; the notebook's Talk filter is
