@@ -29,6 +29,8 @@ services:
       - /opt/wkjp/notebook:/srv/notebook
       # Course progress and About-me, one file per browser (nginx /course/).
       - /opt/wkjp/course:/srv/course
+      # Immersion check: word counts per episode (nginx /immersion/).
+      - /opt/wkjp/immersion:/srv/immersion
       # The Anthropic API key for Talk (nginx /claude/), placed by hand on the
       # VM and never in git; see the README.
       - /opt/wkjp/secrets:/etc/nginx/secrets:ro

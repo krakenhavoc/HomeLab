@@ -429,6 +429,19 @@
   .tdRow .t b{color:var(--text); font-weight:700;}
   .tdRow .acts{display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;}
   /* Graded stories */
+  #imList{margin:10px 0;}
+  .imKata{display:flex; align-items:center; gap:8px; cursor:pointer;}
+  .imEp{border-top:1px solid var(--line); padding:8px 0;}
+  .imEp summary{display:flex; align-items:center; gap:10px; cursor:pointer; list-style:none;}
+  .imEp .rk{color:var(--muted); min-width:1.6em; text-align:right;}
+  .imEp .nm{flex:1; min-width:0; overflow-wrap:anywhere;}
+  .imEp .pc{font-weight:700;}
+  .imEp .vd{font-size:.78rem; border:1px solid currentColor; border-radius:10px; padding:1px 8px; white-space:nowrap;}
+  .imEp .vd.easy,.imEp .vd.good{color:var(--green);} .imEp .vd.hard{color:var(--amber);} .imEp .vd.no{color:var(--red);}
+  .imWords{list-style:none; margin:8px 0; padding:0;}
+  .imWords li{padding:4px 0; border-top:1px solid var(--line);}
+  .imWords .r,.imWords .m{color:var(--muted); font-size:.9rem;}
+  .imWords a{color:var(--accent);} .imWords .note{margin:0;} .imWords .btn{padding:2px 9px; font-size:.78rem;}
   .stHead{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;}
   .stHead h2{margin:0;}
   .stHead .note{margin:0;}
@@ -1047,6 +1060,35 @@
         <details><summary>New words (<span id="stWordsN">0</span>)</summary><ul id="stWords"></ul></details>
         <details><summary>Questions</summary><ol id="stQs"></ol></details>
         <p class="note" id="stMeta"></p>
+      </div>
+    </section>
+
+    <section id="imCard" class="card">
+      <div class="stHead"><h2><span lang="ja">視聴</span> Immersion check</h2><span class="note">which episodes fit what you've studied</span></div>
+      <details id="imAddBox">
+        <summary>Add a transcript</summary>
+        <label for="imShow">Show or video</label>
+        <input type="text" id="imShow" list="imShows" autocomplete="off" placeholder="taken from the file name if empty"><datalist id="imShows"></datalist>
+        <label for="imFiles">Japanese subtitle files (.srt, .ass, .vtt, .txt), a whole season at once if you like</label>
+        <input type="file" id="imFiles" multiple accept=".srt,.ass,.ssa,.vtt,.txt">
+        <details><summary>Or paste one</summary>
+          <div class="stOpts"><div><label for="imEp">Episode</label><input type="number" id="imEp" min="0" inputmode="numeric"></div><div><label for="imTitle">Title</label><input type="text" id="imTitle" autocomplete="off"></div></div>
+          <label for="imText">Transcript</label><textarea id="imText" rows="6" lang="ja"></textarea>
+        </details>
+        <div class="stGo"><button class="btn primary" id="btnImAdd">Check it ▸</button></div>
+        <p class="note">Only word counts are saved, not the transcript.</p>
+      </details>
+      <p class="note" id="imStatus" role="status"></p>
+      <div class="err hidden" id="imErr"></div>
+      <div id="imOut" class="hidden">
+        <div class="stOpts">
+          <div><label for="imPick">Show</label><select id="imPick"></select></div>
+          <div><label for="imSort">Order</label><select id="imSort"><option value="rank">Best fit first</option><option value="ep">Episode order</option></select></div>
+        </div>
+        <label class="imKata"><input type="checkbox" id="imKata"> count katakana words (コーヒー) as known</label>
+        <div id="imList"></div>
+        <details id="imTopBox"><summary id="imTopSum"></summary><p class="note" id="imTopNote"></p><ul class="imWords" id="imTop"></ul></details>
+        <p class="note" id="imAbout"></p>
       </div>
     </section>
 
@@ -2934,6 +2976,214 @@ function wkPace(docs,kind,key,min){
     if(k>0&&s>0){ n+=k; sec+=s; }
   }
   return n>=min?sec/n:0;
+}
+/* ================= IMMERSION CHECK (Practice tab) ================= */
+// How much of a transcript the learner's own words and grammar cover. The text
+// is split by kuromoji (site/vendor), and only counts are kept, never the text.
+// a subtitle file or pasted text → [{t, d, s}]: start and length in ms (0 when untimed), text
+function imParse(raw){
+  const src=String(raw||"").replace(/^﻿/,"").replace(/\r\n?/g,"\n"),out=[];
+  const ms=x=>{ const m=x.trim().match(/^(?:(\d+):)?(\d+):(\d+)[.,](\d{1,3})/); return m?((+m[1]||0)*3600+(+m[2])*60+(+m[3]))*1000+Math.round(+("0."+m[4])*1000):0; };
+  const add=(t,d,text)=>{
+    let ls=text.split(/\\N|\\n|\n/).map(imClean).filter(Boolean);
+    // two languages in one cue: keep the line with kana
+    if(ls.some(l=>/[ぁ-ゖァ-ヺ]/.test(l))) ls=ls.filter(l=>/[ぁ-ゖァ-ヺ]/.test(l)||/^[一-鿿々〆ヵヶー。、！？!?…]{1,6}$/.test(l));
+    const s=ls.join(" "),p=out[out.length-1];
+    // layered or rolling captions repeat the line before
+    if(/[ぁ-ゖァ-ヺ一-鿿]/.test(s)&&!(p&&p.s===s&&(t||p.t)&&t-p.t<=p.d+500)) out.push({t,d,s});
+  };
+  if(/^\s*\[Events\]/im.test(src)||/^Dialogue:/m.test(src)){
+    let f=["layer","start","end","style","name","marginl","marginr","marginv","effect","text"],ev=!/^\s*\[Events\]/im.test(src);
+    for(const l of src.split("\n")){
+      if(/^\s*\[/.test(l)){ ev=/^\s*\[Events\]/i.test(l); continue; }
+      if(!ev) continue;
+      if(/^Format:/i.test(l)) f=l.slice(7).split(",").map(x=>x.trim().toLowerCase());
+      else if(/^Dialogue:/.test(l)){
+        const p=l.slice(9).split(","),o={};
+        f.forEach((k,i)=>{ o[k]=i===f.length-1?p.slice(i).join(","):p[i]||""; });
+        // opening and ending songs, signs and drawings aren't dialogue
+        if(/(^|[^a-z])(op|ed|opening|ending|song|lyrics?|karaoke|kara|signs?|staff|title)([^a-z]|$)/i.test(o.style||"")||/\\p[1-9]/.test(o.text)) continue;
+        const t=ms(o.start||""),e=ms(o.end||""); add(t,Math.max(0,e-t),o.text||"");
+      }
+    }
+    out.sort((a,b)=>a.t-b.t);
+  }else if(/-->/.test(src)){
+    for(const b of src.split(/\n\s*\n/)){
+      const ls=b.split("\n"),i=ls.findIndex(l=>l.includes("-->"));
+      if(i<0) continue;
+      const [a,z]=ls[i].split("-->"),t=ms(a),e=ms(z);
+      add(t,Math.max(0,e-t),ls.slice(i+1).join("\n"));
+    }
+  }else for(const l of src.split("\n")){
+    // pasted text: a timestamp at the start of a line goes, and each sentence is a line
+    for(const s of l.replace(/^\s*[\[(]?(\d+:)?\d{1,2}:\d{2}([.,]\d+)?[\])]?\s*/,"").split(/(?<=[。！？!?])/)) if(s.trim()) add(0,0,s);
+  }
+  return out;
+}
+// tags, sound effects and speaker names in brackets, readings after a word, song lines
+function imClean(s){
+  const t=String(s||"").replace(/\{[^}]*\}/g,"").replace(/<[^>]*>/g,"").replace(/&nbsp;|\\h/g," ").replace(/&amp;/g,"&");
+  if(/[♪♬♫]/.test(t)) return "";
+  return t.replace(/[（(][^（）()]*[）)]/g,"").replace(/[\[［【〔][^\]］】〕]*[\]］】〕]/g,"").replace(/^\s*[-–—―・➡→]+\s*/,"").replace(/[​-‏‪-‮]/g,"").trim();
+}
+// a file name → {show, ep}
+function imName(name){
+  const n=String(name||"").replace(/\.(srt|ass|ssa|vtt|txt)$/i,"").replace(/\.(ja|jp|jpn|japanese)$/i,"").replace(/[\[(【][^\])】]*[\])】]/g," ").replace(/[._]+/g," ").replace(/\b(\d{3,4}p|x26[45]|h ?26[45]|10bit|v\d)\b/gi," ").replace(/\s+/g," ").trim();
+  const m=n.match(/\bS\d+ ?E(\d+)/i)||n.match(/第\s*(\d+)\s*[話回]/)||n.match(/(?:\bepisode|\bep|[#＃])\s*(\d+)/i)||n.match(/ - (\d+)(?!\d)/)||[...n.matchAll(/(?<!\d)(\d{1,4})(?!\d)/g)].pop();
+  if(!m) return {show:n,ep:0};
+  return {show:n.slice(0,m.index).replace(/[\s\-–:：]+$/,"").trim(),ep:+m[1]};
+}
+// one id per show and episode, so adding an episode again replaces it
+function imId(show,ep,title){
+  const s=`${String(show).normalize("NFKC").trim().toLowerCase()}|${+ep||0}|${+ep?"":String(title||"").trim()}`;
+  let a=0xdeadbeef,b=0x41c6ce57;
+  for(const c of s){ const x=c.codePointAt(0); a=Math.imul(a^x,2654435761); b=Math.imul(b^x,1597334677); }
+  a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);
+  b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);
+  return [b,a].map(x=>(x>>>0).toString(16).padStart(8,"0")).join("");
+}
+// Grammar the splitter can see, by the GENKI lesson that teaches it (3rd ed.),
+// with the Bunpro titles for the same point. A pattern reads a line as
+// ‹word|base|part|detail|form› per token.
+const IM_GR=(()=>{
+  const x=(v,any)=>v?`(?:${v})`:any,W="[^|›]*";
+  const tk=(w,b,p,d,f)=>`‹${x(w,W)}\\|${x(b,W)}\\|${x(p,W)}\\|${x(d,W)}\\|${x(f,"[^›]*")}›`;
+  const te=tk("[てで]","","助詞","接続助詞"),sub=b=>tk("",b,"動詞","非自立"),V=f=>tk("","","動詞","",f),end="(?=(‹[^|›]*\\|[^|›]*\\|(記号|助詞\\|(終助詞|副助詞))[^›]*›)*$)";
+  const nai=tk("ない|なかっ|なく|ねえ|ねー","","助動詞"),R=s=>new RegExp(s);
+  return [
+    ["て / で joining",6,["Verb + て","Verb + て+ B"],R(V()+te)],
+    ["〜てください",6,["てください"],R(te+tk("ください|下さい"))],
+    ["〜てもいい",6,["てもいい","Verb + てもいい"],R(te+tk("も")+tk("いい|よい|良い|大丈夫"))],
+    ["〜ましょう",5,["ましょう","～ましょうか"],R(tk("ましょ"))],
+    ["〜ている / 〜てる",7,["ている①","ている②"],R(te+sub("いる")+"|"+sub("てる|でる"))],
+    ["plain verbs (する, 行く)",8,["Verbs (Non-past)","る-Verb (Dictionary)"],R(V("基本形")+end)],
+    ["plain negatives (〜ない)",8,["る-Verb (Negative)","う-Verb (Negative)"],R(V("未然[^›]*")+nai)],
+    ["〜と思う",8,["とおもう"],R(tk("と|って","","助詞")+tk("","思う"))],
+    ["plain past (〜た)",9,["る-Verb (Past)","う-Verb (Past)"],R(V("連用[^›]*")+tk("[ただ]","","助動詞"))],
+    ["〜つもり",10,["つもりだ"],R(tk("つもり"))],
+    ["〜たい",11,["たい"],R(tk("","たい","助動詞"))],
+    ["〜たり",11,["たり～たりする"],R(tk("[ただ]り","","助詞"))],
+    ["〜たことがある",11,["たことがある"],R(tk("[ただ]","","助動詞")+tk("こと")+tk("が|も|は|の")+"?"+tk("","ある|ない"))],
+    ["〜んです / 〜のだ",12,["～んです・のです"],R(tk("ん|の","","名詞","非自立")+tk("","だ|です","助動詞"))],
+    ["〜すぎる",12,["すぎる"],R(tk("","すぎる|過ぎる"))],
+    ["〜ほうがいい",12,["たほうがいい","ないほうがいい"],R(tk("[ただ]|ない")+tk("ほう|方")+tk("が")+tk("","いい|よい|良い"))],
+    ["〜ので",12,["ので"],R(tk("ので"))],
+    ["〜なきゃ / 〜なければ",12,["なくちゃ・なきゃ","なければいけない","なければならない"],R(tk("なきゃ|なけりゃ|なくちゃ")+"|"+tk("なけれ")+tk("ば"))],
+    ["potential / passive (〜られる)",13,["Verb［れる・られる］","れる・られる (Potential)"],R(tk("","れる|られる","動詞","接尾"))],
+    ["〜し、〜し",13,["し～し"],R(tk("し","","助詞","接続助詞"))],
+    ["〜そう (looks like)",13,["そう"],R(tk("そう","","名詞","接尾"))],
+    ["〜てみる",13,["てみる"],R(te+sub("みる|見る"))],
+    ["〜なら",13,["なら"],R(tk("なら","","助動詞"))],
+    ["〜かもしれない",14,["かもしれない"],R(tk("かも"))],
+    ["〜てくれる / あげる / もらう",16,["てくれる","てあげる","てもらう"],R(te+sub("くれる|あげる|もらう|やる|いただく|くださる")+"(?<!‹(ください|下さい)\\|[^›]*›)")],
+    ["volitional (行こう)",15,["Verb[よう]"],R(V("未然ウ接続")+tk("う|よう"))],
+    ["〜ておく / 〜とく",15,["ておく"],R(te+sub("おく")+"|"+sub("とく|どく"))],
+    ["〜とき",16,["とき"],R(tk("とき|時","","名詞","非自立"))],
+    ["〜たら",17,["たら"],R(tk("[ただ]ら","","助動詞"))],
+    ["〜みたい",17,["みたい"],R(tk("みたい"))],
+    ["〜てしまう / 〜ちゃう",18,["てしまう・ちゃう"],R(te+sub("しまう")+"|"+sub("ちゃう|じゃう"))],
+    ["〜ながら",18,["ながら"],R(tk("ながら","","助詞"))],
+    ["〜ば",22,["ば"],R(tk("","","","","仮定形")+tk("ば"))],
+    ["causative (〜させる)",22,["Verb［せる・させる］"],R(tk("","せる|させる","動詞","接尾"))],
+    ["〜なさい",22,["なさい"],R(tk("なさい"))],
+    ["〜のに",22,["のに"],R(tk("のに","","助詞"))],
+    ["〜ても",23,["ても"],R(te+tk("も")+"(?!"+tk("いい|よい|良い|大丈夫")+")")]
+  ].map(([k,l,bp,re])=>({k,l,bp,re}));
+})();
+const imTok=ts=>ts.map(x=>`‹${x.surface_form}|${x.basic_form==="*"?x.surface_form:x.basic_form}|${x.pos}|${x.pos_detail_1}|${x.conjugated_form}›`).join("");
+const imGrammar=ts=>{ const s=imTok(ts); return IM_GR.filter(g=>g.re.test(s)).map(g=>g.k); };
+// a token's part in the count: "skip" punctuation and names, "fn" particles, endings,
+// counters and interjections, "w" a word
+function imKind(x){
+  const p=x.pos,d=x.pos_detail_1;
+  if(p==="記号"||!/[ぁ-ゖァ-ヺ一-鿿々]/.test(x.surface_form)) return "skip";
+  if(p==="名詞"&&d==="固有名詞"&&!(x.word_type==="UNKNOWN"&&/^[ァ-ヺー]+$/.test(x.surface_form))) return "skip";
+  if(/^(助詞|助動詞|感動詞|フィラー|接頭詞)$/.test(p)||/^(非自立|接尾|数)$/.test(d)) return "fn";
+  return "w";
+}
+// tokenised lines ([{t,d,ts}]) → what's kept of an episode. has: words in the
+// learner's sources (as a Set), so 動物+園 counts as 動物園; reading(base) → kana
+function imFold(lines,has,reading){
+  const w=[],at=new Map(),l=[],g={};
+  let fn=0,mor=0,ms=0;
+  const word=(b,r)=>{ if(!at.has(b)){ at.set(b,w.length); w.push(r&&r!==b?[b,r]:[b]); } return at.get(b); };
+  for(const {d,ts} of lines){
+    const ids=[];
+    for(let i=0;i<ts.length;i++){
+      let n=1;
+      if(ts[i].pos==="名詞"||ts[i].pos==="接頭詞") for(let k=4;k>1;k--){
+        const part=ts.slice(i,i+k),s=part.map(x=>x.surface_form).join("");
+        if(part.length===k&&part.every(x=>x.pos==="名詞"||x.pos==="接頭詞")&&/[一-鿿ァ-ヺ]/.test(s)&&has.has(s)){ n=k; ids.push(word(s,kataToHira(part.map(x=>x.reading||"").join("")))); break; }
+      }
+      if(n>1){ i+=n-1; continue; }
+      const k=imKind(ts[i]);
+      if(k==="fn") fn++;
+      else if(k==="w"){ const b=ts[i].basic_form&&ts[i].basic_form!=="*"?ts[i].basic_form:ts[i].surface_form; ids.push(word(b,reading(b))); }
+    }
+    if(d>0){ ms+=d; mor+=ts.filter(x=>x.pos!=="記号").reduce((a,x)=>a+String(x.reading||x.surface_form).replace(/[ァィゥェォャュョぁぃぅぇぉゃゅょ]/g,"").length,0); }
+    imGrammar(ts).forEach(k=>{ g[k]=(g[k]||[]).concat(l.length); });
+    // sorted, so the lines can't be read back
+    l.push(ids.sort((a,b)=>a-b));
+  }
+  return {w,l,g,fn,mor,sec:Math.round(ms/1000)};
+}
+// known words ([{c, r}] or [{c, r:[…]}]) → what imKnows looks things up in
+const IM_BASIC=["する","ある","いる","なる","ない","いい","しれる","くる","来る","くださる","下さる"];
+function imKnownSet(list){
+  const c=new Set(IM_BASIC),r=new Set(),k=new Set();
+  for(const x of list||[]){
+    const rs=[].concat(x.r||[]).flatMap(y=>String(y).split(/[\/／、,;]/)).map(y=>kataToHira(y.replace(/[〜~\s・]|[（(].*?[）)]/g,""))).filter(Boolean);
+    for(const y of String(x.c||"").split(/[\/／、]/)){
+      const s=y.replace(/[〜~\s]|[（(].*?[）)]/g,"");
+      if(!s) continue;
+      const forms=[s];
+      if(s.length>2&&/する$/.test(s)) forms.push(s.slice(0,-2));
+      if(s.length>2&&/な$/.test(s)&&/[一-鿿ァ-ヺ]/.test(s)) forms.push(s.slice(0,-1));
+      forms.forEach(f=>{ c.add(f); if(/^[ぁ-ゖー]+$/.test(f)) k.add(f); });
+    }
+    rs.forEach(y=>{ r.add(y); if(y.length>3&&/する$/.test(y)) r.add(y.slice(0,-2)); });
+  }
+  return {c,r,k};
+}
+const IM_POT={け:"く",げ:"ぐ",せ:"す",て:"つ",ね:"ぬ",べ:"ぶ",め:"む",れ:"る",え:"う"};
+function imKnows(K,b,r,kata){
+  if(K.c.has(b)) return true;
+  if(kata&&/^[ァ-ヺー]{2,}$/.test(b)) return true;
+  // written in kana here and kanji in the list, or the other way round
+  if(/^[ぁ-ゖー]{2,}$/.test(b)&&K.r.has(b)) return true;
+  if(r&&r.length>1&&K.k.has(r)) return true;
+  // 泳げる is 泳ぐ's "can" form
+  const m=b.match(/^(.+)([けげせてねべめれえ])る$/);
+  return !!m&&K.c.has(m[1]+IM_POT[m[2]]);
+}
+// studied: the GENKI lesson reached and the Bunpro titles started
+const imGrKnown=(g,lesson,titles)=>g.l<=lesson||g.bp.some(t=>titles.has(t));
+// an episode against what's known: cover is the share of all words said that are
+// known (particles and endings included), clear the share of lines with every word known
+function imScore(ep,K,o){
+  const kn=ep.w.map(([b,r])=>imKnows(K,b,r,o.kata)),n=new Map();
+  let all=0,ok=0,lines=0,clear=0;
+  for(const ids of ep.l){
+    if(!ids.length) continue;
+    lines++;
+    let miss=0;
+    for(const i of ids){ all++; if(kn[i]) ok++; else{ miss++; n.set(i,(n.get(i)||0)+1); } }
+    if(!miss) clear++;
+  }
+  const beyond=IM_GR.filter(g=>ep.g[g.k]&&!imGrKnown(g,o.lesson,o.titles)).map(g=>({k:g.k,l:g.l,n:ep.g[g.k].length})).sort((a,b)=>b.n-a.n);
+  const hard=new Set(beyond.flatMap(g=>ep.g[g.k]));
+  return {words:all,known:ok,fn:ep.fn,cover:all+ep.fn?(ok+ep.fn)/(all+ep.fn):0,content:all?ok/all:0,lines,clear:lines?clear/lines:0,
+    gram:ep.l.length?1-hard.size/ep.l.length:0,beyond,
+    unknown:[...n].map(([i,c])=>({b:ep.w[i][0],r:ep.w[i][1]||"",n:c})).sort((a,b)=>b.n-a.n),
+    speed:ep.sec>30?ep.mor/ep.sec:0};
+}
+// the usual reading-research lines (95–98% to follow unaided), eased for video
+const imVerdict=c=>c>=.95?["easy","Comfortable"]:c>=.9?["good","Good immersion"]:c>=.8?["hard","A stretch"]:["no","Too hard for now"];
+// unknown words over several episodes: most said first
+function imLearn(scores){
+  const m=new Map();
+  for(const s of scores) for(const x of s.unknown){ const o=m.get(x.b)||{...x,n:0,eps:0}; o.n+=x.n; o.eps++; m.set(x.b,o); }
+  return [...m.values()].sort((a,b)=>b.n-a.n||b.eps-a.eps);
 }
 /* __PURE_END__ */
 
@@ -8001,6 +8251,168 @@ function stRecentUI(){
     `<option value="${i}">${esc(s.title)} · ${esc(new Date(s.at).toLocaleDateString([],{month:"short",day:"numeric"}))}</option>`).join("");
   sel.classList.toggle("hidden",!(Array.isArray(saved)&&saved.length));
 }
+/* ---------- Immersion check (Practice tab): transcripts against what's been studied ---------- */
+// Each episode is one file, immersion/im-<id>.json, with its words counted per
+// line and no text; immersion/known.json has the words ticked "I know it".
+// Scores are worked out in the browser each time, so they rise with study.
+let IM=null,IMK={},IM_BUSY=false,imTokP=null;           // IM: id → episode; IMK: word → {on, at}
+const IM_DICT="https://cdn.jsdelivr.net/npm/@patdx/kuromoji@1.0.4/dict/";
+const imGetJ=async u=>{ const r=await fetch(u,{cache:"no-cache"}); if(r.status===404) return null; if(!r.ok) throw new Error("error "+r.status); return r.json(); };
+async function imPut(path,o){
+  const r=await fetch(path,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(o)});
+  if(!r.ok) throw new Error("the server wouldn't save it (error "+r.status+")");
+}
+async function imLoad(){
+  if(location.protocol==="file:") return;
+  try{
+    const names=((await imGetJ("immersion/"))||[]).map(f=>f&&f.name).filter(n=>/^im-[a-f0-9]{16}\.json$/.test(n||""));
+    const [k,...eps]=await Promise.all([imGetJ("immersion/known.json"),...names.map(n=>imGetJ("immersion/"+n).catch(()=>null))]);
+    IMK=k&&k.known||{}; IM=new Map(eps.filter(e=>e&&e.v===1&&!e.del&&Array.isArray(e.w)).map(e=>[e.id,e]));
+  }catch(e){ IM=IM||new Map(); $("imStatus").textContent="Couldn't load the saved episodes: "+(e.message||e); }
+  await Promise.all([bpLoad(),ankiLoad()]);
+  imRender();
+}
+// the word splitter: its dictionary (about 18 MB) comes from the CDN the first time, then the browser's cache
+function imTokenizer(){
+  return imTokP=imTokP||(async()=>{
+    const {TokenizerBuilder}=await import("./vendor/kuromoji.js");
+    return new TokenizerBuilder({loader:{loadArrayBuffer:async f=>{
+      const r=await fetch(IM_DICT+f);
+      if(!r.ok) throw new Error(`couldn't get the word splitter's dictionary (error ${r.status})`);
+      return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+    }}}).build();
+  })().catch(e=>{ imTokP=null; throw e; });
+}
+const imGenkiWords=()=>GK?Object.entries(GK.vocab).filter(([n])=>+n<=gkReached()).flatMap(([,ws])=>ws):[];
+function imKnownNow(){
+  const l=getPools().words.map(w=>({c:w.c,r:w.r}));
+  if(ANKI) l.push(...ANKI.words);
+  imGenkiWords().forEach(w=>l.push({c:w.c,r:w.r},{c:w.kana,r:""}));
+  Object.entries(IMK).forEach(([c,o])=>{ if(o&&o.on) l.push({c,r:""}); });
+  return imKnownSet(l);
+}
+// word → {r, m} from every list the app has, for meanings and for joining compounds
+function imLexicon(){
+  const m=new Map(),add=(c,r,e)=>{ if(c&&!m.has(c)) m.set(c,{r:r||"",m:e||""}); };
+  if(ANKI) [...ANKI.words,...(ANKI.unstarted||[])].forEach(w=>add(w.c,w.r,w.m));
+  if(GK) Object.values(GK.vocab).flat().forEach(w=>add(w.c,w.kana,w.pm));
+  (DATA?DATA.subjects:[]).forEach(s=>add(s.c,s.pr,s.pm));
+  return m;
+}
+async function imReadFile(f){
+  const b=await f.arrayBuffer(),u=new Uint8Array(b);
+  if(u[0]===0xff&&u[1]===0xfe) return new TextDecoder("utf-16le").decode(b);
+  if(u[0]===0xfe&&u[1]===0xff) return new TextDecoder("utf-16be").decode(b);
+  try{ return new TextDecoder("utf-8",{fatal:true}).decode(b); }catch(e){ return new TextDecoder("shift_jis").decode(b); }
+}
+async function imAdd(){
+  if(IM_BUSY) return;
+  const files=[...$("imFiles").files],text=$("imText").value.trim(),show=$("imShow").value.trim(),st=$("imStatus");
+  if(!files.length&&!text){ st.textContent="Choose subtitle files or paste a transcript first."; return; }
+  if(!show&&text){ st.textContent="Give the show or video a name first."; return; }
+  IM_BUSY=true; $("btnImAdd").disabled=true; $("imErr").classList.add("hidden");
+  const bad=[]; let done=0;
+  try{
+    st.textContent="Getting the word splitter ready (about 18 MB the first time)…";
+    const tk=await imTokenizer(),lex=imLexicon(),has=new Set(lex.keys()),rd=new Map();
+    const reading=b=>{ if(!rd.has(b)) rd.set(b,kataToHira(tk.tokenize(b).map(x=>x.reading||x.surface_form).join(""))); return rd.get(b); };
+    const jobs=files.map(f=>({name:f.name,get:()=>imReadFile(f)}));
+    if(text) jobs.push({name:"",get:async()=>text});
+    const seen=new Map();
+    for(const j of jobs){
+      const label=j.name||"the pasted text";
+      st.textContent=`Reading ${label}… (${done+bad.length+1} of ${jobs.length})`;
+      await new Promise(r=>setTimeout(r));
+      try{
+        const g=imName(j.name),ep=j.name?g.ep:Math.max(0,Math.floor(+$("imEp").value||0)),sh=show||g.show;
+        if(!sh) throw new Error("no show name");
+        const cues=imParse(await j.get()),kana=cues.filter(c=>/[ぁ-ゖ]/.test(c.s)).length;
+        if(cues.length<3||kana<cues.length*.4) throw new Error("this doesn't look like a Japanese transcript");
+        const title=j.name?j.name.replace(/\.[a-z]+$/i,""):$("imTitle").value.trim(),id=imId(sh,ep,title);
+        if(seen.has(id)) throw new Error(`same episode number as ${seen.get(id)}`);
+        const e={v:1,id,show:sh,ep,title:ep&&j.name?"":title,at:new Date().toISOString(),...imFold(cues.map(c=>({d:c.d,ts:tk.tokenize(c.s)})),has,reading)};
+        await imPut(`immersion/im-${id}.json`,e);
+        seen.set(id,label); IM.set(id,e); done++;
+      }catch(x){ bad.push(`${label}: ${x.message||x}`); }
+    }
+    if(done){ $("imFiles").value=""; $("imText").value=""; $("imEp").value=""; $("imTitle").value=""; $("imAddBox").open=false; if(show) S.imShow=show; saveS(); }
+    st.textContent=done?`Added ${plural(done,"episode")}.`:"";
+  }catch(x){ st.textContent=""; bad.push(x instanceof TypeError?"Couldn't reach the server or the word splitter's dictionary. Try again.":String(x.message||x)); }
+  IM_BUSY=false; $("btnImAdd").disabled=false;
+  $("imErr").classList.toggle("hidden",!bad.length);
+  $("imErr").innerHTML=bad.map(b=>esc(b)).join("<br>");
+  imRender();
+}
+const imPct=x=>`${Math.round(100*x)}%`;
+const imEpName=e=>`${e.ep?`Episode ${e.ep}`:""}${e.ep&&e.title?": ":""}${e.title||(e.ep?"":"Transcript")}`;
+function imWordRow(x,lex){
+  const d=lex.get(x.b)||{},r=x.r||d.r||"";
+  return `<li><span lang="ja">${esc(x.b)}</span>${r&&r!==x.b?` <span class="r" lang="ja">${esc(r)}</span>`:""} <span class="m">${d.m?esc(d.m):`<a href="https://jisho.org/search/${encodeURIComponent(x.b)}" target="_blank" rel="noopener">look up</a>`}</span>`+
+    ` <span class="note">×${x.n}</span> <button type="button" class="btn small" data-im-know="${esc(x.b)}">I know it</button></li>`;
+}
+function imRender(){
+  if(!IM) return;
+  const eps=[...IM.values()],shows=[...new Set(eps.map(e=>e.show))].sort((a,b)=>a.localeCompare(b,"ja"));
+  $("imShows").innerHTML=shows.map(s=>`<option value="${esc(s)}"></option>`).join("");
+  $("imOut").classList.toggle("hidden",!eps.length);
+  if(!eps.length){ $("imAddBox").open=true; return; }
+  if(S.imShow&&!shows.includes(S.imShow)) S.imShow="";
+  $("imPick").innerHTML=`<option value="">All shows</option>`+shows.map(s=>`<option${s===S.imShow?" selected":""}>${esc(s)}</option>`).join("");
+  $("imSort").value=S.imSort||"rank"; $("imKata").checked=S.imKata!==false;
+  const K=imKnownNow(),lex=imLexicon(),lesson=gkReached(),titles=new Set(bpStarted().map(p=>p.t));
+  const o={kata:S.imKata!==false,lesson,titles},gr=lesson>0||titles.size>0;
+  const list=eps.filter(e=>!S.imShow||e.show===S.imShow).map(e=>({e,s:imScore(e,K,o)})).sort((a,b)=>b.s.cover-a.s.cover||b.s.clear-a.s.clear);
+  list.forEach((x,i)=>{ x.rank=i+1; });
+  if(S.imSort==="ep") list.sort((a,b)=>a.e.show.localeCompare(b.e.show,"ja")||a.e.ep-b.e.ep||a.e.title.localeCompare(b.e.title,"ja"));
+  const open=new Set([...document.querySelectorAll("#imList details[open]")].map(d=>d.dataset.id));
+  $("imList").innerHTML=list.map(({e,s,rank})=>{
+    const [cls,v]=imVerdict(s.cover);
+    return `<details class="imEp" data-id="${esc(e.id)}"${open.has(e.id)?" open":""}><summary><span class="rk">${rank}</span><span class="nm">${S.imShow?"":esc(e.show)+" · "}${esc(imEpName(e))}</span><span class="pc">${imPct(s.cover)}</span><span class="vd ${cls}">${v}</span></summary>`+
+      `<p class="note"><b>${imPct(s.cover)}</b> of everything said is words you know (${imPct(s.content)} leaving out particles and endings). You know every word in <b>${imPct(s.clear)}</b> of the lines.`+
+      (gr?` <b>${imPct(s.gram)}</b> of the lines stay within grammar you've studied (${IM_GR.length} patterns checked).`:"")+
+      (s.speed?` Speech runs at about ${s.speed.toFixed(1)} sounds a second (${s.speed<5?"slow":s.speed<7?"medium":"fast"}, by the subtitle times).`:"")+
+      (s.words<100?" It's a short text, so this is rough.":"")+`</p>`+
+      (gr&&s.beyond.length?`<p class="note">Grammar to come: ${s.beyond.slice(0,8).map(g=>`<span lang="ja">${esc(g.k)}</span> (GENKI L${g.l}, ${plural(g.n,"line")})`).join(" · ")}</p>`:"")+
+      (s.unknown.length?`<ul class="imWords">${s.unknown.slice(0,20).map(x=>imWordRow(x,lex)).join("")}</ul>`+(s.unknown.length>20?`<p class="note">and ${s.unknown.length-20} more words</p>`:""):"")+
+      `<button type="button" class="btn small" data-im-del="${esc(e.id)}">Remove this episode</button></details>`;
+  }).join("");
+  // the words that open up the most of what's listed
+  const top=imLearn(list.map(x=>x.s)).slice(0,25),avg=xs=>xs.reduce((a,b)=>a+b,0)/xs.length;
+  const K2={c:new Set([...K.c,...top.map(x=>x.b)]),r:K.r,k:K.k},now=avg(list.map(x=>x.s.cover)),then=avg(list.map(x=>imScore(x.e,K2,o).cover));
+  $("imTopSum").textContent=`Learn these first (${top.length} words)`;
+  $("imTopNote").textContent=`The words you don't know that come up most in ${S.imShow||"these shows"}. Learning them would take the average from ${imPct(now)} to ${imPct(then)}.`;
+  $("imTop").innerHTML=top.map(x=>imWordRow(x,lex)).join("");
+  $("imTopBox").classList.toggle("hidden",!top.length);
+  const src=[DATA?`WaniKani (${getPools().words.length})`:"",ANKI?`Anki (${ANKI.words.length})`:"",GK?`GENKI vocabulary to Lesson ${lesson}`:"",Object.values(IMK).some(x=>x&&x.on)?"words you ticked":""].filter(Boolean);
+  $("imAbout").textContent=(src.length?`Known words: ${src.join(", ")}. `:"No known words loaded yet, so scores are far too low. ")+(DATA?"":"WaniKani isn't connected in this browser, so its words are missing. ")+
+    (gr?`Grammar: ${[lesson?`GENKI to Lesson ${lesson}`:"",titles.size?`${titles.size} Bunpro points`:""].filter(Boolean).join(" and ")}. `:"")+
+    "From 95% you can usually follow along; 90% is good immersion with pictures to help; below 80% most of it goes by. These are rules of thumb, and names aren't counted.";
+}
+$("btnImAdd").onclick=imAdd;
+$("imPick").onchange=e=>{ S.imShow=e.target.value; saveS(); imRender(); };
+$("imSort").onchange=e=>{ S.imSort=e.target.value; saveS(); imRender(); };
+$("imKata").onchange=e=>{ S.imKata=e.target.checked; saveS(); imRender(); };
+$("imCard").addEventListener("click",async ev=>{
+  const k=ev.target.closest("[data-im-know]"),d=ev.target.closest("[data-im-del]");
+  if(!k&&!d) return;
+  const b=k||d; b.disabled=true;
+  try{
+    if(k){
+      // read again first, so words ticked on another device stay
+      const old=((await imGetJ("immersion/known.json"))||{}).known||{},w=k.dataset.imKnow;
+      const all={...old,[w]:{on:true,at:new Date().toISOString()}};
+      await imPut("immersion/known.json",{v:1,known:all});
+      IMK=all; $("imStatus").textContent=`${w} counts as known now.`;
+    }else{
+      const e=IM.get(d.dataset.imDel);
+      if(!e||!confirm(`Remove ${e.show}, ${imEpName(e)}?`)){ b.disabled=false; return; }
+      await imPut(`immersion/im-${e.id}.json`,{v:1,id:e.id,del:true});
+      IM.delete(e.id); $("imStatus").textContent="Removed.";
+    }
+    imRender();
+  }catch(x){ b.disabled=false; $("imStatus").textContent="Couldn't save that: "+(x.message||x); }
+});
+
 /* ---------- story pictures: an animated SVG scene per paragraph ---------- */
 // Claude draws each paragraph as an SVG (in parallel); it's shown through an
 // <img> data URL, where scripts never run and nothing outside it loads, and
@@ -9697,6 +10109,7 @@ Object.keys(views).forEach(t=>{
     if(t==="tabLevels"){ timeSave(); wkLvRender(); renderLevels(); }
     if(t==="tabToday"){ timeSave(); renderToday(); }
     if(t==="tabGenki") gkRender();
+    if(t==="tabPractice") imLoad();
     if(t==="tabTalk"){ talkFit(); talkScroll(); if(!$("llmStatus").textContent) llmConnect(); }
     navSync(t);
     routeSet(t);
@@ -10232,7 +10645,7 @@ updateChips();
 if(DATA){ show("configCard"); } else { show("setupCard"); }
 ankiLoad();
 // the Genki tab needs genki.json's sentences and genki/ (book data, served only from the wkjp server)
-crLoad().then(gkLoad);
+crLoad().then(gkLoad).then(()=>imRender());
 renderToday();
 navSync();
 // a tab named in the URL (reload, a shortcut, a link)

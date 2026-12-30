@@ -25,7 +25,7 @@ is reachable only through the private gateway.
 The VM is rebuilt from Git, but what the app saved on it isn't: picture
 choices (`/opt/wkjp/pics`), practice-time logs (`stats`), mistake notebooks
 (`notebook`), course progress and About me (`course`), the Anki word list (`anki`, also rebuilt by its sync), typed workbook answers and their grading (`genki/hw`; the rest of `genki` is sent again from base-station's `~/Documents/Nihongo/derived` and never in git, because it comes from the books) and
-recordings (`rec`), and tutor lessons logged in the app (`genki/log`). The Anthropic key
+recordings (`rec`), and tutor lessons logged in the app (`genki/log`), and the immersion check's episodes (`immersion`). The Anthropic key
 (`secrets`) is left out on purpose; make a new one in the Console.
 
 - **Job:** `wkjp-backup` on base-station, nightly at 03:30 from a user timer
@@ -52,8 +52,8 @@ recordings (`rec`), and tutor lessons logged in the app (`genki/log`). The Anthr
   restic snapshots
   restic restore latest --target /tmp/wkjp-restore
   # the tree is under /tmp/wkjp-restore/home/<user>/.cache/wkjp-backup/data:
-  # copy pics/ stats/ anki/ rec/ (and genki/hw/, genki/log/) into /opt/wkjp/ on the VM, then
-  # chown -R 101:101 /opt/wkjp/{pics,stats,anki,rec,genki}
+  # copy pics/ stats/ anki/ rec/ immersion/ (and genki/hw/, genki/log/) into /opt/wkjp/ on the VM, then
+  # chown -R 101:101 /opt/wkjp/{pics,stats,anki,rec,genki,immersion}
   ```
 
   Tested 2026-11-07: the restored snapshot matched the staged copy (190
@@ -968,6 +968,34 @@ recordings (`rec`), and tutor lessons logged in the app (`genki/log`). The Anthr
 - Changes to anything here go live within ~5 minutes of merging, via
   `wkjp-sync`. nginx config changes trigger a reload.
 - Stateless, so the VM can be replaced freely.
+
+## Immersion check (Practice tab)
+
+Ranks episodes of a show by how much of them the learner's own words cover.
+
+- **Adding:** Japanese subtitle files (.srt, .ass, .vtt, .txt; many at once,
+  show and episode read from the file name) or a pasted transcript. Songs,
+  signs, sound effects, speaker names and a second language are dropped.
+  Adding the same show and episode again replaces it.
+- **Splitting into words:** kuromoji in the browser (`site/vendor/kuromoji.js`,
+  Apache 2.0). Its dictionary, about 18 MB, comes from jsDelivr at a pinned
+  version and only when a transcript is added. No Claude calls.
+- **Saved:** `immersion/im-<id>.json` per episode (`/opt/wkjp/immersion`):
+  its words, which of them each line has (sorted, so not the text), grammar
+  patterns per line, and speech time. Removing one leaves `{del: true}`.
+  `immersion/known.json` holds the words ticked **I know it**.
+- **Score:** worked out on every visit, so it rises with study. Known words
+  are WaniKani's learned ones, Anki's started ones, GENKI vocabulary up to
+  the current lesson and ticked ones. The percentage is the share of all
+  words said, counting particles and endings as known and leaving names out;
+  it sets the rank. Katakana words count as known unless that's switched off.
+  95% "Comfortable", 90% "Good immersion", 80% "A stretch": rules of thumb
+  from reading research, eased for video.
+- **Grammar:** `IM_GR` finds 37 patterns, each studied when its GENKI lesson
+  is reached or its point is started on Bunpro. Shown, not ranked on.
+- **Learn these first:** the unknown words said most in the listed episodes,
+  and what learning them would do to the average.
+- Tests: `node wkjp/tools/immersion-test.mjs`.
 
 ## GENKI lesson data
 
