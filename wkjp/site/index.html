@@ -490,6 +490,12 @@
   }
   /* Graded stories */
   #imList{margin:10px 0;}
+  .stOpts.imTwo{grid-template-columns:1fr 1fr;}
+  #imKind{margin-top:8px;}
+  #imAddBox.video .imS,#imAddBox:not(.video) .imV{display:none;}
+  #imDlg{margin:auto; padding:16px; width:min(480px,94vw); background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:var(--radius);}
+  #imDlg::backdrop{background:rgba(8,10,20,.7);}
+  .imEp .from{color:var(--muted); font-size:.82rem;} .imEp a{color:var(--accent);}
   .imKata{display:flex; align-items:center; gap:8px; cursor:pointer;}
   .imEp{border-top:1px solid var(--line); padding:8px 0;}
   .imEp summary{display:flex; align-items:center; gap:10px; cursor:pointer; list-style:none;}
@@ -1137,17 +1143,22 @@
     </section>
 
     <section id="imCard" class="card">
-      <div class="stHead"><h2><span lang="ja">視聴</span> Immersion check</h2><span class="note">which episodes fit what you've studied</span></div>
+      <div class="stHead"><h2><span lang="ja">視聴</span> Immersion check</h2><span class="note">which videos and episodes fit what you've studied</span></div>
       <details id="imAddBox">
         <summary>Add a transcript</summary>
-        <label for="imShow">Show or video</label>
-        <input type="text" id="imShow" list="imShows" autocomplete="off" placeholder="taken from the file name if empty"><datalist id="imShows"></datalist>
-        <label for="imFiles">Japanese subtitle files (.srt, .ass, .vtt, .txt), a whole season at once if you like</label>
+        <div class="seg" id="imKind"><button type="button" data-v="video">A video</button><button type="button" data-v="show">A show's episodes</button></div>
+        <div class="imV">
+          <label for="imTitle">Title</label><input type="text" id="imTitle" autocomplete="off">
+          <div class="stOpts imTwo"><div><label for="imFrom">From (optional)</label><input type="text" id="imFrom" list="imFroms" autocomplete="off" placeholder="nijapanese, YouTube…"><datalist id="imFroms"></datalist></div>
+          <div><label for="imLink">Link (optional)</label><input type="text" inputmode="url" id="imLink" autocomplete="off" placeholder="https://"></div></div>
+        </div>
+        <div class="imS">
+          <label for="imShow">Show</label><input type="text" id="imShow" list="imShows" autocomplete="off" placeholder="taken from the file name if empty"><datalist id="imShows"></datalist>
+          <label for="imEp">Episode, for a pasted transcript</label><input type="number" id="imEp" min="0" inputmode="numeric">
+        </div>
+        <label for="imText">Paste the transcript</label><textarea id="imText" rows="6" lang="ja"></textarea>
+        <label for="imFiles">Or choose Japanese subtitle files (.srt, .ass, .vtt, .txt), several at once if you like</label>
         <input type="file" id="imFiles" multiple accept=".srt,.ass,.ssa,.vtt,.txt">
-        <details><summary>Or paste one</summary>
-          <div class="stOpts"><div><label for="imEp">Episode</label><input type="number" id="imEp" min="0" inputmode="numeric"></div><div><label for="imTitle">Title</label><input type="text" id="imTitle" autocomplete="off"></div></div>
-          <label for="imText">Transcript</label><textarea id="imText" rows="6" lang="ja"></textarea>
-        </details>
         <div class="stGo"><button class="btn primary" id="btnImAdd">Check it</button></div>
         <p class="note">Only word counts are saved, not the transcript.</p>
       </details>
@@ -1155,8 +1166,8 @@
       <div class="err hidden" id="imErr"></div>
       <div id="imOut" class="hidden">
         <div class="stOpts">
-          <div><label for="imPick">Show</label><select id="imPick"></select></div>
-          <div><label for="imSort">Order</label><select id="imSort"><option value="rank">Best fit first</option><option value="ep">Episode order</option></select></div>
+          <div><label for="imPick">Show me</label><select id="imPick"></select></div>
+          <div><label for="imSort">Order</label><select id="imSort"><option value="rank">Best fit first</option><option value="ep">By name and episode</option></select></div>
         </div>
         <label class="imKata"><input type="checkbox" id="imKata"> count katakana words (コーヒー) as known</label>
         <div id="imList"></div>
@@ -1959,6 +1970,17 @@
 <dialog id="gkRevDlg" aria-labelledby="gkRevTitle">
   <div class="gkHwBar"><div class="gkHwHd"><b id="gkRevTitle"></b></div><button class="btn small" id="btnGkRevClose">Close ✕</button></div>
   <div id="gkRevList"></div>
+</dialog>
+<!-- immersion check: rename an entry, or make it a video or an episode -->
+<dialog id="imDlg" aria-labelledby="imDlgT">
+  <div class="stHead"><b id="imDlgT">Edit</b></div>
+  <label for="imEdKind">This is</label><select id="imEdKind"><option value="video">A video</option><option value="show">An episode of a show</option></select>
+  <label for="imEdShow" id="imEdShowL"></label><input type="text" id="imEdShow" autocomplete="off">
+  <div id="imEdEpBox"><label for="imEdEp">Episode</label><input type="number" id="imEdEp" min="0" inputmode="numeric"></div>
+  <label for="imEdTitle">Title</label><input type="text" id="imEdTitle" autocomplete="off">
+  <label for="imEdLink">Link (optional)</label><input type="text" inputmode="url" id="imEdLink" autocomplete="off">
+  <p class="note" id="imEdErr" role="alert"></p>
+  <div class="actionRow"><button type="button" class="btn" id="btnImEdNo">Cancel</button><button type="button" class="btn primary" id="btnImEdOk">Save</button></div>
 </dialog>
 <!-- Ask Claude: a tutor chat, on its own or about one graded workbook answer -->
 <dialog id="askDlg" aria-labelledby="askTitle">
@@ -3119,6 +3141,13 @@ function imId(show,ep,title){
   b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);
   return [b,a].map(x=>(x>>>0).toString(16).padStart(8,"0")).join("");
 }
+// An entry is a show's episode, or a video that stands alone (kind "video"):
+// there show is where it's from (nijapanese, a channel; may be empty) and title names it
+const imIsVid=e=>!!e&&e.kind==="video";
+const imEntryId=e=>imIsVid(e)?imId("video:"+(e.show||""),0,String(e.title).normalize("NFKC").trim().toLowerCase()):imId(e.show,e.ep,e.title);
+const imGroup=e=>(imIsVid(e)?"v:":"s:")+(e.show||"");
+// by show, then episode; videos by title, with EP9 before EP10
+const imOrder=(a,b)=>(imIsVid(a)-imIsVid(b))||String(a.show).localeCompare(String(b.show),"ja")||(a.ep||0)-(b.ep||0)||String(a.title).localeCompare(String(b.title),"ja",{numeric:true});
 // Grammar the splitter can see, by the GENKI lesson that teaches it (3rd ed.),
 // with the Bunpro titles for the same point. A pattern reads a line as
 // ‹word|base|part|detail|form› per token.
@@ -3224,7 +3253,8 @@ function imKnownSet(list){
 }
 const IM_POT={け:"く",げ:"ぐ",せ:"す",て:"つ",ね:"ぬ",べ:"ぶ",め:"む",れ:"る",え:"う"};
 function imKnows(K,b,r,kata){
-  if(K.c.has(b)) return true;
+  // one kana on its own is a particle or a stray sound
+  if(K.c.has(b)||/^[ぁ-ゖ]$/.test(b)) return true;
   if(kata&&/^[ァ-ヺー]{2,}$/.test(b)) return true;
   // written in kana here and kanji in the list, or the other way round
   if(/^[ぁ-ゖー]{2,}$/.test(b)&&K.r.has(b)) return true;
@@ -3255,7 +3285,7 @@ function imScore(ep,K,o){
     speed:ep.sec>30?ep.mor/ep.sec:0};
 }
 // the usual reading-research lines (95–98% to follow unaided), eased for video
-const imVerdict=c=>c>=.95?["easy","Comfortable"]:c>=.9?["good","Good immersion"]:c>=.8?["hard","A stretch"]:["no","Too hard for now"];
+const imVerdict=x=>(c=>c>=.95?["easy","Comfortable"]:c>=.9?["good","Good immersion"]:c>=.8?["hard","A stretch"]:["no","Too hard for now"])(Math.round(x*100)/100);
 // unknown words over several episodes: most said first
 function imLearn(scores){
   const m=new Map();
@@ -8389,13 +8419,16 @@ async function imReadFile(f){
   if(u[0]===0xfe&&u[1]===0xff) return new TextDecoder("utf-16be").decode(b);
   try{ return new TextDecoder("utf-8",{fatal:true}).decode(b); }catch(e){ return new TextDecoder("shift_jis").decode(b); }
 }
+const imVidMode=()=>S.imKind!=="show";
+const imUrl=u=>/^https?:\/\/\S+$/i.test(String(u||"").trim())?String(u).trim():"";
 async function imAdd(){
   if(IM_BUSY) return;
-  const files=[...$("imFiles").files],text=$("imText").value.trim(),show=$("imShow").value.trim(),st=$("imStatus");
-  if(!files.length&&!text){ st.textContent="Choose subtitle files or paste a transcript first."; return; }
-  if(!show&&text){ st.textContent="Give the show or video a name first."; return; }
+  const vid=imVidMode(),files=[...$("imFiles").files],text=$("imText").value.trim(),st=$("imStatus");
+  const show=$(vid?"imFrom":"imShow").value.trim(),title=vid?$("imTitle").value.trim():"";
+  if(!files.length&&!text){ st.textContent="Paste a transcript or choose subtitle files first."; return; }
+  if(text&&!(vid?title:show)){ st.textContent=vid?"Give the video a title first.":"Give the show a name first."; return; }
   IM_BUSY=true; $("btnImAdd").disabled=true; $("imErr").classList.add("hidden");
-  const bad=[]; let done=0;
+  const bad=[],added=[];
   try{
     st.textContent="Getting the word splitter ready (about 18 MB the first time)…";
     const tk=await imTokenizer(),lex=imLexicon(),has=new Set(lex.keys()),rd=new Map();
@@ -8403,32 +8436,50 @@ async function imAdd(){
     const jobs=files.map(f=>({name:f.name,get:()=>imReadFile(f)}));
     if(text) jobs.push({name:"",get:async()=>text});
     const seen=new Map();
-    for(const j of jobs){
+    for(const [i,j] of jobs.entries()){
       const label=j.name||"the pasted text";
-      st.textContent=`Reading ${label}… (${done+bad.length+1} of ${jobs.length})`;
+      st.textContent=`Reading ${label}… (${i+1} of ${jobs.length})`;
       await new Promise(r=>setTimeout(r));
       try{
-        const g=imName(j.name),ep=j.name?g.ep:Math.max(0,Math.floor(+$("imEp").value||0)),sh=show||g.show;
-        if(!sh) throw new Error("no show name");
+        const base=j.name.replace(/\.[a-z]+$/i,"").replace(/\.(ja|jp|jpn|japanese)$/i,"");
+        let m;
+        if(vid) m={kind:"video",show,ep:0,title:j.name&&!(title&&jobs.length===1)?base:title,link:jobs.length===1?imUrl($("imLink").value):""};
+        else{
+          const g=imName(j.name),ep=j.name?g.ep:Math.max(0,Math.floor(+$("imEp").value||0));
+          m={show:show||g.show,ep,title:ep?"":base};
+          if(!m.show) throw new Error("no show name");
+        }
         const cues=imParse(await j.get()),kana=cues.filter(c=>/[ぁ-ゖ]/.test(c.s)).length;
         if(cues.length<3||kana<cues.length*.4) throw new Error("this doesn't look like a Japanese transcript");
-        const title=j.name?j.name.replace(/\.[a-z]+$/i,""):$("imTitle").value.trim(),id=imId(sh,ep,title);
-        if(seen.has(id)) throw new Error(`same episode number as ${seen.get(id)}`);
-        const e={v:1,id,show:sh,ep,title:ep&&j.name?"":title,at:new Date().toISOString(),...imFold(cues.map(c=>({d:c.d,ts:tk.tokenize(c.s)})),has,reading)};
+        const id=imEntryId(m);
+        if(seen.has(id)) throw new Error(`same ${vid?"title":"episode number"} as ${seen.get(id)}`);
+        const e={v:1,id,...m,at:new Date().toISOString(),...imFold(cues.map(c=>({d:c.d,ts:tk.tokenize(c.s)})),has,reading)};
         await imPut(`immersion/im-${id}.json`,e);
-        seen.set(id,label); IM.set(id,e); done++;
+        seen.set(id,label); IM.set(id,e); added.push(e);
       }catch(x){ bad.push(`${label}: ${x.message||x}`); }
     }
-    if(done){ $("imFiles").value=""; $("imText").value=""; $("imEp").value=""; $("imTitle").value=""; $("imAddBox").open=false; if(show) S.imShow=show; saveS(); }
-    st.textContent=done?`Added ${plural(done,"episode")}.`:"";
+    if(added.length){
+      ["imFiles","imText","imEp","imTitle","imLink"].forEach(i=>{ $(i).value=""; });
+      // show what was just added, whatever was picked before
+      if(S.imPick&&S.imPick!==imGroup(added[0])&&S.imPick!==(vid?"v":"s")) S.imPick=imGroup(added[0]);
+      if(vid) S.imFrom=show; else $("imAddBox").open=false;
+      saveS();
+    }
+    st.textContent=added.length===1?`Added ${imEpName(added[0])}: ${imPct(imScore(added[0],imKnownNow(),imOpts()).cover)} known.`:added.length?`Added ${plural(added.length,vid?"video":"episode")}.`:"";
   }catch(x){ st.textContent=""; bad.push(x instanceof TypeError?"Couldn't reach the server or the word splitter's dictionary. Try again.":String(x.message||x)); }
   IM_BUSY=false; $("btnImAdd").disabled=false;
   $("imErr").classList.toggle("hidden",!bad.length);
   $("imErr").innerHTML=bad.map(b=>esc(b)).join("<br>");
   imRender();
 }
+const imOpts=()=>({kata:S.imKata!==false,lesson:gkReached(),titles:new Set(bpStarted().map(p=>p.t))});
+function imKindUI(){
+  const v=imVidMode();
+  $("imAddBox").classList.toggle("video",v);
+  $("imKind").querySelectorAll("button").forEach(b=>{ const on=(b.dataset.v==="video")===v; b.classList.toggle("on",on); b.setAttribute("aria-pressed",String(on)); });
+}
 const imPct=x=>`${Math.round(100*x)}%`;
-const imEpName=e=>`${e.ep?`Episode ${e.ep}`:""}${e.ep&&e.title?": ":""}${e.title||(e.ep?"":"Transcript")}`;
+const imEpName=e=>imIsVid(e)?e.title:`${e.ep?`Episode ${e.ep}`:""}${e.ep&&e.title?": ":""}${e.title||(e.ep?"":"Transcript")}`;
 function imWordRow(x,lex){
   const d=lex.get(x.b)||{},r=x.r||d.r||"";
   return `<li><span lang="ja">${esc(x.b)}</span>${r&&r!==x.b?` <span class="r" lang="ja">${esc(r)}</span>`:""} <span class="m">${d.m?esc(d.m):`<a href="https://jisho.org/search/${encodeURIComponent(x.b)}" target="_blank" rel="noopener">look up</a>`}</span>`+
@@ -8436,35 +8487,44 @@ function imWordRow(x,lex){
 }
 function imRender(){
   if(!IM) return;
-  const eps=[...IM.values()],shows=[...new Set(eps.map(e=>e.show))].sort((a,b)=>a.localeCompare(b,"ja"));
-  $("imShows").innerHTML=shows.map(s=>`<option value="${esc(s)}"></option>`).join("");
+  const eps=[...IM.values()],by=(a,b)=>a.localeCompare(b,"ja"),names=v=>[...new Set(eps.filter(e=>imIsVid(e)===v).map(e=>e.show||""))].sort(by);
+  const shows=names(false),froms=names(true),opt=x=>`<option value="${esc(x)}"></option>`;
+  $("imShows").innerHTML=shows.map(opt).join("");
+  $("imFroms").innerHTML=[...new Set(froms.concat("nijapanese"))].filter(Boolean).map(opt).join("");
+  imKindUI();
   $("imOut").classList.toggle("hidden",!eps.length);
   if(!eps.length){ $("imAddBox").open=true; return; }
-  if(S.imShow&&!shows.includes(S.imShow)) S.imShow="";
-  $("imPick").innerHTML=`<option value="">All shows</option>`+shows.map(s=>`<option${s===S.imShow?" selected":""}>${esc(s)}</option>`).join("");
+  // "" everything, "v" / "s" all videos or all shows, "v:…" / "s:…" one source or show
+  const picks=[["","Everything"]];
+  if(froms.length&&shows.length) picks.push(["v","All videos"],["s","All shows"]);
+  froms.forEach(f=>{ if(froms.length>1||f) picks.push(["v:"+f,f?`Videos: ${f}`:"Videos: no source"]); });
+  shows.forEach(x=>picks.push(["s:"+x,x]));
+  if(!picks.some(([v])=>v===(S.imPick||""))) S.imPick="";
+  const pick=S.imPick||"",inPick=e=>!pick||imGroup(e)===pick||imGroup(e)[0]===pick;
+  $("imPick").innerHTML=picks.map(([v,t])=>`<option value="${esc(v)}"${v===pick?" selected":""}>${esc(t)}</option>`).join("");
   $("imSort").value=S.imSort||"rank"; $("imKata").checked=S.imKata!==false;
-  const K=imKnownNow(),lex=imLexicon(),lesson=gkReached(),titles=new Set(bpStarted().map(p=>p.t));
-  const o={kata:S.imKata!==false,lesson,titles},gr=lesson>0||titles.size>0;
-  const list=eps.filter(e=>!S.imShow||e.show===S.imShow).map(e=>({e,s:imScore(e,K,o)})).sort((a,b)=>b.s.cover-a.s.cover||b.s.clear-a.s.clear);
+  const K=imKnownNow(),lex=imLexicon(),o=imOpts(),{lesson,titles}=o,gr=lesson>0||titles.size>0;
+  const list=eps.filter(inPick).map(e=>({e,s:imScore(e,K,o)})).sort((a,b)=>b.s.cover-a.s.cover||b.s.clear-a.s.clear);
   list.forEach((x,i)=>{ x.rank=i+1; });
-  if(S.imSort==="ep") list.sort((a,b)=>a.e.show.localeCompare(b.e.show,"ja")||a.e.ep-b.e.ep||a.e.title.localeCompare(b.e.title,"ja"));
+  if(S.imSort==="ep") list.sort((a,b)=>imOrder(a.e,b.e));
   const open=new Set([...document.querySelectorAll("#imList details[open]")].map(d=>d.dataset.id));
   $("imList").innerHTML=list.map(({e,s,rank})=>{
     const [cls,v]=imVerdict(s.cover);
-    return `<details class="imEp" data-id="${esc(e.id)}"${open.has(e.id)?" open":""}><summary><span class="rk">${rank}</span><span class="nm">${S.imShow?"":esc(e.show)+" · "}${esc(imEpName(e))}</span><span class="pc">${imPct(s.cover)}</span><span class="vd ${cls}">${v}</span></summary>`+
+    return `<details class="imEp" data-id="${esc(e.id)}"${open.has(e.id)?" open":""}><summary><span class="rk">${rank}</span><span class="nm">${imIsVid(e)||pick===imGroup(e)?"":esc(e.show)+" · "}${esc(imEpName(e))}${imIsVid(e)&&e.show&&pick!==imGroup(e)?` <span class="from">${esc(e.show)}</span>`:""}</span><span class="pc">${imPct(s.cover)}</span><span class="vd ${cls}">${v}</span></summary>`+
+      (imUrl(e.link)?`<p class="note"><a href="${esc(imUrl(e.link))}" target="_blank" rel="noopener">Open the video ↗</a></p>`:"")+
       `<p class="note"><b>${imPct(s.cover)}</b> of everything said is words you know (${imPct(s.content)} leaving out particles and endings). You know every word in <b>${imPct(s.clear)}</b> of the lines.`+
       (gr?` <b>${imPct(s.gram)}</b> of the lines stay within grammar you've studied (${IM_GR.length} patterns checked).`:"")+
       (s.speed?` Speech runs at about ${s.speed.toFixed(1)} sounds a second (${s.speed<5?"slow":s.speed<7?"medium":"fast"}, by the subtitle times).`:"")+
       (s.words<100?" It's a short text, so this is rough.":"")+`</p>`+
       (gr&&s.beyond.length?`<p class="note">Grammar to come: ${s.beyond.slice(0,8).map(g=>`<span lang="ja">${esc(g.k)}</span> (GENKI L${g.l}, ${plural(g.n,"line")})`).join(" · ")}</p>`:"")+
       (s.unknown.length?`<ul class="imWords">${s.unknown.slice(0,20).map(x=>imWordRow(x,lex)).join("")}</ul>`+(s.unknown.length>20?`<p class="note">and ${s.unknown.length-20} more words</p>`:""):"")+
-      `<button type="button" class="btn small" data-im-del="${esc(e.id)}">Remove this episode</button></details>`;
+      `<button type="button" class="btn small" data-im-edit="${esc(e.id)}">Edit</button> <button type="button" class="btn small" data-im-del="${esc(e.id)}">Remove</button></details>`;
   }).join("");
   // the words that open up the most of what's listed
   const top=imLearn(list.map(x=>x.s)).slice(0,25),avg=xs=>xs.reduce((a,b)=>a+b,0)/xs.length;
   const K2={c:new Set([...K.c,...top.map(x=>x.b)]),r:K.r,k:K.k},now=avg(list.map(x=>x.s.cover)),then=avg(list.map(x=>imScore(x.e,K2,o).cover));
   $("imTopSum").textContent=`Learn these first (${top.length} words)`;
-  $("imTopNote").textContent=`The words you don't know that come up most in ${S.imShow||"these shows"}. Learning them would take the average from ${imPct(now)} to ${imPct(then)}.`;
+  $("imTopNote").textContent=`The words you don't know that come up most in what's listed. Learning them would take the average from ${imPct(now)} to ${imPct(then)}.`;
   $("imTop").innerHTML=top.map(x=>imWordRow(x,lex)).join("");
   $("imTopBox").classList.toggle("hidden",!top.length);
   const src=[DATA?`WaniKani (${getPools().words.length})`:"",ANKI?`Anki (${ANKI.words.length})`:"",GK?`GENKI vocabulary to Lesson ${lesson}`:"",Object.values(IMK).some(x=>x&&x.on)?"words you ticked":""].filter(Boolean);
@@ -8473,10 +8533,51 @@ function imRender(){
     "From 95% you can usually follow along; 90% is good immersion with pictures to help; below 80% most of it goes by. These are rules of thumb, and names aren't counted.";
 }
 $("btnImAdd").onclick=imAdd;
-$("imPick").onchange=e=>{ S.imShow=e.target.value; saveS(); imRender(); };
+$("imKind").onclick=e=>{ const b=e.target.closest("button"); if(b){ S.imKind=b.dataset.v; saveS(); imKindUI(); } };
+$("imFrom").value=S.imFrom||"";
+imKindUI();
+$("imPick").onchange=e=>{ S.imPick=e.target.value; saveS(); imRender(); };
 $("imSort").onchange=e=>{ S.imSort=e.target.value; saveS(); imRender(); };
 $("imKata").onchange=e=>{ S.imKata=e.target.checked; saveS(); imRender(); };
+// Edit: a changed name is a new id, so it's saved under that and the old one removed
+let imEdId="";
+function imEdUI(){
+  const v=$("imEdKind").value==="video";
+  $("imEdShowL").textContent=v?"From (optional)":"Show"; $("imEdEpBox").classList.toggle("hidden",v);
+}
+function imEdit(id){
+  const e=IM.get(id);
+  if(!e) return;
+  imEdId=id;
+  $("imEdKind").value=imIsVid(e)?"video":"show"; $("imEdShow").value=e.show||""; $("imEdEp").value=e.ep||""; $("imEdTitle").value=e.title||""; $("imEdLink").value=e.link||"";
+  $("imEdErr").textContent=""; imEdUI(); $("imDlg").showModal();
+}
+$("imEdKind").onchange=()=>{
+  // from an episode to a video, a title typed as the show's name moves to the title
+  if($("imEdKind").value==="video"&&!$("imEdTitle").value.trim()){ $("imEdTitle").value=$("imEdShow").value; $("imEdShow").value=""; }
+  imEdUI();
+};
+$("btnImEdNo").onclick=()=>$("imDlg").close();
+$("btnImEdOk").onclick=async()=>{
+  const e=IM.get(imEdId),v=$("imEdKind").value==="video",err=t=>{ $("imEdErr").textContent=t; };
+  if(!e) return;
+  const {kind,...rest}=e,n={...rest,...(v?{kind:"video"}:{}),show:$("imEdShow").value.trim(),ep:v?0:Math.max(0,Math.floor(+$("imEdEp").value||0)),title:$("imEdTitle").value.trim()};
+  if(v?!n.title:!n.show) return err(v?"A video needs a title.":"An episode needs its show's name.");
+  const link=$("imEdLink").value.trim();
+  if(link&&!imUrl(link)) return err("The link should start with https://");
+  n.link=link; n.id=imEntryId(n);
+  if(n.id!==e.id&&IM.has(n.id)) return err("There's already an entry with that name.");
+  $("btnImEdOk").disabled=true;
+  try{
+    await imPut(`immersion/im-${n.id}.json`,n);
+    if(n.id!==e.id){ await imPut(`immersion/im-${e.id}.json`,{v:1,id:e.id,del:true}); IM.delete(e.id); }
+    IM.set(n.id,n); $("imDlg").close(); $("imStatus").textContent="Saved."; imRender();
+  }catch(x){ err("Couldn't save that: "+(x.message||x)); }
+  $("btnImEdOk").disabled=false;
+};
 $("imCard").addEventListener("click",async ev=>{
+  const ed=ev.target.closest("[data-im-edit]");
+  if(ed){ imEdit(ed.dataset.imEdit); return; }
   const k=ev.target.closest("[data-im-know]"),d=ev.target.closest("[data-im-del]");
   if(!k&&!d) return;
   const b=k||d; b.disabled=true;
@@ -8489,7 +8590,7 @@ $("imCard").addEventListener("click",async ev=>{
       IMK=all; $("imStatus").textContent=`${w} counts as known now.`;
     }else{
       const e=IM.get(d.dataset.imDel);
-      if(!e||!confirm(`Remove ${e.show}, ${imEpName(e)}?`)){ b.disabled=false; return; }
+      if(!e||!confirm(`Remove ${imIsVid(e)?"":e.show+", "}${imEpName(e)}?`)){ b.disabled=false; return; }
       await imPut(`immersion/im-${e.id}.json`,{v:1,id:e.id,del:true});
       IM.delete(e.id); $("imStatus").textContent="Removed.";
     }

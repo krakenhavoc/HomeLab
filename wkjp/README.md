@@ -987,17 +987,21 @@ recordings (`rec`), and tutor lessons logged in the app (`genki/log`), and the i
 
 ## Immersion check (Practice tab)
 
-Ranks episodes of a show by how much of them the learner's own words cover.
+Ranks videos and episodes by how much of them the learner's own words cover.
 
-- **Adding:** Japanese subtitle files (.srt, .ass, .vtt, .txt; many at once,
-  show and episode read from the file name) or a pasted transcript. Songs,
+- **Adding:** a pasted transcript or Japanese subtitle files (.srt, .ass,
+  .vtt, .txt; many at once), as one of two kinds. **A video** (nijapanese,
+  YouTube) has a title, and optionally where it's from and a link. **A
+  show's episodes** have a show and episode number, read from the file name
+  if there is one. **Edit** renames an entry or changes its kind. Songs,
   signs, sound effects, speaker names and a second language are dropped.
-  Adding the same show and episode again replaces it.
+  Adding the same title, or show and episode, again replaces it.
 - **Splitting into words:** kuromoji in the browser (`site/vendor/kuromoji.js`,
   Apache 2.0). Its dictionary, about 18 MB, comes from jsDelivr at a pinned
   version and only when a transcript is added. No Claude calls.
-- **Saved:** `immersion/im-<id>.json` per episode (`/opt/wkjp/immersion`):
-  its words, which of them each line has (sorted, so not the text), grammar
+- **Saved:** `immersion/im-<id>.json` per entry (`/opt/wkjp/immersion`), with
+  `kind: "video"` and its source in `show` for a video, and no `kind` for an
+  episode. It holds the words, which of them each line has (sorted, so not the text), grammar
   patterns per line, and speech time. Removing one leaves `{del: true}`.
   `immersion/known.json` holds the words ticked **I know it**.
 - **Score:** worked out on every visit, so it rises with study. Known words

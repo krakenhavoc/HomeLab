@@ -11,7 +11,7 @@ const site = join(dirname(fileURLToPath(import.meta.url)), "..", "site");
 const html = readFileSync(join(site, "index.html"), "utf8");
 const start = html.indexOf("<script>"), end = html.indexOf("/* __PURE_END__ */");
 if (start < 0 || end < start) throw new Error("pure section not found in index.html");
-const names = ["imParse", "imName", "imId", "imGrammar", "imFold", "imKnownSet", "imKnows", "imScore", "imVerdict", "imLearn", "IM_GR"];
+const names = ["imParse", "imName", "imId", "imGrammar", "imFold", "imKnownSet", "imKnows", "imScore", "imVerdict", "imLearn", "IM_GR", "imEntryId", "imGroup", "imOrder"];
 const P = new Function(html.slice(start + 8, end) + `\nreturn {${names.join(",")}};`)();
 
 let fails = 0, n = 0;
@@ -34,6 +34,15 @@ eq(P.imName("Kuma Cafe.txt"), { show: "Kuma Cafe", ep: 0 }, "name: no number");
 ok(/^[a-f0-9]{16}$/.test(P.imId("くまカフェ", 3)), "id fits nginx's pattern");
 eq(P.imId(" Kuma Cafe", 3, "a"), P.imId("kuma cafe", 3, "b"), "same show and episode, same id");
 ok(P.imId("Kuma Cafe", 3) !== P.imId("Kuma Cafe", 4) && P.imId("Kuma Cafe", 0, "a") !== P.imId("Kuma Cafe", 0, "b"), "other episodes and titles get their own");
+
+// videos that stand alone
+const vid = (title, show = "nijapanese") => ({ kind: "video", show, ep: 0, title });
+ok(/^[a-f0-9]{16}$/.test(P.imEntryId(vid("くまの一日"))), "video id fits nginx's pattern");
+eq(P.imEntryId(vid("Kuma Day ")), P.imEntryId(vid("kuma day")), "same title, same id");
+ok(new Set([vid("a"), vid("b"), vid("a", ""), { show: "nijapanese", ep: 0, title: "a" }].map(P.imEntryId)).size === 4, "another title, source or kind gets its own");
+eq(P.imEntryId({ show: "Kuma Cafe", ep: 3, title: "" }), P.imId("Kuma Cafe", 3, ""), "episodes keep the ids they had");
+eq([P.imGroup(vid("a")), P.imGroup({ show: "nijapanese" })], ["v:nijapanese", "s:nijapanese"], "a source and a show of one name stay apart");
+eq([vid("Goose EP10"), vid("Goose EP9"), { show: "Z", ep: 2, title: "" }, { show: "Z", ep: 1, title: "" }].sort(P.imOrder).map((e) => e.title || e.ep), [1, 2, "Goose EP9", "Goose EP10"], "order: episodes, then titles by number");
 
 // tokens the way kuromoji gives them
 const T = (surface_form, basic_form, pos, pos_detail_1 = "*", conjugated_form = "*", reading = surface_form) => ({ surface_form, basic_form, pos, pos_detail_1, conjugated_form, reading, word_type: "KNOWN" });
@@ -61,7 +70,7 @@ ok(!JSON.stringify(ep).includes("田中"), "names aren't kept");
 
 // known or not
 const K = P.imKnownSet([{ c: "泳ぐ", r: ["およぐ"] }, { c: "勉強する", r: "べんきょうする" }, { c: "あした", r: "" }, { c: "分かる", r: "わかる" }, { c: "〜さい", r: "" }, { c: "静かな", r: "しずかな" }]);
-for (const [b, r, want] of [["泳ぐ", "", 1], ["泳げる", "", 1], ["勉強", "", 1], ["明日", "あした", 1], ["わかる", "", 1], ["静か", "", 1], ["する", "", 1], ["笹", "ささ", 0], ["食べる", "たべる", 0]])
+for (const [b, r, want] of [["泳ぐ", "", 1], ["泳げる", "", 1], ["勉強", "", 1], ["明日", "あした", 1], ["わかる", "", 1], ["静か", "", 1], ["する", "", 1], ["で", "", 1], ["笹", "ささ", 0], ["食べる", "たべる", 0]])
   eq(P.imKnows(K, b, r, false), !!want, `knows ${b}`);
 eq([P.imKnows(K, "コーヒー", "", true), P.imKnows(K, "コーヒー", "", false)], [true, false], "katakana switch");
 
@@ -73,6 +82,7 @@ eq(s.unknown, [{ b: "動物園", r: "どうぶつえん", n: 1 }], "unknown word
 eq(s.beyond.map((g) => g.k), ["plain verbs (する, 行く)", "plain past (〜た)"], "grammar past Lesson 7");
 eq(P.imScore(ep, K2, { kata: true, lesson: 7, titles: new Set(["う-Verb (Past)", "Verbs (Non-past)"]) }).beyond, [], "started on Bunpro counts as studied");
 eq([.96, .92, .85, .5].map((c) => P.imVerdict(c)[0]), ["easy", "good", "hard", "no"], "verdicts");
+eq([.896, .894].map((c) => P.imVerdict(c)[0]), ["good", "hard"], "the verdict goes by the number shown");
 eq(P.imLearn([{ unknown: [{ b: "a", r: "", n: 2 }] }, { unknown: [{ b: "b", r: "", n: 3 }, { b: "a", r: "", n: 2 }] }]).map((x) => [x.b, x.n, x.eps]), [["a", 4, 2], ["b", 3, 1]], "words to learn first");
 
 console.log(fails ? `${fails} of ${n} checks failed` : `all ${n} checks passed`);
