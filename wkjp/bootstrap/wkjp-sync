@@ -17,6 +17,7 @@ ANKI_DIR=/opt/wkjp/anki
 NOTEBOOK_DIR=/opt/wkjp/notebook
 COURSE_DIR=/opt/wkjp/course
 GENKI_DIR=/opt/wkjp/genki
+IMMERSION_DIR=/opt/wkjp/immersion
 SECRETS_DIR=/opt/wkjp/secrets
 SRC_DIR="${REPO_DIR}/wkjp"
 
@@ -98,6 +99,11 @@ chmod 0750 "${COURSE_DIR}"
 mkdir -p "${GENKI_DIR}"
 chown 101:101 "${GENKI_DIR}"
 chmod 0750 "${GENKI_DIR}"
+
+# Immersion check: nginx writes one im-<id>.json per episode. Never pruned.
+mkdir -p "${IMMERSION_DIR}"
+chown 101:101 "${IMMERSION_DIR}"
+chmod 0750 "${IMMERSION_DIR}"
 
 # Secrets nginx includes (the Anthropic API key for Talk), placed by hand.
 # Root only: the nginx master reads config as root. The files are left alone.

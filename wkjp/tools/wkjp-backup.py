@@ -98,6 +98,12 @@ def mirror(base, stage):
             r"\d{4}-\d{2}-\d{2}\.json", f["name"]
         ):
             one("genki/log/" + f["name"], get(base + "/genki/log/" + f["name"]))
+    # optional: the immersion check's episodes and words ticked as known
+    for f in json.loads(get_or_none(base + "/immersion/") or b"[]"):
+        if f.get("type") == "file" and re.fullmatch(
+            r"(im-[a-f0-9]{16}|known)\.json", f["name"]
+        ):
+            one("immersion/" + f["name"], get(base + "/immersion/" + f["name"]))
     # optional too: the course came later still
     for f in json.loads(get_or_none(base + "/course/") or b"[]"):
         if f.get("type") == "file" and re.fullmatch(
